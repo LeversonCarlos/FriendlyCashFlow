@@ -1,0 +1,141 @@
+using CashFlow.Domain.Common;
+
+namespace CashFlow.Domain.Ledger;
+
+/// <summary>
+/// A remembered combination of type + category + description. Powers the suggestions while
+/// typing and anchors recurrences. <see cref="Count"/> is the number of entries using it.
+/// </summary>
+public class Pattern : LegacyEntity, ITenantOwned
+{
+   private Pattern() { }
+
+   public long PatternID { get; private set; }
+   public string ResourceID { get; private set; } = default!;
+   public short Type { get; private set; }
+   public long CategoryID { get; private set; }
+   public Category? Category { get; private set; }
+   public string Text { get; private set; } = default!;
+   public short Count { get; private set; }
+
+   public static Pattern Remember(string resourceId, EntryType type, long categoryId, string text) =>
+      new() { ResourceID = resourceId, Type = (short)type, CategoryID = categoryId, Text = text };
+
+   public void UsedBy(int entries) => Count = (short)Math.Clamp(entries, 0, short.MaxValue);
+}
+
+/// <summary>A series of entries that repeats: installments of a purchase or a fixed bill.</summary>
+public class Recurrency : LegacyEntity, ITenantOwned
+{
+   public const int MaxOccurrences = 360;
+
+   private Recurrency() { }
+
+   public long RecurrencyID { get; private set; }
+   public string ResourceID { get; private set; } = default!;
+   public long PatternID { get; private set; }
+   public long AccountID { get; private set; }
+   public decimal EntryValue { get; private set; }
+
+   /// <summary>Due date of the last scheduled entry.</summary>
+   public DateTime EntryDate { get; private set; }
+   public short Type { get; private set; }
+
+   /// <summary>Number of occurrences; zero means an open-ended series.</summary>
+   public int Count { get; private set; }
+   public DateTime InitialDate { get; private set; }
+   public DateTime? LastDate { get; private set; }
+
+   public RecurrenceType Frequency => (RecurrenceType)Type;
+   public bool IsOpenEnded => Count == 0;
+
+   public static Recurrency Start(string resourceId, long patternId, long accountId, decimal value, RecurrenceType frequency, int count, DateTime first, DateTime last)
+   {
+      if (frequency is < RecurrenceType.Weekly or > RecurrenceType.Yearly)
+         throw new DomainException("Frequência inválida.") { Field = "recurrence.type" };
+      if (count is < 0 or 1 or > MaxOccurrences)
+         throw new DomainException("A quantidade de repetições deve ser 0 (sem fim) ou entre 2 e {0}.", MaxOccurrences) { Field = "recurrence.count" };
+      return new Recurrency
+      {
+         ResourceID = resourceId, PatternID = patternId, AccountID = accountId, EntryValue = value,
+         Type = (short)frequency, Count = count, InitialDate = first, EntryDate = last
+      };
+   }
+
+   /// <summary>Follows a change applied to the remaining occurrences of the series.</summary>
+   public void Retarget(long? patternId, long accountId, decimal value)
+   {
+      if (patternId.HasValue) PatternID = patternId.Value;
+      AccountID = accountId;
+      EntryValue = value;
+   }
+
+   public void ScheduledUntil(DateTime lastDueDate) => EntryDate = lastDueDate;
+
+   /// <summary>Turns an open-ended series into a finished one with the occurrences that already happened.</summary>
+   public void Close(int occurrences)
+   {
+      if (IsOpenEnded) Count = Math.Max(1, occurrences);
+   }
+}
+
+/// <summary>Monthly aggregate of an account. <see cref="Date"/> holds the first day of the month.</summary>
+public class Balance : LegacyEntity, ITenantOwned
+{
+   private Balance() { }
+
+   public string ResourceID { get; private set; } = default!;
+   public long AccountID { get; private set; }
+   public DateTime Date { get; private set; }
+
+   /// <summary>Sum of every entry of the month, paid or not.</summary>
+   public decimal TotalValue { get; private set; }
+
+   /// <summary>Sum of the paid entries of the month.</summary>
+   public decimal PaidValue { get; private set; }
+
+   public static Balance For(string resourceId, long accountId, DateTime month) =>
+      new() { ResourceID = resourceId, AccountID = accountId, Date = LedgerRules.MonthOf(month) };
+
+   public void Set(decimal total, decimal paid)
+   {
+      TotalValue = total;
+      PaidValue = paid;
+   }
+}
+
+/// <summary>Budget of the previous versions, defined per pattern. v8 budgets by category and reads this as a fallback.</summary>
+public class LegacyBudget : LegacyEntity, ITenantOwned
+{
+   private LegacyBudget() { }
+
+   public long BudgetID { get; private set; }
+   public string ResourceID { get; private set; } = default!;
+   public long PatternID { get; private set; }
+   public Pattern? Pattern { get; private set; }
+   public decimal Value { get; private set; }
+}
+
+/// <summary>Monthly spending ceiling (or income target) of a category. Lives in a v8 table.</summary>
+public class CategoryBudget : ITenantOwned
+{
+   private CategoryBudget() { }
+
+   public string ResourceID { get; private set; } = default!;
+   public long CategoryID { get; private set; }
+   public decimal Value { get; private set; }
+   public DateTime UpdatedAt { get; private set; }
+
+   public static CategoryBudget For(string resourceId, long categoryId, decimal value)
+   {
+      var budget = new CategoryBudget { ResourceID = resourceId, CategoryID = categoryId };
+      budget.Change(value);
+      return budget;
+   }
+
+   public void Change(decimal value)
+   {
+      Value = Require.Amount(value, "value");
+      UpdatedAt = DateTime.UtcNow;
+   }
+}
