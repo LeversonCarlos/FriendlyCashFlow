@@ -1,0 +1,134 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
+using CashFlow.Api.Endpoints;
+using CashFlow.Api.Hosting;
+using CashFlow.Api.Security;
+using CashFlow.Application.Abstractions;
+using CashFlow.Application.Common;
+using CashFlow.Infrastructure.Persistence;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Localization;
+using Microsoft.AspNetCore.RateLimiting;
+using Scalar.AspNetCore;
+
+namespace CashFlow.Api;
+
+internal static class ApiSetup
+{
+   public const string CorsPolicy = "frontend";
+
+   public static IServiceCollection AddApi(this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
+   {
+      // Development works out of the box: without a configured key, sessions are signed with one that lasts until the restart.
+      if (environment.IsDevelopment())
+         services.PostConfigure<AuthOptions>(auth =>
+         {
+            if (auth.JwtSecret.Length == 0) auth.JwtSecret = Convert.ToBase64String(RandomNumberGenerator.GetBytes(48));
+         });
+
+      services.ConfigureHttpJsonOptions(options =>
+      {
+         options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase));
+         options.SerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
+      });
+
+      services.AddHttpContextAccessor();
+      services.AddScoped<SessionCookie>();
+      services.AddProblemDetails();
+      services.AddExceptionHandler<ApiExceptionHandler>();
+      services.AddApiAuthentication();
+      services.AddApiRateLimiting(configuration);
+      services.AddApiDocumentation();
+      services.AddHostedService<OpenSeriesScheduler>();
+
+      services.Configure<RequestLocalizationOptions>(options =>
+      {
+         var cultures = Loc.SupportedCultures.Select(x => new CultureInfo(x)).ToList();
+         options.DefaultRequestCulture = new RequestCulture(cultures[0]);
+         options.SupportedCultures = cultures;
+         options.SupportedUICultures = cultures;
+         options.RequestCultureProviders = [new AcceptLanguageHeaderRequestCultureProvider()];
+      });
+
+      // Only needed when the frontend is served from another origin; the default deployment is same-origin.
+      var origins = configuration.GetSection("Cors:Origins").Get<string[]>() ?? [];
+      services.AddCors(options => options.AddPolicy(CorsPolicy, policy =>
+      {
+         if (origins.Length > 0) policy.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod().AllowCredentials();
+      }));
+
+      services.Configure<ForwardedHeadersOptions>(options =>
+         options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto);
+      return services;
+   }
+
+   public static async Task InitializeDatabaseAsync(this WebApplication app)
+   {
+      if (!app.Configuration.GetValue("Database:MigrateOnStartup", true)) return;
+      await using var scope = app.Services.CreateAsyncScope();
+      await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync();
+   }
+
+   public static WebApplication UseApi(this WebApplication app)
+   {
+      app.UseForwardedHeaders();
+      app.UseExceptionHandler();
+      app.UseStatusCodePages();
+      if (!app.Environment.IsDevelopment())
+      {
+         app.UseHsts();
+         app.UseHttpsRedirection();
+      }
+      app.UseSecurityHeaders();
+      app.UseRequestLocalization();
+
+      // The compiled frontend, when published together with the API (wwwroot).
+      app.UseDefaultFiles();
+      app.UseStaticFiles();
+
+      app.UseCors(CorsPolicy);
+      app.UseAuthentication();
+      app.UseCurrentUser();
+      app.UseRateLimiter();
+      app.UseAuthorization();
+
+      app.MapOpenApi("/openapi/{documentName}.json");
+      app.MapScalarApiReference("/docs", options => options.WithTitle("Friendly Cash Flow API"));
+      app.MapGet("/health", () => Results.Ok(new { status = "ok" })).ExcludeFromDescription();
+
+      app.MapApiV1();
+      app.MapFallbackToFile("index.html");
+      return app;
+   }
+
+   private static void AddApiRateLimiting(this IServiceCollection services, IConfiguration configuration)
+   {
+      var perMinute = configuration.GetValue("RateLimiting:PerMinute", 300);
+      var authPerMinute = configuration.GetValue("RateLimiting:AuthPerMinute", 20);
+
+      services.AddRateLimiter(options =>
+      {
+         options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+         // Everything: per signed-in user or token, else per address.
+         options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+            RateLimitPartition.GetFixedWindowLimiter(
+               context.User.Identity?.IsAuthenticated == true ? $"u:{context.User.Identity.Name}" : $"ip:{context.Connection.RemoteIpAddress}",
+               _ => new FixedWindowRateLimiterOptions { PermitLimit = perMinute, Window = TimeSpan.FromMinutes(1) }));
+
+         // Sign-in, sign-up and refresh: much tighter and always per address, against password guessing.
+         options.AddPolicy(RateLimits.Auth, context =>
+            RateLimitPartition.GetFixedWindowLimiter(
+               $"auth:{context.Connection.RemoteIpAddress}",
+               _ => new FixedWindowRateLimiterOptions { PermitLimit = authPerMinute, Window = TimeSpan.FromMinutes(1) }));
+      });
+   }
+}
+
+internal static class RateLimits
+{
+   public const string Auth = "auth";
+}
