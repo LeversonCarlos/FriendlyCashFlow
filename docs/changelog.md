@@ -1,3 +1,4 @@
 - fix: Standard deviation on analysis reports
 - chores: Upgrade angular version to v14
 - fix: Avoid clearing the relatedValue preventing raise duplicated focus event
+- feature: Implement new analysis report based on a yearly budget
