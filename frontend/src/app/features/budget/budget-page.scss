@@ -1,0 +1,146 @@
+.panel {
+  margin-bottom: 16px;
+}
+
+.total {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px 32px;
+  padding: 20px 24px;
+
+  .bar {
+    display: grid;
+    gap: 6px;
+  }
+
+  .meter {
+    height: 12px;
+    border-radius: 6px;
+  }
+
+  @media (max-width: 599px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.lines-head,
+.line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 8em 8em 84px;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 10px 18px;
+}
+
+.lines-head {
+  background: var(--fcf-surface-sunken);
+  border-bottom: 1px solid var(--fcf-line);
+  border-radius: var(--fcf-radius-panel) var(--fcf-radius-panel) 0 0;
+}
+
+.end {
+  text-align: right;
+}
+
+.line {
+  border-top: 1px solid var(--fcf-line);
+
+  &:first-of-type {
+    border-top: 0;
+  }
+
+  .what {
+    display: grid;
+    gap: 5px;
+    min-width: 0;
+  }
+
+  .name {
+    overflow: hidden;
+    color: inherit;
+    font-weight: 500;
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+.ceiling {
+  padding: 6px 8px;
+  border: 1px dashed transparent;
+  border-radius: 8px;
+  background: none;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:hover:enabled {
+    border-color: var(--fcf-line-strong);
+    background: var(--fcf-surface-sunken);
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+
+  // No ceiling yet: the cell is an invitation to set one.
+  &.unset {
+    border-color: var(--fcf-line-strong);
+    color: var(--fcf-brand);
+    font-size: 0.86rem;
+  }
+}
+
+.inline {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--fcf-brand);
+  border-radius: 8px;
+  background: var(--fcf-surface);
+  color: inherit;
+  font: inherit;
+  text-align: right;
+}
+
+.row-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.add {
+  padding: 18px;
+
+  .add-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    margin: 12px 0 8px;
+  }
+
+  button {
+    height: 48px;
+  }
+}
+
+@media (max-width: 719px) {
+  .lines-head {
+    display: none;
+  }
+
+  .line {
+    grid-template-columns: minmax(0, 1fr) auto;
+
+    .what {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .add .add-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
