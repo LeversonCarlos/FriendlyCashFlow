@@ -1,0 +1,267 @@
+.shell {
+  display: grid;
+  grid-template-columns: var(--fcf-rail-width) minmax(0, 1fr);
+  min-height: 100dvh;
+}
+
+.skip {
+  position: absolute;
+  top: -100px;
+  left: 12px;
+  z-index: 10;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: var(--fcf-brand);
+  color: var(--fcf-on-brand);
+
+  &:focus {
+    top: 12px;
+  }
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+  font-family: var(--fcf-font-display);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.rail {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  height: 100dvh;
+  padding: 20px 14px 14px;
+  border-right: 1px solid var(--fcf-line);
+  background: var(--fcf-surface);
+
+  .brand {
+    padding: 0 6px;
+  }
+
+  .new {
+    --mat-button-filled-horizontal-padding: 14px;
+    height: 44px;
+
+    .new-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    kbd {
+      margin-left: auto;
+      padding: 0 6px;
+      border-radius: 5px;
+      background: rgb(255 255 255 / 18%);
+      font: 500 0.75rem var(--fcf-font-text);
+    }
+  }
+
+  nav {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    overflow-y: auto;
+  }
+
+  nav a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 10px;
+    border-radius: 8px;
+    color: var(--fcf-ink-soft);
+    font-weight: 500;
+    text-decoration: none;
+
+    &:hover {
+      background: var(--fcf-surface-sunken);
+      color: var(--fcf-ink);
+    }
+
+    // The yellow of the brand marks where you are, and nothing else in the rail.
+    &.current {
+      background: var(--fcf-brand-soft);
+      color: var(--fcf-brand-strong);
+      box-shadow: inset 3px 0 0 var(--fcf-accent);
+    }
+  }
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border: 1px solid var(--fcf-line);
+  border-radius: 10px;
+  background: var(--fcf-surface-sunken);
+  cursor: pointer;
+  text-align: left;
+
+  .initial {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: var(--fcf-brand);
+    color: var(--fcf-on-brand);
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+
+  .names {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.25;
+  }
+
+  .workspace,
+  .person {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .workspace {
+    font-weight: 600;
+  }
+
+  .person {
+    color: var(--fcf-ink-soft);
+    font-size: 0.82rem;
+  }
+}
+
+.topbar,
+.tabbar {
+  display: none;
+}
+
+main {
+  min-width: 0;
+  outline: none;
+}
+
+.offline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 14px;
+  background: var(--fcf-warning-soft);
+  color: var(--fcf-warning-ink);
+  font-size: 0.9rem;
+}
+
+.menu-caption {
+  padding: 8px 16px 4px;
+  color: var(--fcf-ink-soft);
+  font-size: 0.82rem;
+}
+
+.role {
+  margin-left: 12px;
+  color: var(--fcf-ink-faint);
+  font-size: 0.82rem;
+}
+
+hr {
+  margin: 6px 0;
+  border: 0;
+  border-top: 1px solid var(--fcf-line);
+}
+
+fcf-icon {
+  vertical-align: -4px;
+}
+
+[mat-menu-item] fcf-icon {
+  margin-right: 10px;
+}
+
+@media (max-width: 959px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rail {
+    display: none;
+  }
+
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 8px 8px 14px;
+    border-bottom: 1px solid var(--fcf-line);
+    background: var(--fcf-surface);
+
+    .workspace {
+      flex: 1;
+      overflow: hidden;
+      font-family: var(--fcf-font-display);
+      font-weight: 600;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  .tabbar {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 5;
+    display: grid;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
+    align-items: center;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--fcf-line);
+    background: var(--fcf-surface);
+
+    a,
+    button {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 4px 2px;
+      border: 0;
+      background: none;
+      color: var(--fcf-ink-soft);
+      font-size: 0.72rem;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    a.current {
+      color: var(--fcf-brand);
+      font-weight: 600;
+    }
+
+    .add {
+      justify-self: center;
+      justify-content: center;
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: var(--fcf-brand);
+      color: var(--fcf-on-brand);
+    }
+  }
+}

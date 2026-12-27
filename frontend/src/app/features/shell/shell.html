@@ -1,0 +1,128 @@
+<div class="shell" *transloco="let t">
+  <a class="skip" href="#content">{{ t('shell.skipToContent') }}</a>
+
+  <aside class="rail">
+    <a class="brand" routerLink="/" [attr.aria-label]="t('nav.home')">
+      <fcf-logo [size]="30" />
+      <span>Friendly Cash Flow</span>
+    </a>
+
+    @if (session.canEdit()) {
+      <button matButton="filled" class="new" type="button" (click)="newEntry()">
+        <span class="new-label">
+          <fcf-icon name="plus" />
+          {{ t('shell.newEntry') }}
+          <kbd aria-hidden="true">N</kbd>
+        </span>
+      </button>
+    }
+
+    <nav [attr.aria-label]="t('shell.navigation')">
+      @for (destination of destinations; track destination.path) {
+        <a
+          [routerLink]="destination.path"
+          routerLinkActive="current"
+          ariaCurrentWhenActive="page"
+          [routerLinkActiveOptions]="{ exact: destination.path === '/' }"
+        >
+          <fcf-icon [name]="destination.icon" />
+          {{ t(destination.label) }}
+        </a>
+      }
+    </nav>
+
+    <button class="who" type="button" [matMenuTriggerFor]="accountMenu">
+      <span class="initial" aria-hidden="true">{{ session.user()?.name?.charAt(0) }}</span>
+      <span class="names">
+        <span class="workspace">{{ session.workspace()?.name }}</span>
+        <span class="person">{{ session.user()?.name }}</span>
+      </span>
+      <fcf-icon name="switch" [size]="16" />
+    </button>
+  </aside>
+
+  <header class="topbar">
+    <a class="brand" routerLink="/" [attr.aria-label]="t('nav.home')"><fcf-logo [size]="28" /></a>
+    <span class="workspace">{{ session.workspace()?.name }}</span>
+    <button
+      matIconButton
+      type="button"
+      [matMenuTriggerFor]="accountMenu"
+      [attr.aria-label]="t('shell.account')"
+    >
+      <fcf-icon name="user" />
+    </button>
+  </header>
+
+  <main id="content" tabindex="-1">
+    @if (offline()) {
+      <div class="offline" role="status">
+        <fcf-icon name="offline" [size]="18" />
+        {{ t('shell.offline') }}
+      </div>
+    }
+    <router-outlet />
+  </main>
+
+  <nav class="tabbar" [attr.aria-label]="t('shell.navigation')">
+    @for (destination of primary.slice(0, 2); track destination.path) {
+      <a
+        [routerLink]="destination.path"
+        routerLinkActive="current"
+        [routerLinkActiveOptions]="{ exact: destination.path === '/' }"
+      >
+        <fcf-icon [name]="destination.icon" />{{ t(destination.label) }}
+      </a>
+    }
+    @if (session.canEdit()) {
+      <button
+        class="add"
+        type="button"
+        [attr.aria-label]="t('shell.newEntry')"
+        (click)="newEntry()"
+      >
+        <fcf-icon name="plus" [size]="24" />
+      </button>
+    }
+    @for (destination of primary.slice(2); track destination.path) {
+      <a [routerLink]="destination.path" routerLinkActive="current">
+        <fcf-icon [name]="destination.icon" />{{ t(destination.label) }}
+      </a>
+    }
+    <button type="button" [matMenuTriggerFor]="moreMenu">
+      <fcf-icon name="menu" />{{ t('nav.more') }}
+    </button>
+  </nav>
+
+  <mat-menu #moreMenu="matMenu">
+    @for (destination of secondary; track destination.path) {
+      <a mat-menu-item [routerLink]="destination.path">
+        <fcf-icon [name]="destination.icon" /> {{ t(destination.label) }}
+      </a>
+    }
+  </mat-menu>
+
+  <mat-menu #accountMenu="matMenu" class="account-menu">
+    <div class="menu-caption">{{ t('shell.workspaces') }}</div>
+    @for (workspace of session.user()?.workspaces; track workspace.id) {
+      <button
+        mat-menu-item
+        type="button"
+        [disabled]="workspace.current"
+        (click)="switchTo(workspace.id)"
+      >
+        <fcf-icon [name]="workspace.current ? 'check' : 'company'" />
+        {{ workspace.name }}
+        <span class="role">{{ t('roles.' + workspace.role) }}</span>
+      </button>
+    }
+    <button mat-menu-item type="button" (click)="createWorkspace()">
+      <fcf-icon name="plus" /> {{ t('shell.newWorkspace') }}
+    </button>
+    <hr />
+    <a mat-menu-item routerLink="/settings"><fcf-icon name="settings" /> {{ t('nav.settings') }}</a>
+    <button mat-menu-item type="button" (click)="signOut()">
+      <fcf-icon name="sign-out" /> {{ t('shell.signOut') }}
+    </button>
+  </mat-menu>
+</div>

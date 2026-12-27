@@ -1,0 +1,103 @@
+// The cover stays petrol in both appearances: it is the cloth of the book, not a surface of
+// the app. What changes with the appearance is the paper of the label.
+.cover {
+  --cover: light-dark(#0b5266, #072f3a);
+  --cover-ink: #e6f1f4;
+  --rule: light-dark(#13202a, #6f818e);
+
+  display: grid;
+  grid-template-rows: 1fr auto;
+  justify-items: center;
+  gap: 24px;
+  min-height: 100dvh;
+  padding: 32px 16px 24px;
+  background: var(--cover);
+
+  // The spine, where the book is bound.
+  @media (min-width: 720px) {
+    box-shadow: inset 36px 0 0 rgb(0 0 0 / 16%);
+  }
+}
+
+// A paper label glued on the cover, with the double rule printed around its edge.
+.label {
+  align-self: center;
+  width: min(100%, 430px);
+  padding: 7px;
+  border-radius: 3px;
+  background: var(--fcf-surface);
+
+  form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 30px 30px 24px;
+    border: 3px double var(--rule);
+
+    @media (max-width: 519px) {
+      padding: 22px 18px 18px;
+    }
+  }
+}
+
+.book {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--rule);
+  font-family: var(--fcf-font-display);
+  font-size: 1.3rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.heading {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0 4px;
+
+  h1 {
+    font-size: 1.5rem;
+  }
+}
+
+.submit {
+  height: 46px;
+}
+
+.switch {
+  margin: 4px 0 0;
+  color: var(--fcf-ink-soft);
+  text-align: center;
+}
+
+.languages {
+  display: flex;
+  gap: 4px;
+
+  button {
+    padding: 6px 12px;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: var(--cover-ink);
+    cursor: pointer;
+    font-size: 0.9rem;
+    opacity: 0.72;
+  }
+
+  button:hover {
+    opacity: 1;
+  }
+
+  button[aria-pressed='true'] {
+    background: rgb(255 255 255 / 14%);
+    opacity: 1;
+  }
+
+  button:focus-visible {
+    outline: 2px solid var(--fcf-accent);
+    outline-offset: 2px;
+  }
+}
