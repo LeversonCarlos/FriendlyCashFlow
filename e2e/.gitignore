@@ -1,0 +1,9 @@
+node_modules/
+test-results/
+playwright-report/
+
+# Pictures and the guide built from them show the data of whoever ran the capture.
+evidence/
+
+# Local accounts and choices of whoever runs the tests.
+.env.local

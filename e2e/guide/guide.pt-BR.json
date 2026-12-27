@@ -1,0 +1,170 @@
+{
+  "title": "Friendly Cash Flow 8",
+  "subtitle": "Guia das telas e das funcionalidades",
+  "intro": [
+    "O Friendly Cash Flow é um livro-caixa para a família ou para um negócio pequeno: você lança o que entra e o que sai, e ele mostra quanto há hoje, quanto deve haver no fim do mês e para onde o dinheiro está indo.",
+    "A versão 8 foi reescrita em .NET 10 e Angular 22 e continua gravando nas mesmas tabelas da versão anterior. O que é novo (espaços, tokens de API, orçamento, auditoria) fica em tabelas à parte, de modo que voltar para a versão antiga não perde nem invalida nenhum lançamento.",
+    "As imagens deste guia foram tiradas automaticamente do aplicativo em execução, com os dados da conta usada na captura."
+  ],
+  "sections": [
+    {
+      "title": "Entrar e criar conta",
+      "screens": ["entrar"],
+      "text": [
+        "A tela de entrada é a capa do livro: e-mail, senha e a escolha do idioma. Quem ainda não tem conta cria uma na mesma tela e já começa com um espaço próprio, contas e categorias prontas para ajustar."
+      ],
+      "points": [
+        "Senhas guardadas com PBKDF2-SHA256; senhas da versão antiga são convertidas na primeira entrada.",
+        "Depois de várias tentativas erradas a conta fica bloqueada por alguns minutos.",
+        "A sessão dura 15 minutos e é renovada sozinha por um cookie que o navegador guarda e os scripts não leem."
+      ]
+    },
+    {
+      "title": "Início",
+      "screens": ["painel", "painel-detalhes"],
+      "text": [
+        "A primeira tela responde à pergunta que leva alguém a abrir o aplicativo: quanto tenho hoje e quanto terei no fim do mês. Entre os dois valores aparece o que ainda falta receber e pagar.",
+        "Abaixo vem o mês em forma de demonstrativo (receitas, despesas e resultado), os avisos que merecem atenção, o gráfico dos últimos doze meses, as maiores despesas, as contas a pagar e a receber, o orçamento e o saldo de cada conta."
+      ],
+      "points": [
+        "O saldo considera as contas em uso; o previsto soma tudo o que está em aberto, inclusive de meses anteriores.",
+        "Os avisos são calculados no servidor: contas atrasadas, gasto acima da média, orçamento estourado, taxa de poupança.",
+        "Todo gráfico tem legenda, dica ao passar o mouse e a opção de ver os mesmos números em tabela.",
+        "Clicar em um mês do gráfico ou em uma categoria abre os lançamentos correspondentes."
+      ]
+    },
+    {
+      "title": "Lançamentos: o extrato do mês",
+      "screens": ["extrato"],
+      "text": [
+        "O extrato mostra o mês dia a dia, com o saldo depois de cada lançamento, como em um livro-caixa. No alto, a conta do mês: saldo inicial, mais receitas, menos despesas, igual ao saldo.",
+        "Cada linha traz a categoria, a conta, a parcela quando houver e um aviso quando está atrasada. O círculo à esquerda marca o lançamento como realizado ou pendente com um clique."
+      ],
+      "points": [
+        "Filtro por conta e navegação entre meses.",
+        "Exportação do que está na tela em CSV, no mesmo formato aceito pela importação."
+      ]
+    },
+    {
+      "title": "Novo lançamento",
+      "screens": ["novo-lancamento"],
+      "text": [
+        "A tecla N abre um lançamento novo de qualquer tela. Ao digitar a descrição, o aplicativo sugere lançamentos parecidos já feitos e preenche valor, conta e categoria com o que foi usado da última vez."
+      ],
+      "points": [
+        "Despesa, receita ou transferência entre contas.",
+        "Lançamentos que se repetem todo mês ou compras parceladas são criados de uma vez.",
+        "Salvar e lançar outro mantém o diálogo aberto para digitar vários em sequência."
+      ]
+    },
+    {
+      "title": "Edição em massa",
+      "screens": ["selecao", "edicao-em-massa"],
+      "text": [
+        "Era a principal limitação da versão anterior. Agora é possível marcar vários lançamentos, ou todos da lista, e agir sobre eles de uma vez: marcar como realizados ou pendentes, excluir ou editar.",
+        "Na edição em massa você escolhe só o que quer mudar: categoria, conta, situação, data (definir ou adiar por dias ou meses), descrição (reescrever ou trocar um trecho) e valor (reajuste em porcentagem). Antes de aplicar, o diálogo mostra como fica o primeiro selecionado."
+      ],
+      "points": [
+        "A alteração é feita em uma única transação: ou vale para todos, ou para nenhum.",
+        "Os saldos são recalculados e a operação fica registrada na auditoria."
+      ]
+    },
+    {
+      "title": "Busca",
+      "screens": ["busca"],
+      "text": [
+        "A busca atravessa os meses: por trecho da descrição, tipo, situação, período, conta, categoria e faixa de valor. O resultado mostra o total de receitas e despesas encontradas e aceita as mesmas ações em massa do extrato."
+      ]
+    },
+    {
+      "title": "Orçamento",
+      "screens": ["orcamento"],
+      "text": [
+        "Um teto de gasto por categoria, ao lado do que já foi gasto no mês. Para quem nunca fez orçamento, o aplicativo lista os grupos de despesa em uso com a média dos últimos seis meses e oferece usar essa média como teto."
+      ],
+      "points": [
+        "A barra muda de cor quando o gasto se aproxima do teto e quando passa dele.",
+        "O teto é editado na própria linha."
+      ]
+    },
+    {
+      "title": "Relatórios",
+      "screens": ["relatorio-fluxo", "relatorio-categorias", "relatorio-patrimonio", "relatorio-compromissos"],
+      "text": [
+        "Quatro leituras do mesmo livro, para o período escolhido.",
+        "Fluxo de caixa: receitas, despesas, resultado e acumulado mês a mês. Categorias: para onde o dinheiro foi, com a parte de cada categoria no total e a possibilidade de abrir as subcategorias. Patrimônio: a soma de todas as contas em uso ao fim de cada mês e onde ela está. Compromissos: o que já está lançado para os próximos meses, separado em parcelas, contas fixas e avulsas."
+      ]
+    },
+    {
+      "title": "Recorrências",
+      "screens": ["recorrencias"],
+      "text": [
+        "Tudo o que se repete em um só lugar: contas fixas sem data para acabar e compras parceladas, com quanto pesam por mês e quanto ainda falta pagar. Encerrar uma recorrência remove as ocorrências futuras que ainda não foram pagas."
+      ]
+    },
+    {
+      "title": "Contas e categorias",
+      "screens": ["contas", "categorias"],
+      "text": [
+        "As contas dizem onde o dinheiro está: banco, carteira, cartão de crédito e investimento, cada uma com o seu saldo e o que tem em aberto. Uma conta que saiu de uso deixa de entrar nos totais sem perder o histórico.",
+        "As categorias são os nomes sob os quais você separa gastos e ganhos, em até alguns níveis de subcategoria."
+      ]
+    },
+    {
+      "title": "Importar e exportar",
+      "screens": ["importar"],
+      "text": [
+        "A importação lê um arquivo CSV com o histórico, confere tudo antes de gravar e mostra o que será criado: contas, categorias, lançamentos e os avisos encontrados. Só o dono do espaço importa. A exportação gera o arquivo no mesmo formato, o que serve de cópia de segurança e de caminho de volta."
+      ]
+    },
+    {
+      "title": "Espaços e pessoas",
+      "screens": ["espaco"],
+      "text": [
+        "Um espaço é um livro-caixa separado: o da casa, o do negócio. Os dados de um espaço nunca aparecem em outro, embora fiquem no mesmo banco. Quem é dono convida outras pessoas já cadastradas e define o papel de cada uma."
+      ],
+      "points": [
+        "Leitor vê tudo e não altera nada.",
+        "Editor lança, edita e exclui lançamentos, contas e categorias.",
+        "Dono faz tudo do editor e ainda gerencia pessoas, importação e auditoria."
+      ]
+    },
+    {
+      "title": "Tokens de API para programas e agentes de IA",
+      "screens": ["tokens", "api"],
+      "text": [
+        "Um token deixa um programa ou um agente de IA consultar e lançar no espaço sem a sua senha e sem acesso ao banco de dados. Você escolhe se ele só lê ou se também escreve, e por quanto tempo vale. O segredo aparece uma única vez; no banco fica apenas o resumo criptográfico dele.",
+        "A documentação da API, com todos os endereços e exemplos, abre em /docs, e a especificação OpenAPI em /openapi/v1.json."
+      ],
+      "points": [
+        "Um token nunca gerencia pessoas, senhas, importações ou outros tokens, seja qual for a permissão.",
+        "Tudo o que é feito com ele aparece na auditoria com o nome do token.",
+        "Há limite de requisições por minuto, e o token pode ser revogado a qualquer momento."
+      ]
+    },
+    {
+      "title": "Auditoria e preferências",
+      "screens": ["auditoria", "preferencias"],
+      "text": [
+        "A auditoria mostra quem alterou o quê no espaço: pessoa ou token, ação e detalhe.",
+        "Nas preferências ficam o idioma, a aparência clara ou escura e a moeda. Elas valem para o aparelho em uso."
+      ]
+    },
+    {
+      "title": "Aparência escura, inglês e celular",
+      "screens": ["escuro", "ingles"],
+      "phone": ["celular-painel", "celular-extrato"],
+      "text": [
+        "O aplicativo acompanha a aparência do sistema ou a que você escolher, fala português do Brasil e inglês dos Estados Unidos (interface e mensagens do servidor) e se ajusta à tela do celular, onde a navegação desce para o rodapé.",
+        "Ele pode ser instalado como aplicativo (PWA) a partir do navegador. A instalação guarda as telas para abrir rápido; os dados financeiros nunca ficam em cache e sempre vêm do servidor."
+      ]
+    }
+  ],
+  "closing": {
+    "title": "Como rodar e conferir",
+    "text": [
+      "O backend sobe com dotnet run em backend/src/CashFlow.Api e o frontend com npm start em frontend. Os testes rodam com dotnet test em backend, npm test em frontend e npm test em e2e.",
+      "Este guia é refeito com npm run evidence em e2e, usando a conta indicada no arquivo .env.local."
+    ]
+  }
+}
