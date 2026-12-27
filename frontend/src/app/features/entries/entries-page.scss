@@ -1,0 +1,219 @@
+fcf-icon {
+  vertical-align: -3px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  margin-bottom: 14px;
+
+  .account-filter {
+    width: 240px;
+  }
+}
+
+// Opening + income − expenses = balance: the month written as the sum it is.
+.equation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px 22px;
+  margin-bottom: 16px;
+  padding: 16px 20px;
+
+  .term {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+
+  .label,
+  .note {
+    color: var(--fcf-ink-soft);
+    font-size: 0.84rem;
+  }
+
+  .term > .num:not(.note) {
+    font-family: var(--fcf-font-display);
+    font-size: 1.3rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  .sign {
+    align-self: center;
+    color: var(--fcf-ink-faint);
+    font-family: var(--fcf-font-display);
+    font-size: 1.5rem;
+  }
+
+  .result {
+    margin-left: auto;
+    padding-left: 22px;
+    border-left: 3px solid var(--fcf-accent);
+  }
+
+  @media (max-width: 719px) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+
+    .sign {
+      display: none;
+    }
+
+    .result {
+      grid-column: 1 / -1;
+      margin: 0;
+      padding: 10px 0 0;
+      border-left: 0;
+      border-top: 3px solid var(--fcf-accent);
+    }
+  }
+}
+
+.filters {
+  margin-bottom: 14px;
+  padding: 16px 18px 12px;
+}
+
+.filter-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+
+  .text {
+    grid-column: span 2;
+  }
+
+  .checks {
+    display: flex;
+    flex-direction: column;
+  }
+
+  @media (max-width: 519px) {
+    .text {
+      grid-column: auto;
+    }
+  }
+}
+
+.filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+
+  .sort {
+    width: 200px;
+  }
+}
+
+.found {
+  margin: 0 4px 10px;
+}
+
+.statement {
+  overflow: hidden;
+}
+
+.statement-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 18px 10px 14px;
+  background: var(--fcf-surface-sunken);
+  border-bottom: 1px solid var(--fcf-line);
+
+  .tick {
+    width: 17px;
+    height: 17px;
+    margin: 0 2px;
+    accent-color: var(--fcf-brand);
+    cursor: pointer;
+  }
+
+  .balance-head {
+    width: 8.5em;
+    text-align: right;
+  }
+
+  @media (max-width: 719px) {
+    padding-inline: 8px 12px;
+
+    .balance-head {
+      display: none;
+    }
+  }
+}
+
+.everything {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 10px;
+  padding: 6px 14px;
+  background: var(--fcf-accent-soft);
+}
+
+.more {
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  border-top: 1px solid var(--fcf-line);
+}
+
+// The bar for bulk changes floats over the statement while lines are ticked.
+.bulk-bar {
+  position: fixed;
+  bottom: 22px;
+  left: calc(50% + var(--fcf-rail-width) / 2);
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  // Without a width a centred fixed box shrinks to the half of the page to its right.
+  width: max-content;
+  max-width: calc(100vw - var(--fcf-rail-width) - 32px);
+  padding: 8px 8px 8px 18px;
+  border: 1px solid var(--fcf-line-strong);
+  border-top: 3px solid var(--fcf-accent);
+  border-radius: 14px;
+  background: var(--fcf-surface-raised);
+  box-shadow: var(--fcf-shadow-float);
+  transform: translateX(-50%);
+  animation: rise 160ms ease-out;
+
+  .summary {
+    display: flex;
+    flex-direction: column;
+    margin-right: 10px;
+    line-height: 1.25;
+  }
+
+  .danger {
+    --mat-button-text-label-text-color: var(--fcf-critical-ink);
+  }
+
+  @media (max-width: 959px) {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+    left: 50%;
+    width: calc(100vw - 16px);
+    max-width: none;
+    padding-left: 12px;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 12px);
+  }
+}

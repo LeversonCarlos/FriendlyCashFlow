@@ -1,0 +1,224 @@
+<form *transloco="let t" (ngSubmit)="apply()">
+  <h2 mat-dialog-title>{{ t('bulk.title', { count: data.ids.length }) }}</h2>
+
+  <mat-dialog-content>
+    <p class="muted lede">{{ t('bulk.lede') }}</p>
+
+    @if (hasTransfers) {
+      <div class="callout">
+        <fcf-icon name="transfer" />
+        <span>{{ t('bulk.transfersNote') }}</span>
+      </div>
+    }
+
+    <section class="block" [class.on]="changeCategory()">
+      <mat-checkbox name="changeCategory" [(ngModel)]="changeCategory">{{
+        t('bulk.category')
+      }}</mat-checkbox>
+      @if (changeCategory()) {
+        <mat-form-field>
+          <mat-label>{{ t('entries.category') }}</mat-label>
+          <mat-select name="categoryId" [(ngModel)]="categoryId">
+            <mat-option [value]="null">{{ t('bulk.removeCategory') }}</mat-option>
+            @for (category of categories(); track category.id) {
+              <mat-option [value]="category.id">
+                <span [style.padding-left.px]="category.level * 14">{{ category.text }}</span>
+              </mat-option>
+            }
+          </mat-select>
+          @if (categories().length === 0) {
+            <mat-hint>{{ t('bulk.mixedTypes') }}</mat-hint>
+          }
+        </mat-form-field>
+      }
+    </section>
+
+    <section class="block" [class.on]="changeAccount()">
+      <mat-checkbox name="changeAccount" [(ngModel)]="changeAccount">{{
+        t('bulk.account')
+      }}</mat-checkbox>
+      @if (changeAccount()) {
+        <mat-form-field>
+          <mat-label>{{ t('entries.account') }}</mat-label>
+          <mat-select name="accountId" [(ngModel)]="accountId">
+            @for (account of catalog.activeAccounts(); track account.id) {
+              <mat-option [value]="account.id">{{ account.text }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      }
+    </section>
+
+    <section class="block" [class.on]="changeSettlement()">
+      <mat-checkbox name="changeSettlement" [(ngModel)]="changeSettlement">{{
+        t('bulk.settlement')
+      }}</mat-checkbox>
+      @if (changeSettlement()) {
+        <div class="fields">
+          <div class="segmented" role="group">
+            <button
+              type="button"
+              [attr.aria-pressed]="settlement() === 'paid'"
+              (click)="settlement.set('paid')"
+            >
+              {{ t('entries.statusPaid') }}
+            </button>
+            <button
+              type="button"
+              [attr.aria-pressed]="settlement() === 'pending'"
+              (click)="settlement.set('pending')"
+            >
+              {{ t('entries.statusPending') }}
+            </button>
+          </div>
+          @if (settlement() === 'paid') {
+            <mat-form-field>
+              <mat-label>{{ t('entries.paidOn') }}</mat-label>
+              <input matInput type="date" name="payDate" [(ngModel)]="payDate" />
+              <mat-hint>{{ t('bulk.payDateHint') }}</mat-hint>
+            </mat-form-field>
+          }
+        </div>
+      }
+    </section>
+
+    <section class="block" [class.on]="changeDate()">
+      <mat-checkbox name="changeDate" [(ngModel)]="changeDate">{{ t('bulk.date') }}</mat-checkbox>
+      @if (changeDate()) {
+        <div class="fields">
+          <div class="segmented" role="group">
+            <button
+              type="button"
+              [attr.aria-pressed]="dateChange() === 'shift'"
+              (click)="dateChange.set('shift')"
+            >
+              {{ t('bulk.shift') }}
+            </button>
+            <button
+              type="button"
+              [attr.aria-pressed]="dateChange() === 'set'"
+              (click)="dateChange.set('set')"
+            >
+              {{ t('bulk.setDate') }}
+            </button>
+          </div>
+          @if (dateChange() === 'shift') {
+            <div class="pair">
+              <mat-form-field>
+                <mat-label>{{ t('bulk.months') }}</mat-label>
+                <input
+                  matInput
+                  type="number"
+                  name="shiftMonths"
+                  min="-120"
+                  max="120"
+                  [(ngModel)]="shiftMonths"
+                />
+              </mat-form-field>
+              <mat-form-field>
+                <mat-label>{{ t('bulk.days') }}</mat-label>
+                <input
+                  matInput
+                  type="number"
+                  name="shiftDays"
+                  min="-366"
+                  max="366"
+                  [(ngModel)]="shiftDays"
+                />
+              </mat-form-field>
+            </div>
+            <p class="muted small">{{ t('bulk.shiftHint') }}</p>
+          } @else {
+            <mat-form-field>
+              <mat-label>{{ t('entries.dueDate') }}</mat-label>
+              <input matInput type="date" name="dueDate" [(ngModel)]="dueDate" />
+            </mat-form-field>
+          }
+        </div>
+      }
+    </section>
+
+    <section class="block" [class.on]="changeText()">
+      <mat-checkbox name="changeText" [(ngModel)]="changeText">{{ t('bulk.text') }}</mat-checkbox>
+      @if (changeText()) {
+        <div class="fields">
+          <div class="segmented" role="group">
+            <button
+              type="button"
+              [attr.aria-pressed]="textChange() === 'replace'"
+              (click)="textChange.set('replace')"
+            >
+              {{ t('bulk.replace') }}
+            </button>
+            <button
+              type="button"
+              [attr.aria-pressed]="textChange() === 'set'"
+              (click)="textChange.set('set')"
+            >
+              {{ t('bulk.setText') }}
+            </button>
+          </div>
+          @if (textChange() === 'replace') {
+            <div class="pair">
+              <mat-form-field>
+                <mat-label>{{ t('bulk.find') }}</mat-label>
+                <input matInput name="findText" [(ngModel)]="findText" />
+              </mat-form-field>
+              <mat-form-field>
+                <mat-label>{{ t('bulk.replaceWith') }}</mat-label>
+                <input matInput name="replaceText" [(ngModel)]="replaceText" />
+              </mat-form-field>
+            </div>
+          } @else {
+            <mat-form-field>
+              <mat-label>{{ t('entries.description') }}</mat-label>
+              <input matInput name="text" maxlength="500" [(ngModel)]="text" />
+            </mat-form-field>
+          }
+        </div>
+      }
+    </section>
+
+    <section class="block" [class.on]="changeValue()">
+      <mat-checkbox name="changeValue" [(ngModel)]="changeValue">{{
+        t('bulk.value')
+      }}</mat-checkbox>
+      @if (changeValue()) {
+        <mat-form-field>
+          <mat-label>{{ t('bulk.percent') }}</mat-label>
+          <input matInput type="number" name="percent" step="0.1" min="-99" [(ngModel)]="percent" />
+          <span matTextSuffix>%</span>
+          <mat-hint>{{ t('bulk.percentHint') }}</mat-hint>
+        </mat-form-field>
+      }
+    </section>
+
+    @if (preview(); as example) {
+      <div class="preview">
+        <span class="muted small">{{ t('bulk.example') }}</span>
+        <div class="line">
+          <span class="was meta">
+            <span>{{ example.before.text }}</span>
+            <span class="num">{{ fmt.money(example.before.value) }}</span>
+          </span>
+          <fcf-icon name="arrow-right" [size]="16" />
+          <span class="meta">
+            <span>{{ example.text }}</span>
+            <span class="num">{{ fmt.money(example.value) }}</span>
+          </span>
+        </div>
+      </div>
+    }
+
+    @if (failure(); as message) {
+      <div class="callout critical" role="alert"><fcf-icon name="critical" /> {{ message }}</div>
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button matButton type="button" mat-dialog-close>{{ t('common.cancel') }}</button>
+    <button matButton="filled" type="submit" [disabled]="busy() || !changes()">
+      {{ t('bulk.apply', { count: data.ids.length }) }}
+    </button>
+  </mat-dialog-actions>
+</form>

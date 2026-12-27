@@ -1,0 +1,227 @@
+<form *transloco="let t" (ngSubmit)="save()" novalidate>
+  <h2 mat-dialog-title>
+    {{ t(editing ? 'entries.editTitle' : 'entries.newTitle') }}
+  </h2>
+
+  <mat-dialog-content>
+    <div class="segmented kinds" role="group" [attr.aria-label]="t('entries.kind')">
+      @for (option of ['expense', 'income', 'transfer']; track option) {
+        <button
+          type="button"
+          [class]="option"
+          [attr.aria-pressed]="kind() === option"
+          [disabled]="!!editing && kind() !== option"
+          (click)="chooseKind($any(option))"
+        >
+          {{ t('entries.kinds.' + option) }}
+        </button>
+      }
+    </div>
+
+    <div class="form-grid">
+      @if (!isTransfer()) {
+        <mat-form-field class="wide">
+          <mat-label>{{ t('entries.description') }}</mat-label>
+          <input
+            matInput
+            name="text"
+            maxlength="500"
+            required
+            cdkFocusInitial
+            [ngModel]="text()"
+            (ngModelChange)="describe($event)"
+            [matAutocomplete]="known"
+          />
+          <mat-autocomplete #known="matAutocomplete" (optionSelected)="take($event.option.value)">
+            @for (suggestion of suggestions(); track suggestion.id) {
+              <mat-option [value]="suggestion.text">
+                <span class="suggestion">
+                  <span>{{ suggestion.text }}</span>
+                  <span class="muted small meta">
+                    <span>{{ suggestion.categoryText }}</span>
+                    @if (suggestion.lastValue) {
+                      <span class="num">{{ fmt.money(suggestion.lastValue) }}</span>
+                    }
+                  </span>
+                </span>
+              </mat-option>
+            }
+          </mat-autocomplete>
+          @if (fieldError('text'); as message) {
+            <mat-hint class="critical">{{ message }}</mat-hint>
+          }
+        </mat-form-field>
+      }
+
+      <mat-form-field>
+        <mat-label>{{
+          t(repeats() && splitTotal() ? 'entries.totalValue' : 'entries.value')
+        }}</mat-label>
+        <input matInput fcfMoney name="value" class="num" required [(ngModel)]="value" />
+        @if (fieldError('value'); as message) {
+          <mat-hint class="critical">{{ message }}</mat-hint>
+        } @else if (installment(); as part) {
+          <mat-hint>{{
+            t('entries.installmentHint', { count: count(), value: fmt.money(part) })
+          }}</mat-hint>
+        }
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>{{ t(isTransfer() ? 'entries.date' : 'entries.dueDate') }}</mat-label>
+        <input matInput type="date" name="dueDate" required [(ngModel)]="dueDate" />
+        @if (fieldError('dueDate') ?? fieldError('date'); as message) {
+          <mat-hint class="critical">{{ message }}</mat-hint>
+        }
+      </mat-form-field>
+
+      <mat-form-field [class.wide]="!isTransfer() && categories().length === 0">
+        <mat-label>{{ t(isTransfer() ? 'entries.fromAccount' : 'entries.account') }}</mat-label>
+        <mat-select name="accountId" required [(ngModel)]="accountId">
+          @for (account of accounts(); track account.id) {
+            <mat-option [value]="account.id">{{ account.text }}</mat-option>
+          }
+        </mat-select>
+        @if (fieldError('accountId') ?? fieldError('fromAccountId'); as message) {
+          <mat-hint class="critical">{{ message }}</mat-hint>
+        }
+      </mat-form-field>
+
+      @if (isTransfer()) {
+        <mat-form-field>
+          <mat-label>{{ t('entries.toAccount') }}</mat-label>
+          <mat-select name="toAccountId" required [(ngModel)]="toAccountId">
+            @for (account of accounts(); track account.id) {
+              <mat-option [value]="account.id" [disabled]="account.id === accountId()">
+                {{ account.text }}
+              </mat-option>
+            }
+          </mat-select>
+          @if (fieldError('toAccountId'); as message) {
+            <mat-hint class="critical">{{ message }}</mat-hint>
+          }
+        </mat-form-field>
+      } @else if (categories().length > 0) {
+        <mat-form-field>
+          <mat-label>{{ t('entries.category') }}</mat-label>
+          <mat-select name="categoryId" [(ngModel)]="categoryId">
+            <mat-option [value]="null">{{ t('entries.noCategory') }}</mat-option>
+            @for (category of categories(); track category.id) {
+              <mat-option [value]="category.id">
+                <span [style.padding-left.px]="category.level * 14">{{ category.text }}</span>
+              </mat-option>
+            }
+          </mat-select>
+          @if (fieldError('categoryId'); as message) {
+            <mat-hint class="critical">{{ message }}</mat-hint>
+          }
+        </mat-form-field>
+      }
+
+      @if (!isTransfer()) {
+        <div class="wide settled">
+          <mat-checkbox name="paid" [(ngModel)]="paid">
+            {{ t(kind() === 'income' ? 'entries.received' : 'entries.paid') }}
+          </mat-checkbox>
+          @if (paid()) {
+            <mat-form-field class="pay-date">
+              <mat-label>{{
+                t(kind() === 'income' ? 'entries.receivedOn' : 'entries.paidOn')
+              }}</mat-label>
+              <input matInput type="date" name="payDate" [(ngModel)]="payDate" />
+            </mat-form-field>
+          }
+        </div>
+
+        @if (!editing) {
+          <div class="wide repeat" [class.open]="repeats()">
+            <mat-checkbox name="repeats" [(ngModel)]="repeats">{{
+              t('entries.repeats')
+            }}</mat-checkbox>
+            @if (repeats()) {
+              <div class="form-grid">
+                <mat-form-field>
+                  <mat-label>{{ t('entries.frequency') }}</mat-label>
+                  <mat-select name="frequency" [(ngModel)]="frequency">
+                    @for (option of frequencies; track option) {
+                      <mat-option [value]="option">{{ t('frequencies.' + option) }}</mat-option>
+                    }
+                  </mat-select>
+                </mat-form-field>
+                <mat-form-field>
+                  <mat-label>{{ t('entries.occurrences') }}</mat-label>
+                  <input
+                    matInput
+                    type="number"
+                    name="count"
+                    min="2"
+                    max="360"
+                    [disabled]="openEnded()"
+                    [(ngModel)]="count"
+                  />
+                  @if (fieldError('recurrence.count'); as message) {
+                    <mat-hint class="critical">{{ message }}</mat-hint>
+                  }
+                </mat-form-field>
+                <mat-checkbox name="openEnded" [(ngModel)]="openEnded">{{
+                  t('entries.openEnded')
+                }}</mat-checkbox>
+                <mat-checkbox name="splitTotal" [disabled]="openEnded()" [(ngModel)]="splitTotal">
+                  {{ t('entries.splitTotal') }}
+                </mat-checkbox>
+              </div>
+            }
+          </div>
+        } @else if (inSeries) {
+          <div class="wide callout">
+            <fcf-icon name="recurrence" />
+            <div class="stack">
+              <span>
+                {{
+                  t('entries.seriesNote', {
+                    item: editing.recurrenceItem,
+                    total: editing.recurrenceTotal,
+                  })
+                }}
+              </span>
+              <div class="segmented" role="group" [attr.aria-label]="t('entries.scope')">
+                <button
+                  type="button"
+                  [attr.aria-pressed]="scope() === 'single'"
+                  (click)="scope.set('single')"
+                >
+                  {{ t('entries.scopeSingle') }}
+                </button>
+                <button
+                  type="button"
+                  [attr.aria-pressed]="scope() === 'future'"
+                  (click)="scope.set('future')"
+                >
+                  {{ t('entries.scopeFuture') }}
+                </button>
+              </div>
+            </div>
+          </div>
+        }
+      }
+    </div>
+  </mat-dialog-content>
+
+  <mat-dialog-actions>
+    @if (editing) {
+      <button matButton class="danger" type="button" [disabled]="busy()" (click)="remove()">
+        <fcf-icon name="delete" /> {{ t('common.delete') }}
+      </button>
+    }
+    <span class="spacer"></span>
+    <button matButton type="button" (click)="close()">
+      {{ t(savedCount() ? 'common.done' : 'common.cancel') }}
+    </button>
+    @if (!editing) {
+      <button matButton="outlined" type="button" [disabled]="busy()" (click)="save(true)">
+        {{ t('entries.saveAndNew') }}
+      </button>
+    }
+    <button matButton="filled" type="submit" [disabled]="busy()">{{ t('common.save') }}</button>
+  </mat-dialog-actions>
+</form>

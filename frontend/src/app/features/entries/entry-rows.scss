@@ -1,0 +1,130 @@
+:host {
+  display: block;
+}
+
+.day {
+  padding: 14px 18px 6px;
+  color: var(--fcf-ink-soft);
+  font-size: 0.82rem;
+  font-weight: 500;
+
+  &::first-letter {
+    text-transform: uppercase;
+  }
+}
+
+.entry {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 4px 18px 4px 14px;
+  border-top: 1px solid var(--fcf-line);
+  min-height: 50px;
+
+  &.with-balance {
+    grid-template-columns: auto auto minmax(0, 1fr) auto 8.5em;
+  }
+
+  &:hover {
+    background: var(--fcf-surface-sunken);
+  }
+
+  // A ticked line carries the accent on its edge, like a marker stroke down the margin.
+  &.selected {
+    background: var(--fcf-accent-soft);
+    box-shadow: inset 3px 0 0 var(--fcf-accent);
+  }
+}
+
+.tick {
+  width: 17px;
+  height: 17px;
+  margin: 0 2px;
+  accent-color: var(--fcf-brand);
+  cursor: pointer;
+}
+
+.mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--fcf-ink-faint);
+  cursor: pointer;
+
+  &:hover:enabled {
+    background: var(--fcf-brand-soft);
+    color: var(--fcf-brand);
+  }
+
+  &.paid {
+    color: var(--fcf-good);
+  }
+
+  &.overdue {
+    color: var(--fcf-critical);
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+.what {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 5px 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  text-align: left;
+
+  .text {
+    overflow: hidden;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+}
+
+.pending .what .text {
+  font-weight: 400;
+}
+
+.value {
+  font-weight: 500;
+  text-align: right;
+}
+
+.balance {
+  color: var(--fcf-ink-soft);
+  text-align: right;
+}
+
+@media (max-width: 719px) {
+  .entry,
+  .entry.with-balance {
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    padding-inline: 8px 12px;
+  }
+
+  .balance {
+    display: none;
+  }
+
+  .day {
+    padding-inline: 12px;
+  }
+}

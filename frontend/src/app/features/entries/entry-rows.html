@@ -1,0 +1,103 @@
+<ng-container *transloco="let t">
+  @for (group of groups(); track group.date) {
+    @if (byDay()) {
+      <div class="day">{{ showYear() ? fmt.date(group.date) : fmt.dayOfWeek(group.date) }}</div>
+    }
+    @for (entry of group.entries; track entry.id) {
+      <div
+        class="entry"
+        [class.selected]="selection().has(entry.id)"
+        [class.pending]="!entry.paid"
+        [class.with-balance]="showBalance()"
+      >
+        @if (!readOnly()) {
+          <input
+            type="checkbox"
+            class="tick"
+            [checked]="selection().has(entry.id)"
+            [attr.aria-label]="t('entries.select', { text: entry.text })"
+            (click)="tick(entry, $event)"
+          />
+        }
+
+        <button
+          type="button"
+          class="mark"
+          [class.paid]="entry.paid"
+          [class.overdue]="entry.overdue"
+          [disabled]="readOnly() || !!entry.transferId"
+          [matTooltip]="
+            entry.transferId
+              ? t('entries.kinds.transfer')
+              : entry.paid
+                ? t('entries.markPending')
+                : t(entry.type === 'income' ? 'entries.markReceived' : 'entries.markPaid')
+          "
+          [attr.aria-label]="
+            t(
+              entry.paid
+                ? 'entries.statusPaid'
+                : entry.overdue
+                  ? 'entries.statusOverdue'
+                  : 'entries.statusPending'
+            )
+          "
+          (click)="settled.emit(entry)"
+        >
+          <fcf-icon
+            [name]="
+              entry.transferId
+                ? 'transfer'
+                : entry.paid
+                  ? 'paid'
+                  : entry.overdue
+                    ? 'critical'
+                    : 'pending'
+            "
+          />
+        </button>
+
+        <button type="button" class="what" (click)="opened.emit(entry)">
+          <span class="text">{{ entry.text }}</span>
+          <span class="tags">
+            @if (!byDay()) {
+              <span class="tag">{{ fmt.date(entry.date) }}</span>
+            }
+            @if (entry.categoryText; as category) {
+              <span class="tag" [matTooltip]="category">{{ leaf(category) }}</span>
+            }
+            @if (showAccount() && entry.accountText) {
+              <span class="tag">{{ entry.accountText }}</span>
+            }
+            @if (entry.recurrenceItem) {
+              <span class="tag" [matTooltip]="t('entries.seriesTooltip')">
+                <fcf-icon name="recurrence" [size]="12" />{{ entry.recurrenceItem }}/{{
+                  entry.recurrenceTotal
+                }}
+              </span>
+            }
+            @if (entry.overdue) {
+              <span class="tag critical">{{
+                t('entries.overdueSince', { date: fmt.dayMonth(entry.dueDate) })
+              }}</span>
+            } @else if (entry.paid && entry.payDate !== entry.dueDate) {
+              <span class="tag">{{
+                t('entries.dueOn', { date: fmt.dayMonth(entry.dueDate) })
+              }}</span>
+            }
+          </span>
+        </button>
+
+        <span class="value num" [class.income]="entry.signedValue > 0">{{
+          fmt.signed(entry.signedValue)
+        }}</span>
+
+        @if (showBalance()) {
+          <span class="balance num" [class.critical]="(entry.balance ?? 0) < 0">{{
+            fmt.money(entry.balance)
+          }}</span>
+        }
+      </div>
+    }
+  }
+</ng-container>
