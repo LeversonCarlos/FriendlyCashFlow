@@ -1,0 +1,146 @@
+name: CI
+
+on:
+  pull_request:
+    paths:
+      - 'backend/**'
+      - 'frontend/**'
+      - 'e2e/**'
+      - '.github/workflows/ci.yml'
+      - '.github/actions/**'
+  push:
+    branches: [master, v8]
+    paths:
+      - 'backend/**'
+      - 'frontend/**'
+      - 'e2e/**'
+      - '.github/workflows/ci.yml'
+      - '.github/actions/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: backend/global.json
+
+      - name: Restore
+        run: dotnet restore
+
+      - name: Build
+        run: dotnet build --configuration Release --no-restore
+
+      - name: Unit tests
+        run: dotnet test tests/CashFlow.UnitTests --configuration Release --no-build
+
+      - uses: ./.github/actions/sql-server
+
+      - name: Integration tests
+        run: dotnet test tests/CashFlow.IntegrationTests --configuration Release --no-build
+        env:
+          FCF_TEST_SQLSERVER: ${{ env.FCF_SQLSERVER }}
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Packages
+        run: npm ci
+
+      - name: Formatting
+        run: npm run lint:format
+
+      - name: Dictionaries (pt-BR and en-US say the same)
+        run: npm run i18n:check
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Production build
+        run: npm run build
+
+  journey:
+    name: End to end
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: backend/global.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            e2e/package-lock.json
+
+      - uses: ./.github/actions/sql-server
+
+      - name: Start the API
+        working-directory: backend
+        run: |
+          dotnet build src/CashFlow.Api --configuration Release
+          nohup dotnet run --project src/CashFlow.Api --configuration Release --no-build --no-launch-profile \
+            --urls http://localhost:5080 > "$RUNNER_TEMP/api.log" 2>&1 &
+        env:
+          ASPNETCORE_ENVIRONMENT: Development
+          ConnectionStrings__Default: ${{ env.FCF_SQLSERVER }};Database=FriendlyCashFlowE2E
+
+      - name: Start the frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          nohup npm start > "$RUNNER_TEMP/frontend.log" 2>&1 &
+
+      - name: Wait for both
+        run: |
+          timeout 240 bash -c 'until curl --fail --silent http://localhost:5080/health > /dev/null; do sleep 2; done'
+          timeout 240 bash -c 'until curl --fail --silent http://localhost:4200 > /dev/null; do sleep 2; done'
+
+      - name: Journey of a new user
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm test
+
+      - name: Keep what explains a failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: journey-failure
+          retention-days: 7
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+            ${{ runner.temp }}/api.log
+            ${{ runner.temp }}/frontend.log
