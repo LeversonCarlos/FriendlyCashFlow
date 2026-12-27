@@ -1,0 +1,67 @@
+// Design tokens. Every colour is a role, declared once for the light and the dark appearance.
+//
+// Palette: cool paper, blue-black ink, petrol as the brand and the yellow of an ipê in bloom
+// as the single accent, kept for what is selected. Chart series and status colours come from a
+// palette validated for colour-vision deficiency, in a fixed order (income first, expenses second).
+
+:root {
+  color-scheme: light dark;
+
+  --fcf-paper: light-dark(#f1f4f6, #0d1317);
+  --fcf-surface: light-dark(#ffffff, #151c22);
+  --fcf-surface-sunken: light-dark(#f6f8f9, #111920);
+  --fcf-surface-raised: light-dark(#ffffff, #1c262e);
+  --fcf-ink: light-dark(#13202a, #e7eef2);
+  --fcf-ink-soft: light-dark(#4d5c69, #a3b2be);
+  --fcf-ink-faint: light-dark(#768593, #74838f);
+  --fcf-line: light-dark(#dce2e7, #26323b);
+  --fcf-line-strong: light-dark(#b9c3cc, #3b4a56);
+
+  --fcf-brand: light-dark(#0b5266, #7fcde2);
+  --fcf-brand-strong: light-dark(#073b4a, #b4e4f0);
+  --fcf-on-brand: light-dark(#ffffff, #05252e);
+  --fcf-brand-soft: light-dark(#e1eef2, #15303a);
+
+  --fcf-accent: #f2b01e;
+  --fcf-on-accent: #2a1f00;
+  --fcf-accent-soft: light-dark(#fdf3d7, #3a2f10);
+
+  // Text that carries a meaning. Marks (bars, dots, icons) use the status colours below.
+  --fcf-income-ink: light-dark(#0a6a34, #62d18c);
+  --fcf-critical-ink: light-dark(#b42a2b, #f08a8a);
+  --fcf-warning-ink: light-dark(#8a5a00, #f3c24f);
+
+  --fcf-good: #0aac23;
+  --fcf-warning: #fbb315;
+  --fcf-serious: #f18a59;
+  --fcf-critical: #dc3c3d;
+  --fcf-good-soft: light-dark(#e3f5e6, #12301a);
+  --fcf-warning-soft: light-dark(#fff3d6, #3a2e0e);
+  --fcf-critical-soft: light-dark(#fbe6e6, #3a1819);
+
+  --fcf-series-1: light-dark(#257de0, #338ced);
+  --fcf-series-2: light-dark(#f47230, #e76624);
+  --fcf-series-3: light-dark(#00b894, #00a888);
+  --fcf-series-4: light-dark(#f2a600, #d28e05);
+  --fcf-series-5: light-dark(#ee7fac, #e24d8b);
+  --fcf-series-6: light-dark(#008a17, #0aac23);
+  --fcf-series-7: light-dark(#6a4ce2, #9887ef);
+  --fcf-series-8: light-dark(#ec4647, #eb6263);
+
+  --fcf-font-text: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --fcf-font-display: 'Bricolage Grotesque Variable', var(--fcf-font-text);
+
+  --fcf-radius-control: 8px;
+  --fcf-radius-panel: 14px;
+  --fcf-rail-width: 232px;
+  --fcf-page-width: 1180px;
+  --fcf-shadow-float: 0 12px 32px -12px light-dark(rgb(19 32 42 / 28%), rgb(0 0 0 / 70%));
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}

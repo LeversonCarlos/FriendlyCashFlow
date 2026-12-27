@@ -1,0 +1,97 @@
+@use '@angular/material' as mat;
+
+// Angular Material 3, dressed in the tokens of the application: the components keep their
+// behaviour and accessibility, the colours, shapes and type come from `_tokens.scss`.
+
+html {
+  @include mat.theme(
+    (
+      color: mat.$cyan-palette,
+      typography: (
+        plain-family: var(--fcf-font-text),
+        brand-family: var(--fcf-font-display),
+        bold-weight: 600,
+        medium-weight: 500,
+        regular-weight: 400,
+      ),
+      density: -1,
+    )
+  );
+
+  --mat-sys-primary: var(--fcf-brand);
+  --mat-sys-on-primary: var(--fcf-on-brand);
+  --mat-sys-primary-container: var(--fcf-brand-soft);
+  --mat-sys-on-primary-container: var(--fcf-brand-strong);
+  --mat-sys-secondary: var(--fcf-brand);
+  --mat-sys-secondary-container: var(--fcf-brand-soft);
+  --mat-sys-on-secondary-container: var(--fcf-brand-strong);
+  --mat-sys-tertiary: var(--fcf-accent);
+  --mat-sys-background: var(--fcf-paper);
+  --mat-sys-on-background: var(--fcf-ink);
+  --mat-sys-surface: var(--fcf-surface);
+  --mat-sys-on-surface: var(--fcf-ink);
+  --mat-sys-on-surface-variant: var(--fcf-ink-soft);
+  --mat-sys-surface-container-lowest: var(--fcf-surface);
+  --mat-sys-surface-container-low: var(--fcf-surface);
+  --mat-sys-surface-container: var(--fcf-surface-raised);
+  --mat-sys-surface-container-high: var(--fcf-surface-raised);
+  --mat-sys-surface-container-highest: var(--fcf-surface-sunken);
+  --mat-sys-surface-variant: var(--fcf-surface-sunken);
+  --mat-sys-outline: var(--fcf-line-strong);
+  --mat-sys-outline-variant: var(--fcf-line);
+  --mat-sys-error: var(--fcf-critical-ink);
+  --mat-sys-inverse-surface: light-dark(#13202a, #e7eef2);
+  --mat-sys-inverse-on-surface: light-dark(#f1f4f6, #13202a);
+  --mat-sys-inverse-primary: light-dark(#7fcde2, #0b5266);
+
+  --mat-sys-corner-extra-small: 6px;
+  --mat-sys-corner-small: var(--fcf-radius-control);
+  --mat-sys-corner-medium: 10px;
+  --mat-sys-corner-large: var(--fcf-radius-panel);
+  --mat-sys-corner-extra-large: 18px;
+
+  @include mat.button-overrides(
+    (
+      filled-container-shape: var(--fcf-radius-control),
+      outlined-container-shape: var(--fcf-radius-control),
+      text-container-shape: var(--fcf-radius-control),
+      tonal-container-shape: var(--fcf-radius-control),
+      protected-container-shape: var(--fcf-radius-control),
+    )
+  );
+}
+
+.fcf-snack-error {
+  --mat-snack-bar-container-color: var(--fcf-critical);
+  --mat-snack-bar-supporting-text-color: #fff;
+  --mat-snack-bar-button-color: #fff;
+}
+
+// Dialogs take the whole screen on a phone, where a floating sheet would waste the little space there is.
+@media (max-width: 599px) {
+  .cdk-overlay-pane.mat-mdc-dialog-panel {
+    --mat-dialog-container-shape: 0;
+    max-width: 100vw !important;
+    width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+  }
+}
+
+.mat-mdc-dialog-content {
+  --mat-dialog-supporting-text-color: var(--fcf-ink);
+
+  // Floating labels and focus rings reach a few pixels past the first and last field;
+  // without this room they start a scrollbar in a dialog that fits.
+  padding-block: 6px;
+}
+
+.mat-mdc-form-field {
+  width: 100%;
+}
+
+// Text fields are the commonest control here: one notch more compact than the rest.
+.mdc-text-field--outlined {
+  --mat-form-field-container-height: 48px;
+  --mat-form-field-container-vertical-padding: 12px;
+}

@@ -1,0 +1,384 @@
+// Building blocks shared by every screen: the page frame, panels, rows of data and small markers.
+
+.page {
+  width: min(100%, var(--fcf-page-width));
+  margin-inline: auto;
+  padding: 28px 28px 96px;
+
+  @media (max-width: 719px) {
+    padding: 18px 14px 120px;
+  }
+}
+
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-bottom: 22px;
+
+  .lede {
+    max-width: 62ch;
+    margin-top: 6px;
+    color: var(--fcf-ink-soft);
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.panel {
+  background: var(--fcf-surface);
+  border: 1px solid var(--fcf-line);
+  border-radius: var(--fcf-radius-panel);
+}
+
+// What comes after the one sheet a screen is about is written straight on the page, under a
+// rule: boxing every section the same way would say they all weigh the same.
+.panel.plain {
+  border: 0;
+  border-top: 1px solid var(--fcf-ink);
+  border-radius: 0;
+  background: none;
+
+  > .panel-head {
+    padding: 12px 0 0;
+  }
+
+  > .panel-body {
+    padding-inline: 0;
+  }
+
+  .list > li,
+  .list > .list-row {
+    padding-inline: 0;
+  }
+
+  // A strip of figures starts at the margin, like the text around it.
+  > .figure:first-child {
+    padding-left: 0;
+  }
+}
+
+.panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px 0;
+
+  .hint {
+    color: var(--fcf-ink-soft);
+    font-size: 0.86rem;
+  }
+}
+
+.panel-body {
+  padding: 14px 18px 18px;
+}
+
+.grid {
+  display: grid;
+  gap: 16px;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.spacer {
+  flex: 1;
+}
+
+// A list of records: one line each, separated by hairlines, never boxed one by one.
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  > li,
+  > .list-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 18px;
+    border-top: 1px solid var(--fcf-line);
+    min-height: 52px;
+  }
+
+  > li:first-child,
+  > .list-row:first-child {
+    border-top: 0;
+  }
+
+  .grow {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .title {
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sub {
+    color: var(--fcf-ink-soft);
+    font-size: 0.86rem;
+  }
+}
+
+// Small facts about a record side by side, set apart by space alone.
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 14px;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--fcf-surface-sunken);
+  border: 1px solid var(--fcf-line);
+  color: var(--fcf-ink-soft);
+  font-size: 0.78rem;
+  line-height: 1.5;
+  white-space: nowrap;
+
+  &.warning {
+    background: var(--fcf-warning-soft);
+    border-color: transparent;
+    color: var(--fcf-warning-ink);
+  }
+
+  &.critical {
+    background: var(--fcf-critical-soft);
+    border-color: transparent;
+    color: var(--fcf-critical-ink);
+  }
+
+  &.good {
+    background: var(--fcf-good-soft);
+    border-color: transparent;
+    color: var(--fcf-income-ink);
+  }
+
+  &.brand {
+    background: var(--fcf-brand-soft);
+    border-color: transparent;
+    color: var(--fcf-brand-strong);
+  }
+}
+
+// A figure with the words that explain it.
+.figure {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+
+  .label {
+    color: var(--fcf-ink-soft);
+    font-size: 0.86rem;
+  }
+
+  .value {
+    font-family: var(--fcf-font-display);
+    font-size: 1.45rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+
+  .note {
+    color: var(--fcf-ink-soft);
+    font-size: 0.82rem;
+  }
+}
+
+// Proportion of a whole: spent of a budget, share of a total.
+.meter {
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--fcf-surface-sunken);
+  box-shadow: inset 0 0 0 1px var(--fcf-line);
+  overflow: hidden;
+
+  > span {
+    position: absolute;
+    inset: 0 auto 0 0;
+    border-radius: 4px;
+    background: var(--fcf-series-1);
+    transition: width 240ms ease;
+  }
+
+  &.warning > span {
+    background: var(--fcf-warning);
+  }
+
+  &.critical > span {
+    background: var(--fcf-critical);
+  }
+
+  &.expense > span {
+    background: var(--fcf-series-2);
+  }
+}
+
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 44px 20px;
+  color: var(--fcf-ink-soft);
+  text-align: center;
+
+  h3 {
+    color: var(--fcf-ink);
+  }
+
+  p {
+    max-width: 46ch;
+  }
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+table.data {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 9px 12px;
+    border-top: 1px solid var(--fcf-line);
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  thead th {
+    border-top: 0;
+    color: var(--fcf-ink-soft);
+    font-size: 0.82rem;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .end {
+    text-align: right;
+  }
+
+  // A total closes the column the way it does on paper: a rule above, a double rule below.
+  tfoot td {
+    font-weight: 600;
+    border-top: 1px solid var(--fcf-ink);
+    border-bottom: 3px double var(--fcf-ink);
+  }
+}
+
+.segmented {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--fcf-surface-sunken);
+  box-shadow: inset 0 0 0 1px var(--fcf-line);
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--fcf-ink-soft);
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  button[aria-pressed='true'],
+  button[aria-selected='true'] {
+    background: var(--fcf-surface);
+    color: var(--fcf-ink);
+    box-shadow:
+      0 0 0 1px var(--fcf-line),
+      0 1px 2px rgb(0 0 0 / 8%);
+  }
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+
+  .wide {
+    grid-column: 1 / -1;
+  }
+
+  @media (max-width: 519px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.callout {
+  display: flex;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--fcf-brand-soft);
+  color: var(--fcf-brand-strong);
+
+  &.warning {
+    background: var(--fcf-warning-soft);
+    color: var(--fcf-warning-ink);
+  }
+
+  &.critical {
+    background: var(--fcf-critical-soft);
+    color: var(--fcf-critical-ink);
+  }
+}
+
+.chart {
+  width: 100%;
+  height: 300px;
+}
+
+code,
+.code {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--fcf-surface-sunken);
+  border: 1px solid var(--fcf-line);
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 0.86em;
+}
+
+pre.code {
+  margin: 0;
+  padding: 12px 14px;
+  overflow-x: auto;
+  line-height: 1.5;
+}
