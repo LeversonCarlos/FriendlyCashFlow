@@ -20,16 +20,27 @@ Ever since, my sources were on cloud drivers and **private repositories**. This 
 
 So, feel free to clone-it and make-it better.
 
+**Version 8** is a rewrite on `.NET 10` and `Angular 22`. It keeps reading and writing the same database as version 6, and adds workspaces, budgets, bulk editing, an import from CSV and an API that programs and AI agents can use with a token.
+
 <!-- shields.io -->
 [![License](https://img.shields.io/:License-MIT-blue.svg?style=flat)](http://badges.mit-license.org)
-[![Backend](https://img.shields.io/:Backend-AspNet%20Core-yellow.svg?style=flat)](https://docs.microsoft.com/aspnet)
-[![Frontend](https://img.shields.io/:Frontend-Angular-yellow.svg?style=flat)](https://angular.io)
-[![Release](https://github.com/LeversonCarlos/FriendlyCashFlow/actions/workflows/release.yml/badge.svg?branch=master)](https://github.com/LeversonCarlos/FriendlyCashFlow/actions/workflows/release.yml)  
+[![Backend](https://img.shields.io/:Backend-.NET%2010-yellow.svg?style=flat)](https://learn.microsoft.com/aspnet/core)
+[![Frontend](https://img.shields.io/:Frontend-Angular%2022-yellow.svg?style=flat)](https://angular.dev)
+[![CI](https://github.com/LeversonCarlos/FriendlyCashFlow/actions/workflows/ci.yml/badge.svg)](https://github.com/LeversonCarlos/FriendlyCashFlow/actions/workflows/ci.yml)  
+
+## What is where
+| Folder | What it is |
+| --- | --- |
+| [`backend/`](backend) | The API: `CashFlow.Domain`, `.Application`, `.Infrastructure`, `.Api`, and their tests |
+| [`frontend/`](frontend) | The Angular application (PWA, pt-BR and en-US) |
+| [`e2e/`](e2e) | Playwright: the journey of a new user, and the capture of the screens for the user guide |
+| [`docs/`](docs) | [Installation](./docs/installation.md), [architecture and decisions](./docs/architecture.md), [the API for programs and AI agents](./docs/api-for-agents.md) |
 
 ## Installation
 See the [Installation](./docs/installation.md) file for details
 
 ## Usage
+The recordings below were made on version 6. The steps are the same on version 8; the screens are not.
 
 ### Register and access the application
 <a href="./resources/demo/01-register.gif"><img src="./resources/demo/01-register.gif" title="Register" width="250" height="170" style="margin:5px" /></a>
@@ -50,14 +61,13 @@ See the [Installation](./docs/installation.md) file for details
 
 
 ## Built with
-- [Aspnet Core](https://docs.microsoft.com/aspnet)
-- [Angular](https://angular.io)
+- [ASP.NET Core](https://learn.microsoft.com/aspnet/core) on .NET 10
+- [Angular](https://angular.dev) 22
 
 
 ## Topics and technologies covered
 - [Material Design](https://material.angular.io)
-- [Application Insights](https://docs.microsoft.com/azure/azure-monitor/app/app-insights-overview)
-- [Entity Framework](https://docs.microsoft.com/ef/#pivot=efcore)
+- [Entity Framework Core](https://learn.microsoft.com/ef/core)
 - [JSON Web Tokens](https://jwt.io/)
 - [Progressive Web App](https://developers.google.com/web/progressive-web-apps)
 
