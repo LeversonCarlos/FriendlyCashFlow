@@ -1,0 +1,424 @@
+/** The contract of the REST API (`/api/v1`), as described by its OpenAPI document. Dates travel as `yyyy-MM-dd`. */
+
+export type AccountType = 'general' | 'bank' | 'creditCard' | 'investment' | 'service';
+export type EntryType = 'expense' | 'income';
+export type RecurrenceType =
+  'fixed' | 'weekly' | 'monthly' | 'bimonthly' | 'quarterly' | 'semiYearly' | 'yearly';
+export type WorkspaceRole = 'none' | 'viewer' | 'editor' | 'owner';
+export type SeriesScope = 'single' | 'future';
+export type IsoDate = string;
+
+export interface Workspace {
+  id: string;
+  name: string;
+  role: WorkspaceRole;
+  current: boolean;
+}
+
+export interface Me {
+  userId: string;
+  name: string;
+  email: string;
+  actor: 'user' | 'apiToken';
+  canWrite: boolean;
+  workspace: Workspace;
+  workspaces: Workspace[];
+}
+
+export interface SessionResponse {
+  accessToken: string;
+  expiresAt: string;
+  user: Me;
+}
+
+export interface Account {
+  id: number;
+  text: string;
+  type: AccountType;
+  active: boolean;
+  closingDay?: number | null;
+  dueDay?: number | null;
+  balance: number;
+  pending: number;
+  entryCount: number;
+}
+
+export interface AccountInput {
+  text: string;
+  type: AccountType;
+  active: boolean;
+  closingDay?: number | null;
+  dueDay?: number | null;
+}
+
+export interface Category {
+  id: number;
+  text: string;
+  type: EntryType;
+  parentId?: number | null;
+  hierarchyText: string;
+  level: number;
+  entryCount: number;
+}
+
+export interface CategoryInput {
+  text: string;
+  type: EntryType;
+  parentId?: number | null;
+}
+
+export interface Entry {
+  id: number;
+  type: EntryType;
+  text: string;
+  /** The date the entry counts on: the pay date once paid, the due date until then. */
+  date: IsoDate;
+  dueDate: IsoDate;
+  payDate?: IsoDate | null;
+  value: number;
+  signedValue: number;
+  paid: boolean;
+  overdue: boolean;
+  accountId?: number | null;
+  accountText?: string | null;
+  categoryId?: number | null;
+  categoryText?: string | null;
+  recurrenceId?: number | null;
+  recurrenceItem?: number | null;
+  recurrenceTotal?: number | null;
+  transferId?: string | null;
+  balance?: number | null;
+  paidBalance?: number | null;
+}
+
+export interface RecurrenceInput {
+  type: RecurrenceType;
+  /** Number of occurrences; 0 means "until I end it". */
+  count: number;
+  /** When true, the value is the total of the purchase and is split among the occurrences. */
+  splitTotal: boolean;
+}
+
+export interface EntryInput {
+  type: EntryType;
+  text: string;
+  value: number;
+  dueDate: IsoDate;
+  accountId: number;
+  categoryId?: number | null;
+  paid: boolean;
+  payDate?: IsoDate | null;
+  recurrence?: RecurrenceInput | null;
+}
+
+export interface MonthFlow {
+  year: number;
+  month: number;
+  accountId?: number | null;
+  openingBalance: number;
+  openingPending: number;
+  income: number;
+  expense: number;
+  pendingIncome: number;
+  pendingExpense: number;
+  closingBalance: number;
+  projectedBalance: number;
+  entries: Entry[];
+}
+
+export interface EntryFilter {
+  text?: string;
+  accountIds?: number[];
+  categoryIds?: number[];
+  type?: EntryType;
+  paid?: boolean;
+  from?: IsoDate;
+  to?: IsoDate;
+  minValue?: number;
+  maxValue?: number;
+  transfers?: boolean;
+  uncategorized?: boolean;
+}
+
+export type EntrySort = '-date' | 'date' | 'value' | '-value' | 'text';
+
+export interface EntrySearchResult {
+  items: Entry[];
+  page: number;
+  pageSize: number;
+  total: number;
+  income: number;
+  expense: number;
+}
+
+export interface BulkChanges {
+  categoryId?: number | null;
+  clearCategory?: boolean;
+  accountId?: number | null;
+  paid?: boolean | null;
+  payDate?: IsoDate | null;
+  dueDate?: IsoDate | null;
+  shiftDays?: number | null;
+  shiftMonths?: number | null;
+  text?: string | null;
+  findText?: string | null;
+  replaceText?: string | null;
+  valueFactor?: number | null;
+}
+
+export interface BulkResult {
+  requested: number;
+  affected: number;
+  skipped: number;
+  warnings: string[];
+}
+
+export interface Transfer {
+  id: string;
+  fromAccountId: number;
+  fromAccountText: string;
+  toAccountId: number;
+  toAccountText: string;
+  value: number;
+  date: IsoDate;
+  expenseEntryId: number;
+  incomeEntryId: number;
+}
+
+export interface TransferInput {
+  fromAccountId: number;
+  toAccountId: number;
+  value: number;
+  date: IsoDate;
+}
+
+export interface PatternSuggestion {
+  id: number;
+  text: string;
+  categoryId: number;
+  categoryText?: string | null;
+  count: number;
+  lastValue?: number | null;
+  lastAccountId?: number | null;
+}
+
+export interface Recurrence {
+  id: number;
+  text: string;
+  type: EntryType;
+  categoryId?: number | null;
+  categoryText?: string | null;
+  accountId: number;
+  accountText?: string | null;
+  frequency: RecurrenceType;
+  openEnded: boolean;
+  value: number;
+  monthlyValue: number;
+  total: number;
+  remaining: number;
+  remainingValue: number;
+  nextDueDate?: IsoDate | null;
+  lastDueDate: IsoDate;
+}
+
+export interface BudgetLine {
+  categoryId: number;
+  categoryText: string;
+  type: EntryType;
+  level: number;
+  budget: number;
+  spent: number;
+  remaining: number;
+  ratio: number;
+  average: number;
+  source: string;
+}
+
+export interface Budget {
+  year: number;
+  month: number;
+  budget: number;
+  spent: number;
+  remaining: number;
+  ratio: number;
+  lines: BudgetLine[];
+}
+
+export interface MonthTotals {
+  year: number;
+  month: number;
+  income: number;
+  expense: number;
+  net: number;
+}
+
+export interface MonthKpis {
+  income: number;
+  expense: number;
+  net: number;
+  savingsRate?: number | null;
+  pendingIncome: number;
+  pendingExpense: number;
+  previousIncome: number;
+  previousExpense: number;
+  averageIncome: number;
+  averageExpense: number;
+  balance: number;
+  projectedBalance: number;
+}
+
+export interface AccountBalance {
+  id: number;
+  text: string;
+  type: AccountType;
+  balance: number;
+  pending: number;
+}
+
+export interface CategoryShare {
+  categoryId?: number | null;
+  text: string;
+  total: number;
+  share: number;
+  average: number;
+}
+
+export type InsightSeverity = 'positive' | 'info' | 'warning' | 'critical';
+
+export interface Insight {
+  kind: string;
+  severity: InsightSeverity;
+  title: string;
+  message: string;
+}
+
+export interface Dashboard {
+  year: number;
+  month: number;
+  kpis: MonthKpis;
+  accounts: AccountBalance[];
+  bills: {
+    overdueCount: number;
+    overdueTotal: number;
+    upcomingExpense: number;
+    upcomingIncome: number;
+    items: Entry[];
+  };
+  topExpenses: CategoryShare[];
+  cashflow: MonthTotals[];
+  budget?: { budget: number; spent: number; ratio: number; overBudget: number } | null;
+  insights: Insight[];
+}
+
+export interface CashflowReport {
+  months: (MonthTotals & { accumulated: number })[];
+  income: number;
+  expense: number;
+  net: number;
+  averageIncome: number;
+  averageExpense: number;
+  savingsRate?: number | null;
+}
+
+export interface CategoryReportItem {
+  categoryId?: number | null;
+  text: string;
+  hasChildren: boolean;
+  total: number;
+  share: number;
+  cumulativeShare: number;
+  monthlyAverage: number;
+  monthly: number[];
+}
+
+export interface CategoryReport {
+  type: EntryType;
+  parentId?: number | null;
+  parentText?: string | null;
+  total: number;
+  months: { year: number; month: number }[];
+  items: CategoryReportItem[];
+}
+
+export interface NetWorthReport {
+  months: {
+    year: number;
+    month: number;
+    balance: number;
+    projected: number;
+    byType: { type: AccountType; balance: number }[];
+  }[];
+  change: number;
+}
+
+export interface Commitments {
+  months: {
+    year: number;
+    month: number;
+    income: number;
+    installments: number;
+    fixed: number;
+    oneOff: number;
+    net: number;
+  }[];
+  income: number;
+  expense: number;
+  installmentsRemaining: number;
+}
+
+export interface ImportResult {
+  dryRun: boolean;
+  rows: number;
+  entries: number;
+  accounts: number;
+  categories: number;
+  patterns: number;
+  recurrences: number;
+  transfers: number;
+  from?: IsoDate | null;
+  to?: IsoDate | null;
+  skipped: number;
+  warnings: string[];
+}
+
+export interface Member {
+  userId: string;
+  name: string;
+  email: string;
+  role: WorkspaceRole;
+  you: boolean;
+}
+
+export interface ApiToken {
+  id: number;
+  name: string;
+  prefix: string;
+  canWrite: boolean;
+  ownerName: string;
+  createdAt: string;
+  expiresAt?: string | null;
+  lastUsedAt?: string | null;
+  active: boolean;
+}
+
+export interface ApiTokenCreated {
+  token: ApiToken;
+  secret: string;
+}
+
+export interface AuditRecord {
+  id: number;
+  at: string;
+  actor: 'user' | 'apiToken';
+  actorName: string;
+  action: string;
+  entityId?: string | null;
+  summary?: string | null;
+}
+
+export interface Paged<T> {
+  items: T[];
+  page: number;
+  pageSize: number;
+  total: number;
+}
