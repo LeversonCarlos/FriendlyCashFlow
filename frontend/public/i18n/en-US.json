@@ -43,8 +43,7 @@
     "noAccount": "No account yet?",
     "closed": "This installation does not take new accounts.",
     "openSource": "Open source: you can run a copy of your own.",
-    "sourceCode": "Code on GitHub",
-    "about": "About the project"
+    "sourceCode": "Code on GitHub"
   },
   "nav": {
     "home": "Home",
@@ -93,6 +92,9 @@
   "workspace": {
     "rename": "Rename",
     "renamed": "Workspace renamed",
+    "currency": "Currency",
+    "currencyHint": "Amounts read as {{sample}}, and the reports use the inflation and the reference rate of that currency. Changing it converts nothing.",
+    "currencyChanged": "Currency changed",
     "createTitle": "New workspace",
     "createLede": "A workspace keeps accounts, categories and entries apart from the others: the household, the business, a project.",
     "name": "Workspace name",
@@ -474,10 +476,10 @@
     "nominal": "As recorded",
     "real": "In today's money",
     "nominalNote": "As it was recorded, not adjusted for inflation.",
-    "realNote": "Adjusted by IPCA up to {{month}}.",
-    "indexUnavailable": "The Central Bank indexes could not be reached now; values are shown unadjusted.",
+    "realNote": "Adjusted by {{index}} up to {{month}}.",
+    "indexUnavailable": "There is no index for the currency of this workspace, or its source did not answer just now; amounts are shown as recorded.",
     "versusYearBefore": "Against the year before",
-    "inflation": "IPCA of the year",
+    "inflation": "{{index}} of the year",
     "monthsOnly": "{{count}} months",
     "inPeriod": "In the period",
     "yearByYear": "Year by year",
@@ -531,12 +533,12 @@
     "averageInvested": "Average balance",
     "earned": "Earned",
     "yieldRate": "Yield",
-    "cdi": "CDI of the period",
-    "ofCdi": "Of CDI",
+    "referenceRate": "{{index}} of the period",
+    "ofReference": "Of {{index}}",
     "keepingUp": "Opening balance corrected for inflation",
     "againstPrices": "Against inflation ({{rate}})",
     "netWorthNote": "The columns show what came in and what went out each month, settled and leaving out transfers between your own accounts: that is what moves the balance line.",
-    "keepingUpNote": "The dashed line is what the balance of the first month would have to be each month to buy the same, by the IPCA price index.",
+    "keepingUpNote": "The dashed line is what the balance of the first month would have to be each month to buy the same, by {{index}}.",
     "openingBalance": "Opening balance",
     "budget": {
       "ceiling": "Ceiling per month",
@@ -607,8 +609,6 @@
       "light": "Light",
       "dark": "Dark"
     },
-    "currency": "Currency",
-    "currencySample": "Amounts show as {{value}} and dates as {{date}}.",
     "deviceNote": "These preferences are kept on this device.",
     "profileTitle": "Your details",
     "emailHint": "The email is your sign-in and cannot be changed here.",
@@ -801,6 +801,7 @@
       "token-revoke": "Token revoked",
       "workspace-create": "Workspace created",
       "workspace-rename": "Workspace renamed",
+      "workspace-currency": "Workspace currency changed",
       "audit-undo": "Changes undone"
     },
     "counted": {
@@ -837,6 +838,7 @@
       "token-revoke": "{{count}} tokens revoked",
       "workspace-create": "{{count}} workspaces created",
       "workspace-rename": "workspace renamed {{count}} times",
+      "workspace-currency": "workspace currency changed {{count}} times",
       "audit-undo": "changes undone {{count}} times"
     }
   },

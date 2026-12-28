@@ -56,7 +56,9 @@ interface Row extends YearTotals {
             @if (!r.indexAvailable) {
               {{ t('reports.indexUnavailable') }}
             } @else if (real() && r.reference) {
-              {{ t('reports.realNote', { month: fmt.month(r.reference) }) }}
+              {{
+                t('reports.realNote', { index: r.reference.index, month: fmt.month(r.reference) })
+              }}
             } @else {
               {{ t('reports.nominalNote') }}
             }
@@ -76,7 +78,9 @@ interface Row extends YearTotals {
                 <th class="end">{{ t('reports.versusYearBefore') }}</th>
                 <th class="end">{{ t('reports.net') }}</th>
                 <th class="end">{{ t('reports.savingsRate') }}</th>
-                <th class="end">{{ t('reports.inflation') }}</th>
+                @if (r.reference; as reference) {
+                  <th class="end">{{ t('reports.inflation', { index: reference.index }) }}</th>
+                }
               </tr>
             </thead>
             <tbody>
@@ -100,7 +104,9 @@ interface Row extends YearTotals {
                     {{ fmt.signed(row.shown.net) }}
                   </td>
                   <td class="end num">{{ fmt.percent(row.savingsRate) }}</td>
-                  <td class="end num muted">{{ fmt.rate(row.inflation) }}</td>
+                  @if (r.reference) {
+                    <td class="end num muted">{{ fmt.rate(row.inflation) }}</td>
+                  }
                 </tr>
               }
             </tbody>

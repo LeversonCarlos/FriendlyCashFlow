@@ -74,7 +74,7 @@ import { ReportCharts } from './report-charts';
         <p class="note">
           {{ t('reports.netWorthNote') }}
           @if (againstPrices()) {
-            {{ t('reports.keepingUpNote') }}
+            {{ t('reports.keepingUpNote', { index: r.priceIndex }) }}
           }
         </p>
       }
@@ -96,8 +96,10 @@ import { ReportCharts } from './report-charts';
                   <th class="end">{{ t('reports.averageInvested') }}</th>
                   <th class="end">{{ t('reports.earned') }}</th>
                   <th class="end">{{ t('reports.yieldRate') }}</th>
-                  <th class="end">{{ t('reports.cdi') }}</th>
-                  <th class="end">{{ t('reports.ofCdi') }}</th>
+                  @if (y.index; as index) {
+                    <th class="end">{{ t('reports.referenceRate', { index }) }}</th>
+                    <th class="end">{{ t('reports.ofReference', { index }) }}</th>
+                  }
                 </tr>
               </thead>
               <tbody>
@@ -116,14 +118,18 @@ import { ReportCharts } from './report-charts';
                       {{ fmt.signed(row.yield) }}
                     </td>
                     <td class="end num">{{ fmt.rate(row.rate) }}</td>
-                    <td class="end num muted">{{ fmt.rate(row.cdi) }}</td>
-                    <td
-                      class="end num delta"
-                      [class.better]="(row.percentOfCdi ?? 0) >= 1"
-                      [class.worse]="row.percentOfCdi !== undefined && row.percentOfCdi < 0.9"
-                    >
-                      {{ fmt.percent(row.percentOfCdi) }}
-                    </td>
+                    @if (y.index) {
+                      <td class="end num muted">{{ fmt.rate(row.reference) }}</td>
+                      <td
+                        class="end num delta"
+                        [class.better]="(row.percentOfReference ?? 0) >= 1"
+                        [class.worse]="
+                          row.percentOfReference !== undefined && row.percentOfReference < 0.9
+                        "
+                      >
+                        {{ fmt.percent(row.percentOfReference) }}
+                      </td>
+                    }
                   </tr>
                 }
               </tbody>

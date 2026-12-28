@@ -43,8 +43,7 @@
     "noAccount": "Ainda não tem conta?",
     "closed": "Esta instalação não aceita novas contas.",
     "openSource": "Código aberto: você pode rodar uma cópia só sua.",
-    "sourceCode": "Código no GitHub",
-    "about": "Sobre o projeto"
+    "sourceCode": "Código no GitHub"
   },
   "nav": {
     "home": "Início",
@@ -93,6 +92,9 @@
   "workspace": {
     "rename": "Renomear",
     "renamed": "Espaço renomeado",
+    "currency": "Moeda",
+    "currencyHint": "Valores aparecem como {{sample}}, e os relatórios usam a inflação e a taxa de referência dessa moeda. Trocar não converte nada.",
+    "currencyChanged": "Moeda alterada",
     "createTitle": "Novo espaço",
     "createLede": "Um espaço guarda contas, categorias e lançamentos separados dos outros: a casa, a empresa, um projeto.",
     "name": "Nome do espaço",
@@ -474,10 +476,10 @@
     "nominal": "Valores da época",
     "real": "Em dinheiro de hoje",
     "nominalNote": "Do jeito que foi lançado, sem corrigir pela inflação.",
-    "realNote": "Corrigido pelo IPCA até {{month}}.",
-    "indexUnavailable": "Não foi possível obter os índices do Banco Central agora; os valores aparecem sem correção.",
+    "realNote": "Corrigido pelo {{index}} até {{month}}.",
+    "indexUnavailable": "Não há índice para a moeda deste espaço, ou a fonte não respondeu agora; os valores aparecem sem correção.",
     "versusYearBefore": "Contra o ano anterior",
-    "inflation": "IPCA do ano",
+    "inflation": "{{index}} do ano",
     "monthsOnly": "{{count}} meses",
     "inPeriod": "No período",
     "yearByYear": "Ano a ano",
@@ -531,12 +533,12 @@
     "averageInvested": "Saldo médio",
     "earned": "Rendeu",
     "yieldRate": "Rendimento",
-    "cdi": "CDI do período",
-    "ofCdi": "Do CDI",
+    "referenceRate": "{{index}} do período",
+    "ofReference": "Do {{index}}",
     "keepingUp": "Saldo inicial corrigido pela inflação",
     "againstPrices": "Frente à inflação ({{rate}})",
     "netWorthNote": "As colunas mostram o que entrou e o que saiu em cada mês, já pago e sem contar transferências entre as suas contas: é o que move a linha do saldo.",
-    "keepingUpNote": "A linha tracejada é quanto o saldo do primeiro mês precisaria ser em cada mês para comprar o mesmo, pelo IPCA.",
+    "keepingUpNote": "A linha tracejada é quanto o saldo do primeiro mês precisaria ser em cada mês para comprar o mesmo, pelo {{index}}.",
     "openingBalance": "Saldo anterior",
     "budget": {
       "ceiling": "Teto por mês",
@@ -607,8 +609,6 @@
       "light": "Clara",
       "dark": "Escura"
     },
-    "currency": "Moeda",
-    "currencySample": "Valores aparecem como {{value}} e datas como {{date}}.",
     "deviceNote": "Essas preferências ficam guardadas neste aparelho.",
     "profileTitle": "Seus dados",
     "emailHint": "O e-mail é o seu login e não pode ser trocado por aqui.",
@@ -801,6 +801,7 @@
       "token-revoke": "Token revogado",
       "workspace-create": "Espaço criado",
       "workspace-rename": "Espaço renomeado",
+      "workspace-currency": "Moeda do espaço alterada",
       "audit-undo": "Alterações desfeitas"
     },
     "counted": {
@@ -837,6 +838,7 @@
       "token-revoke": "{{count}} tokens revogados",
       "workspace-create": "{{count}} espaços criados",
       "workspace-rename": "espaço renomeado {{count}} vezes",
+      "workspace-currency": "moeda do espaço alterada {{count}} vezes",
       "audit-undo": "alterações desfeitas {{count}} vezes"
     }
   },

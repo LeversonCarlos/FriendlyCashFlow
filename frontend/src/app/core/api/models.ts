@@ -13,7 +13,12 @@ export interface Workspace {
   name: string;
   role: WorkspaceRole;
   current: boolean;
+  /** ISO 4217 code of the money the workspace is kept in: BRL, USD. */
+  currency: string;
 }
+
+/** The currencies offered when choosing one. A workspace may be kept in another, set through the API. */
+export const CURRENCIES = ['BRL', 'USD', 'EUR', 'GBP'] as const;
 
 export interface Me {
   userId: string;
@@ -394,6 +399,8 @@ export interface NetWorthReport {
   change: number;
   /** The price index accumulated over the period, as a fraction. */
   inflation?: number | null;
+  /** The short name of that index, the one of the workspace's currency: IPCA, CPI-U. */
+  priceIndex?: string | null;
 }
 
 export interface Commitments {

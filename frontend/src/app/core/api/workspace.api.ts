@@ -46,8 +46,9 @@ export class WorkspaceApi {
     );
   }
 
-  rename(name: string): Promise<void> {
-    return firstValueFrom(this.http.put<void>(`${API}/workspace`, { name }));
+  /** Renames the workspace in use and, when a currency is given, changes the one it is kept in. */
+  change(name: string, currency?: string): Promise<void> {
+    return firstValueFrom(this.http.put<void>(`${API}/workspace`, { name, currency }));
   }
 
   me(): Promise<Me> {

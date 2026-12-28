@@ -207,7 +207,9 @@ interface Crumb {
           <p class="note">
             {{ t('reports.measureNotes.' + measure()) }}
             @if (measure() === 'real' && r.reference) {
-              {{ t('reports.realNote', { month: fmt.month(r.reference) }) }}
+              {{
+                t('reports.realNote', { index: r.reference.index, month: fmt.month(r.reference) })
+              }}
             }
           </p>
           <div class="table-scroll">

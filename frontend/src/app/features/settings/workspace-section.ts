@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
@@ -8,9 +8,10 @@ import { MatSelectModule } from '@angular/material/select';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 import { ApiError } from '../../core/api/api-error';
-import { Member, WorkspaceRole } from '../../core/api/models';
+import { CURRENCIES, Member, WorkspaceRole } from '../../core/api/models';
 import { WorkspaceApi } from '../../core/api/workspace.api';
 import { Session } from '../../core/auth/session';
+import { Formatter } from '../../core/format/formatter';
 import { Loadable } from '../../core/loadable';
 import { Notifier } from '../../core/notifier';
 import { Confirm } from '../../shared/confirm';
@@ -45,6 +46,21 @@ const ROLES: WorkspaceRole[] = ['viewer', 'editor', 'owner'];
       gap: 12px;
       padding: 20px 22px;
     }
+    .currency {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 16px;
+      padding: 16px 22px;
+      border-top: 1px solid var(--fcf-line);
+    }
+    .currency mat-form-field {
+      width: 120px;
+    }
+    .currency .hint {
+      flex: 1 1 320px;
+      margin: 0;
+    }
     .role-field {
       width: 150px;
     }
@@ -68,19 +84,44 @@ const ROLES: WorkspaceRole[] = ['viewer', 'editor', 'owner'];
   `,
   template: `
     <ng-container *transloco="let t">
-      <section class="panel about">
-        <div class="figure grow">
-          <span class="label">{{ t('workspace.current') }}</span>
-          <span class="value">{{ session.workspace()?.name }}</span>
-          <span class="note">{{
-            t('workspace.yourRole', { role: t('roles.' + session.workspace()?.role) })
-          }}</span>
+      <section class="panel">
+        <div class="about">
+          <div class="figure grow">
+            <span class="label">{{ t('workspace.current') }}</span>
+            <span class="value">{{ session.workspace()?.name }}</span>
+            <span class="note">{{
+              t('workspace.yourRole', { role: t('roles.' + session.workspace()?.role) })
+            }}</span>
+          </div>
+          @if (session.isOwner()) {
+            <button matButton="outlined" type="button" (click)="rename()">
+              <fcf-icon name="edit" [size]="18" /> {{ t('workspace.rename') }}
+            </button>
+          }
         </div>
-        @if (session.isOwner()) {
-          <button matButton="outlined" type="button" (click)="rename()">
-            <fcf-icon name="edit" [size]="18" /> {{ t('workspace.rename') }}
-          </button>
-        }
+        <div class="currency">
+          @if (session.isOwner()) {
+            <mat-form-field>
+              <mat-label>{{ t('workspace.currency') }}</mat-label>
+              <mat-select
+                [ngModel]="session.workspace()?.currency"
+                (ngModelChange)="changeCurrency($event)"
+              >
+                @for (currency of currencies(); track currency) {
+                  <mat-option [value]="currency">{{ currency }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          } @else {
+            <div class="figure">
+              <span class="label">{{ t('workspace.currency') }}</span>
+              <span>{{ session.workspace()?.currency }}</span>
+            </div>
+          }
+          <p class="hint">
+            {{ t('workspace.currencyHint', { sample: fmt.money(1234.56) }) }}
+          </p>
+        </div>
       </section>
 
       <section class="panel">
@@ -168,7 +209,15 @@ export class WorkspaceSection {
   private readonly notifier = inject(Notifier);
   private readonly confirm = inject(Confirm);
   protected readonly session = inject(Session);
+  protected readonly fmt = inject(Formatter);
   protected readonly roles = ROLES;
+  /** The ones on offer, and the one in use when it was set through the API to something else. */
+  protected readonly currencies = computed(() => {
+    const current = this.session.workspace()?.currency;
+    return current && !CURRENCIES.some((code) => code === current)
+      ? [...CURRENCIES, current]
+      : [...CURRENCIES];
+  });
 
   protected readonly members = new Loadable<Member[]>();
   protected readonly email = signal('');
@@ -194,9 +243,18 @@ export class WorkspaceSection {
     );
     if (!name) return;
     await this.attempt(async () => {
-      await this.api.rename(name);
+      await this.api.change(name);
       this.session.refreshUser(await this.api.me());
     }, 'workspace.renamed');
+  }
+
+  protected async changeCurrency(currency: string): Promise<void> {
+    const workspace = this.session.workspace();
+    if (!workspace || currency === workspace.currency) return;
+    await this.attempt(async () => {
+      await this.api.change(workspace.name, currency);
+      this.session.refreshUser(await this.api.me());
+    }, 'workspace.currencyChanged');
   }
 
   protected async add(): Promise<void> {

@@ -19,9 +19,16 @@ export interface YearTotals {
   real?: { income: number; expense: number; net: number };
 }
 
+/** The price index of the workspace's currency and the last month it was published for. */
+export interface IndexReference extends YearMonth {
+  /** The short name of the index: IPCA, CPI-U. */
+  index: string;
+}
+
 export interface YearsReport {
+  /** False when the currency of the workspace has no price index, or it could not be obtained. */
   indexAvailable: boolean;
-  reference?: YearMonth;
+  reference?: IndexReference;
   years: YearTotals[];
 }
 
@@ -38,7 +45,7 @@ export interface CategoryShareReport {
   parentId?: number;
   parentText?: string;
   indexAvailable: boolean;
-  reference?: YearMonth;
+  reference?: IndexReference;
   years: { year: number; income: number; expense: number }[];
   categories: {
     categoryId?: number;
@@ -115,7 +122,10 @@ export interface RecurringReport {
 }
 
 export interface YieldReport {
+  /** False when the currency of the workspace has no reference rate, or it could not be obtained. */
   indexAvailable: boolean;
+  /** The short name of that reference rate: CDI, T-Bills. */
+  index?: string;
   accounts: { id: number; text: string }[];
   years: {
     year: number;
@@ -123,8 +133,9 @@ export interface YieldReport {
     yield: number;
     averageBalance: number;
     rate?: number;
-    cdi?: number;
-    percentOfCdi?: number;
+    /** The reference rate accumulated in the same months. */
+    reference?: number;
+    percentOfReference?: number;
   }[];
 }
 

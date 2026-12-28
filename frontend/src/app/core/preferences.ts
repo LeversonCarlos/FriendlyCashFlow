@@ -5,21 +5,19 @@ export type Language = 'pt-BR' | 'en-US';
 export type Theme = 'system' | 'light' | 'dark';
 
 export const LANGUAGES: readonly Language[] = ['pt-BR', 'en-US'];
-export const CURRENCIES = ['BRL', 'USD', 'EUR', 'GBP'] as const;
-export type Currency = (typeof CURRENCIES)[number];
 
 const STORAGE_KEY = 'fcf.preferences';
 
 interface Stored {
   theme: Theme;
-  currency: Currency;
   /** Null until the person chooses: the menu then follows the width of the window. */
   compactMenu: boolean | null;
 }
 
 /**
- * What the person chose for this device: appearance and currency, kept in the browser. The
- * language is not a choice: the application speaks the one the browser asks for.
+ * What the person chose for this device: its appearance, kept in the browser. The language is
+ * not a choice: the application speaks the one the browser asks for. The currency is not here
+ * either: it belongs to the workspace.
  */
 @Injectable({ providedIn: 'root' })
 export class Preferences {
@@ -32,7 +30,6 @@ export class Preferences {
       : 'en-US',
   ).asReadonly();
   readonly theme = signal<Theme>(this.stored.theme);
-  readonly currency = signal<Currency>(this.stored.currency);
   /** The side menu as a strip of icons. Until the person chooses, a narrow window starts with it. */
   readonly compactMenu = signal<boolean>(
     this.stored.compactMenu ?? (this.document.defaultView?.innerWidth ?? 1440) < 1200,
@@ -46,7 +43,6 @@ export class Preferences {
       root.dataset['theme'] = this.theme();
       this.write({
         theme: this.theme(),
-        currency: this.currency(),
         compactMenu: this.menuChosen ? this.compactMenu() : null,
       });
     });
@@ -58,14 +54,11 @@ export class Preferences {
   }
 
   private read(): Stored {
-    const fallback: Stored = { theme: 'system', currency: 'BRL', compactMenu: null };
+    const fallback: Stored = { theme: 'system', compactMenu: null };
     try {
-      const { theme, currency, compactMenu } = JSON.parse(
-        localStorage.getItem(STORAGE_KEY) ?? '{}',
-      );
+      const { theme, compactMenu } = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}');
       return {
         theme: theme ?? fallback.theme,
-        currency: currency ?? fallback.currency,
         compactMenu: typeof compactMenu === 'boolean' ? compactMenu : null,
       };
     } catch {

@@ -40,6 +40,7 @@ const KNOWN = new Set([
   'token-revoke',
   'workspace-create',
   'workspace-rename',
+  'workspace-currency',
   'audit-undo',
 ]);
 

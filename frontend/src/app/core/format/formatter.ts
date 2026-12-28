@@ -1,26 +1,30 @@
 import { Injectable, computed, inject } from '@angular/core';
 import { IsoDate } from '../api/models';
+import { Session } from '../auth/session';
 import { Preferences } from '../preferences';
 import { YearMonth, fromIso } from './dates';
 
-/** Writes money, dates and percentages for the language and currency the person chose. */
+/** Writes money, dates and percentages for the language of the person and the currency of the workspace. */
 @Injectable({ providedIn: 'root' })
 export class Formatter {
   private readonly preferences = inject(Preferences);
   private readonly language = this.preferences.language;
+  private readonly session = inject(Session);
+  /** Before anyone signs in no amount is shown; the fallback only keeps the formatter valid. */
+  private readonly code = computed(() => this.session.workspace()?.currency ?? 'USD');
 
   private readonly currency = computed(
     () =>
       new Intl.NumberFormat(this.language(), {
         style: 'currency',
-        currency: this.preferences.currency(),
+        currency: this.code(),
       }),
   );
   private readonly compactCurrency = computed(
     () =>
       new Intl.NumberFormat(this.language(), {
         style: 'currency',
-        currency: this.preferences.currency(),
+        currency: this.code(),
         notation: 'compact',
         maximumFractionDigits: 1,
       }),
