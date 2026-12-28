@@ -409,7 +409,7 @@ test('the language model is set in steps, and nothing is asked of a provider bef
   await providers.getByRole('radio', { name: /DeepSeek/ }).check();
   await page.getByRole('button', { name: 'Continuar' }).click();
 
-  await expect(page.getByRole('link', { name: /platform\.deepseek\.com/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'platform.deepseek.com' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Conferir a chave' })).toBeDisabled();
   await page.getByRole('button', { name: 'Voltar' }).click();
   await page.getByRole('button', { name: 'Cancelar' }).click();

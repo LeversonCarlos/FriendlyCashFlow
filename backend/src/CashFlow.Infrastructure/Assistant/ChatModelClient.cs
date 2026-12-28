@@ -56,12 +56,14 @@ internal sealed class ChatModelClient(HttpClient http, ILogger<ChatModelClient> 
       using var request = new HttpRequestMessage(method, new Uri(new Uri(connection.Endpoint.TrimEnd('/') + "/"), path)) { Content = content };
       if (connection.ApiKey.Length > 0) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", connection.ApiKey);
 
+      // The host comes from an address a person typed: it goes to the log as one line, whatever it holds.
+      var host = connection.Host.Replace("\n", string.Empty).Replace("\r", string.Empty);
       try
       {
          using var response = await http.SendAsync(request, ct);
          if (response.IsSuccessStatusCode) return await response.Content.ReadFromJsonAsync<T>(Wire, ct);
 
-         logger.LogWarning("The assistant at {Host} answered {Status} to {Path}.", connection.Host, (int)response.StatusCode, path);
+         logger.LogWarning("The assistant at {Host} answered {Status} to {Path}.", host, (int)response.StatusCode, path);
          throw new AssistantException(response.StatusCode switch
          {
             HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden => AssistantFailure.Unauthorized,
@@ -74,12 +76,12 @@ internal sealed class ChatModelClient(HttpClient http, ILogger<ChatModelClient> 
       }
       catch (Exception error) when (error is HttpRequestException || (error is OperationCanceledException && !ct.IsCancellationRequested))
       {
-         logger.LogWarning("The assistant at {Host} could not be reached: {Reason}.", connection.Host, error.GetType().Name);
+         logger.LogWarning("The assistant at {Host} could not be reached: {Reason}.", host, error.GetType().Name);
          throw new AssistantException(AssistantFailure.Unreachable, error);
       }
       catch (Exception error) when (error is JsonException or NotSupportedException)
       {
-         logger.LogWarning("The assistant at {Host} answered something that is not JSON.", connection.Host);
+         logger.LogWarning("The assistant at {Host} answered something that is not JSON.", host);
          throw new AssistantException(AssistantFailure.Unreadable, error);
       }
    }
