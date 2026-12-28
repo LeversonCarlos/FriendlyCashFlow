@@ -8,6 +8,10 @@ on:
       - 'e2e/**'
       - '.github/workflows/ci.yml'
       - '.github/actions/**'
+      - 'Dockerfile'
+      - 'docker-compose.yml'
+      - '.dockerignore'
+      - '.env.example'
   push:
     branches: [master, v8]
     paths:
@@ -16,6 +20,10 @@ on:
       - 'e2e/**'
       - '.github/workflows/ci.yml'
       - '.github/actions/**'
+      - 'Dockerfile'
+      - 'docker-compose.yml'
+      - '.dockerignore'
+      - '.env.example'
 
 permissions:
   contents: read
@@ -83,6 +91,39 @@ jobs:
 
       - name: Production build
         run: npm run build
+
+  # The image is built and started with its database exactly as docker-compose.yml describes, and has
+  # to answer: the page, the health check and the question a sign-in screen asks first.
+  container:
+    name: Container
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Settings
+        run: |
+          cp .env.example .env
+          echo "FCF_DB_PASSWORD=Ci$(openssl rand -hex 12)" >> .env
+
+      - name: Build and start
+        run: docker compose up --detach --build
+
+      - name: It answers
+        run: |
+          timeout 180 bash -c 'until curl --fail --silent http://localhost:8080/health > /dev/null; do sleep 3; done'
+          curl --fail --silent http://localhost:8080/ | grep --quiet '<fcf-root'
+          curl --fail --silent http://localhost:8080/api/v1/auth/options | grep --quiet 'allowRegistration'
+
+      - name: Its key survives a restart
+        run: |
+          docker compose exec --no-TTY app sh -c 'cksum /data/session.key' > before.txt
+          docker compose restart app
+          timeout 120 bash -c 'until curl --fail --silent http://localhost:8080/health > /dev/null; do sleep 3; done'
+          docker compose exec --no-TTY app sh -c 'cksum /data/session.key' | diff before.txt -
+
+      - name: Keep what explains a failure
+        if: failure()
+        run: docker compose logs --no-color --tail 200
 
   journey:
     name: End to end

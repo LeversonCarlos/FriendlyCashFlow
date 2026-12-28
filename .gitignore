@@ -331,3 +331,6 @@ ASALocalRun/
 
 # Project specifics
 srcs/appsettings.[Dd]evelopment.json
+
+# Settings of docker compose on this machine (see .env.example)
+.env

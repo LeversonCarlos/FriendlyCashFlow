@@ -1,0 +1,23 @@
+# The image is built from backend/src and frontend alone: nothing else needs to reach the builder.
+.git
+.github
+.claude
+.vs
+.vscode
+docs
+e2e
+resources
+srcs
+backend/tests
+*.md
+.env
+.env.*
+docker-compose.yml
+
+**/bin
+**/obj
+**/node_modules
+**/dist
+**/.angular
+**/TestResults
+**/appsettings.Development.json
