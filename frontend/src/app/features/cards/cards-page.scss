@@ -63,14 +63,9 @@
   fcf-icon {
     margin-right: 6px;
     color: var(--fcf-ink-faint);
-    vertical-align: -3px;
   }
 
   @media (max-width: 719px) {
     padding-inline: 14px;
   }
-}
-
-.screen-foot fcf-icon {
-  vertical-align: -4px;
 }

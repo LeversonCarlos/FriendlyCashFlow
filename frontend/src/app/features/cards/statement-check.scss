@@ -66,6 +66,7 @@ mat-progress-bar {
   align-items: center;
   justify-content: center;
   gap: 6px;
+  flex: 1;
   min-height: 190px;
   padding: 16px;
   border: 1px dashed var(--fcf-line-strong);
@@ -98,14 +99,17 @@ mat-progress-bar {
   }
 }
 
-.paste {
+// A way in: its name, then its box. The boxes of the two ways take what is left of the same
+// height, so their tops and bottoms line up.
+.way {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
 
   textarea {
     flex: 1;
-    min-height: 160px;
+    min-height: 190px;
     padding: 10px 12px;
     border: 1px solid var(--fcf-line-strong);
     border-radius: var(--fcf-radius-control);
@@ -116,12 +120,35 @@ mat-progress-bar {
       'Cascadia Mono',
       Consolas,
       monospace;
-    resize: vertical;
+    // The two boxes are a pair: a handle that stretches one of them would undo it.
+    resize: none;
 
     &:focus {
       border-color: var(--fcf-brand);
       outline: 0;
     }
+  }
+}
+
+// Where the text goes if the language model is asked to read it.
+.assisted {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 12px 0 0;
+  font-size: 0.88rem;
+
+  .link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--fcf-brand-strong);
+    font: inherit;
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
   }
 }
 
@@ -207,9 +234,12 @@ mat-progress-bar {
   }
 
   // Wide enough for "Group / Category" with the button that empties it.
+  // The category sits beside the description: the two fields are one line of the same text.
   fcf-category-picker {
     flex: 1.3 1 250px;
     min-width: 0;
+    --mat-form-field-container-text-size: 1em;
+    --mat-form-field-outlined-label-text-size: 1em;
   }
 
   select {
@@ -262,11 +292,5 @@ mat-progress-bar {
   p {
     max-width: 52ch;
     margin: 0;
-  }
-}
-
-mat-dialog-actions {
-  fcf-icon {
-    vertical-align: -4px;
   }
 }

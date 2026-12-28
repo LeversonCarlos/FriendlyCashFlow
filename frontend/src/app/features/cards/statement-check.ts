@@ -11,6 +11,9 @@ import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/materia
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Router } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { ApiError } from '../../core/api/api-error';
+import { Assistant, AssistantApi } from '../../core/api/assistant.api';
+import { Session } from '../../core/auth/session';
 import {
   ApplyResult,
   CardsApi,
@@ -77,6 +80,8 @@ const NOTE_LIMIT = 200;
 export class StatementCheck {
   private readonly reference = inject(MatDialogRef<StatementCheck, boolean>);
   private readonly api = inject(CardsApi);
+  private readonly assistants = inject(AssistantApi);
+  protected readonly session = inject(Session);
   private readonly router = inject(Router);
   private readonly notifier = inject(Notifier);
   private readonly editor = inject(EntryEditor);
@@ -92,6 +97,11 @@ export class StatementCheck {
   protected readonly pasted = signal('');
   protected readonly busy = signal(false);
   protected readonly failure = signal<string | null>(null);
+  /**
+   * The language model of the workspace, when there is one. Reading with it is always a
+   * separate button that names where the text goes: it is never what happens by default.
+   */
+  protected readonly assistant = signal<Assistant | null>(null);
 
   protected readonly parsed = signal<ParsedStatement | null>(null);
   protected readonly reconciliation = signal<StatementReconciliation | null>(null);
@@ -124,13 +134,29 @@ export class StatementCheck {
     this.take(event.dataTransfer?.files);
   }
 
+  constructor() {
+    void this.assistants
+      .get()
+      .then((assistant) => this.assistant.set(assistant))
+      .catch(() => this.assistant.set(null));
+  }
+
+  /** Leaves the check to go and set the language model. */
+  protected setUpAssistant(): void {
+    this.reference.close(false);
+    void this.router.navigate(['/settings'], { queryParams: { section: 'assistant' } });
+  }
+
   protected paste(text: string): void {
     this.pasted.set(text);
     if (text) this.file.set(null);
   }
 
-  /** Reads the statement and sets it against the invoice. Nothing is recorded by this. */
-  protected async read(): Promise<void> {
+  /**
+   * Reads the statement and sets it against the invoice. Nothing is recorded by this.
+   * `assisted` hands the text to the language model in place of the rules.
+   */
+  protected async read(assisted = false): Promise<void> {
     const file = this.file();
     const text = this.pasted().trim();
     if (!file && !text) return;
@@ -140,13 +166,15 @@ export class StatementCheck {
     try {
       const { accountId, year, month } = this.data;
       const parsed = file
-        ? await this.api.parseFile(file, year, month)
-        : await this.api.parseText(text, year, month);
+        ? await this.api.parseFile(file, year, month, assisted)
+        : await this.api.parseText(text, year, month, assisted);
       if (parsed.lines.length === 0 || parsed.lines.length > LINE_LIMIT) {
+        const nothing =
+          !assisted && this.assistant()?.available
+            ? 'cards.check.nothingReadTry'
+            : 'cards.check.nothingRead';
         this.failure.set(
-          this.i18n.translate(
-            parsed.lines.length === 0 ? 'cards.check.nothingRead' : 'cards.check.tooManyLines',
-          ),
+          this.i18n.translate(parsed.lines.length === 0 ? nothing : 'cards.check.tooManyLines'),
         );
         return;
       }
@@ -164,7 +192,10 @@ export class StatementCheck {
       // A click outside must not throw the review away; from here on only the buttons close it.
       this.reference.disableClose = true;
     } catch (error) {
-      this.notifier.failed(error);
+      // A reading the model could not make is said here, next to the button that asked for it.
+      const refused = error instanceof ApiError ? error.field('assisted') : null;
+      if (refused) this.failure.set(refused);
+      else this.notifier.failed(error);
     } finally {
       this.busy.set(false);
     }

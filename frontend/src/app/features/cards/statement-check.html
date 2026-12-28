@@ -24,40 +24,63 @@
       @case ('source') {
         <p class="muted">{{ t('cards.check.sourceNote') }}</p>
 
+        <!-- Two ways in, side by side: each has its name above and its box below, so the two
+             boxes start and end on the same lines. -->
         <div class="source">
-          <label
-            class="drop"
-            [class.chosen]="file()"
-            (dragover)="$event.preventDefault()"
-            (drop)="drop($event)"
-          >
-            <input
-              #chooser
-              type="file"
-              accept=".csv,.ofx,.txt,.pdf"
-              (change)="take(chooser.files)"
-            />
-            <fcf-icon name="upload" [size]="24" />
-            @if (file(); as chosen) {
-              <strong>{{ chosen.name }}</strong>
-              <span class="muted small">{{ t('cards.check.changeFile') }}</span>
-            } @else {
-              <span>{{ t('cards.check.drop') }}</span>
-              <span class="muted small">{{ t('cards.check.formats') }}</span>
-            }
-          </label>
+          <div class="way">
+            <span class="muted" id="statement-file">{{ t('cards.check.file') }}</span>
+            <label
+              class="drop"
+              [class.chosen]="file()"
+              (dragover)="$event.preventDefault()"
+              (drop)="drop($event)"
+            >
+              <input
+                #chooser
+                type="file"
+                accept=".csv,.ofx,.txt,.pdf"
+                aria-labelledby="statement-file"
+                (change)="take(chooser.files)"
+              />
+              <fcf-icon name="upload" [size]="24" />
+              @if (file(); as chosen) {
+                <strong>{{ chosen.name }}</strong>
+                <span class="muted small">{{ t('cards.check.changeFile') }}</span>
+              } @else {
+                <span>{{ t('cards.check.drop') }}</span>
+                <span class="muted small">{{ t('cards.check.formats') }}</span>
+              }
+            </label>
+          </div>
 
-          <label class="paste">
+          <label class="way">
             <span class="muted">{{ t('cards.check.paste') }}</span>
             <textarea
               #text
-              rows="7"
               spellcheck="false"
               [value]="pasted()"
               (input)="paste(text.value)"
             ></textarea>
           </label>
         </div>
+
+        @if (assistant(); as model) {
+          <p class="assisted muted">
+            <fcf-icon name="sparkles" [size]="16" />
+            @if (model.available) {
+              <span>{{
+                t('cards.check.assistedSends', { host: model.host, model: model.model })
+              }}</span>
+            } @else {
+              <span>{{ t('cards.check.assistedOff') }}</span>
+              @if (session.isOwner()) {
+                <button type="button" class="link" (click)="setUpAssistant()">
+                  {{ t('cards.check.assistedSetUp') }}
+                </button>
+              }
+            }
+          </p>
+        }
 
         @if (failure(); as message) {
           <div class="callout critical" role="alert">
@@ -274,6 +297,16 @@
   <mat-dialog-actions>
     @switch (step()) {
       @case ('source') {
+        @if (assistant()?.available) {
+          <button
+            matButton="outlined"
+            type="button"
+            [disabled]="busy() || (!file() && !pasted().trim())"
+            (click)="read(true)"
+          >
+            <fcf-icon name="sparkles" [size]="18" /> {{ t('cards.check.readAssisted') }}
+          </button>
+        }
         <span class="spacer"></span>
         <button matButton type="button" (click)="close()">{{ t('common.cancel') }}</button>
         <button

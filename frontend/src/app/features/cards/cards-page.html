@@ -76,6 +76,7 @@
           <fcf-entry-rows
             [entries]="invoice.entries"
             [readOnly]="!session.canEdit()"
+            checking
             (opened)="open($event)"
             (settled)="settle($event)"
           />

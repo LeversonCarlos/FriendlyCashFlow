@@ -118,7 +118,10 @@ export class CardsPage {
     if (this.session.canEdit()) void this.editor.edit(entry);
   }
 
-  /** Ticking the box of a purchase confirms it; unticking takes the confirmation back. */
+  /**
+   * Ticking the box of a purchase says it was checked against the statement; unticking takes
+   * that back. The purchase stays on the day its invoice is due either way.
+   */
   protected async settle(entry: Entry): Promise<void> {
     try {
       if (entry.paid) await this.entries.unpay(entry.id);
