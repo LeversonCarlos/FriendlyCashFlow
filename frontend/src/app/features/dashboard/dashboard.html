@@ -1,334 +1,168 @@
-<div class="page" *transloco="let t">
-  <header class="page-head">
-    <h1>{{ t('dashboard.greeting', { name: firstName() }) }}</h1>
-    <fcf-month-switcher [(month)]="month" />
+<div class="screen" *transloco="let t">
+  <header class="screen-head">
+    <h1>{{ t('home.title') }}</h1>
+    <div class="tools">
+      <fcf-month-picker [(month)]="month" />
+    </div>
   </header>
-
-  <fcf-load-state [of]="data" (retry)="reload()" />
 
   @if (data.value(); as d) {
     @if (brandNew()) {
-      <section class="panel welcome">
-        <h2>{{ t('dashboard.welcomeTitle') }}</h2>
-        <p class="muted">{{ t('dashboard.welcomeLede') }}</p>
-        <div class="actions">
+      <div class="screen-body padded">
+        <div class="empty">
+          <fcf-icon name="wallet" [size]="32" />
+          <h3>{{ t('home.startTitle') }}</h3>
+          <p>{{ t('home.start') }}</p>
           @if (session.canEdit()) {
-            <button matButton="filled" type="button" (click)="newEntry()">
-              <fcf-icon name="plus" [size]="18" /> {{ t('dashboard.firstEntry') }}
-            </button>
+            <div class="actions">
+              <button matButton="filled" type="button" (click)="record('expense')">
+                {{ t('home.startEntry') }}
+              </button>
+              <a matButton="outlined" routerLink="/accounts">{{ t('home.startAccounts') }}</a>
+              <a matButton="outlined" routerLink="/import">{{ t('home.startImport') }}</a>
+            </div>
           }
-          @if (session.isOwner()) {
-            <a matButton="outlined" routerLink="/import">
-              <fcf-icon name="upload" [size]="18" /> {{ t('dashboard.importHistory') }}
-            </a>
-          }
-          <a matButton routerLink="/accounts">{{ t('dashboard.reviewAccounts') }}</a>
         </div>
-      </section>
+      </div>
     } @else {
-      <!-- Where the money stands today and where the month is heading. -->
-      <section class="panel standing">
-        <div class="now">
-          <span class="label">{{ t('dashboard.balance') }}</span>
-          <span class="amount num" [class.critical]="d.kpis.balance < 0">{{
-            fmt.money(d.kpis.balance)
-          }}</span>
-        </div>
-        <div class="path" aria-hidden="true">
-          <span class="step num income">+ {{ fmt.money(d.kpis.pendingIncome) }}</span>
-          <span class="line"></span>
-          <span class="step num">− {{ fmt.money(d.kpis.pendingExpense) }}</span>
-        </div>
-        <div class="then">
-          <span class="label">{{ t('dashboard.projected') }}</span>
-          <span class="amount num" [class.critical]="d.kpis.projectedBalance < 0">
-            {{ fmt.money(d.kpis.projectedBalance) }}
-          </span>
-          <span class="sr-only">
+      <section class="screen-strip figures" [attr.aria-label]="t('entries.summary')">
+        <div class="figure">
+          <span class="label">{{ t('entries.income') }}</span>
+          <span class="value income">{{ fmt.money(d.figures.income) }}</span>
+          <span class="note num">
             {{
-              t('dashboard.pendingSummary', {
-                income: fmt.money(d.kpis.pendingIncome),
-                expense: fmt.money(d.kpis.pendingExpense),
-              })
+              d.figures.pendingIncome
+                ? t('entries.toReceive', { value: fmt.money(d.figures.pendingIncome) })
+                : t('entries.allReceived')
             }}
           </span>
-          @if (carriedPending(); as carried) {
-            <span class="muted small num">{{
-              t('entries.carriedPending', { value: fmt.signed(carried) })
-            }}</span>
-          }
+        </div>
+        <div class="figure">
+          <span class="label">{{ t('entries.expense') }}</span>
+          <span class="value">{{ fmt.money(d.figures.expense) }}</span>
+          <span class="note num">
+            {{
+              d.figures.pendingExpense
+                ? t('entries.toPay', { value: fmt.money(d.figures.pendingExpense) })
+                : t('entries.allPaid')
+            }}
+          </span>
+        </div>
+        <div class="figure">
+          <span class="label">{{ t('entries.monthResult') }}</span>
+          <span class="value" [class.critical]="result() < 0">{{ fmt.signed(result()) }}</span>
+          <span class="note">{{ t(result() < 0 ? 'entries.spentMore' : 'entries.leftOver') }}</span>
+        </div>
+        <div class="figure end">
+          <span class="label">{{ t('home.balance') }}</span>
+          <span class="value" [class.critical]="d.balance < 0">{{ fmt.money(d.balance) }}</span>
+          <span class="note num">{{ t('home.forecast', { value: fmt.money(d.forecast) }) }}</span>
         </div>
       </section>
 
-      <div class="grid two even">
-        <!-- The month as a short statement: what came in, what went out, what is left. -->
-        <section class="panel plain" [attr.aria-label]="t('dashboard.monthFigures')">
-          <div class="panel-head">
-            <h2>{{ t('dashboard.monthFigures') }}</h2>
-            <a routerLink="/entries" [queryParams]="{ m: monthKey() }">{{
-              t('dashboard.seeEntries')
-            }}</a>
-          </div>
-          <dl class="statement">
-            <div class="line">
-              <dt>
-                {{ t('entries.income') }}
-                @if (incomeChange(); as change) {
-                  <span class="note">
-                    <fcf-icon [name]="change >= 0 ? 'trend-up' : 'trend-down'" [size]="14" />
-                    {{
-                      t(change >= 0 ? 'dashboard.aboveLastMonth' : 'dashboard.belowLastMonth', {
-                        percent: fmt.percent(change >= 0 ? change : -change),
-                      })
-                    }}
-                  </span>
-                }
-              </dt>
-              <dd class="num">{{ fmt.money(d.kpis.income) }}</dd>
-            </div>
-            <div class="line">
-              <dt>
-                {{ t('entries.expense') }}
-                @if (expenseVersusAverage(); as change) {
-                  <span class="note" [class.warning-ink]="change > 0.1">
-                    <fcf-icon [name]="change >= 0 ? 'trend-up' : 'trend-down'" [size]="14" />
-                    {{
-                      t(change >= 0 ? 'dashboard.aboveAverage' : 'dashboard.belowAverage', {
-                        percent: fmt.percent(change >= 0 ? change : -change),
-                      })
-                    }}
-                  </span>
-                }
-              </dt>
-              <dd class="num">− {{ fmt.money(d.kpis.expense) }}</dd>
-            </div>
-            <div class="line result">
-              <dt>
-                {{ t('dashboard.net') }}
-                @if (d.kpis.savingsRate != null && d.kpis.net > 0) {
-                  <span class="note">{{
-                    t('dashboard.savedShare', { percent: fmt.percent(d.kpis.savingsRate) })
-                  }}</span>
-                }
-              </dt>
-              <dd class="num" [class.income]="d.kpis.net > 0" [class.critical]="d.kpis.net < 0">
-                {{ fmt.signed(d.kpis.net) }}
-              </dd>
-            </div>
-          </dl>
-        </section>
-
-        <section class="panel plain">
-          <div class="panel-head">
-            <h2>{{ t('dashboard.insightsTitle') }}</h2>
-          </div>
-          @if (d.insights.length > 0) {
-            <ul class="list insights">
-              @for (insight of d.insights; track insight.kind) {
-                <li [class]="insight.severity">
-                  <fcf-icon [name]="severityIcon[insight.severity]" />
-                  <div class="grow">
-                    <div class="title">{{ insight.title }}</div>
-                    <div class="sub">{{ insight.message }}</div>
-                  </div>
-                </li>
-              }
-            </ul>
-          } @else {
-            <p class="panel-body muted">{{ t('dashboard.noInsights') }}</p>
-          }
-        </section>
-      </div>
-
-      <section class="panel plain">
-        <div class="panel-head">
-          <h2>{{ t('dashboard.cashflowTitle') }}</h2>
-          <span class="hint">{{ t('dashboard.cashflowHint') }}</span>
-        </div>
-        <div class="panel-body">
-          <fcf-chart
-            [options]="cashflowChart()"
-            [label]="t('dashboard.cashflowTitle')"
-            (pointClick)="openMonth($event)"
-          />
-          <details class="as-table">
-            <summary>{{ t('common.viewAsTable') }}</summary>
-            <div class="table-scroll">
-              <table class="data">
-                <thead>
-                  <tr>
-                    <th>{{ t('common.month') }}</th>
-                    <th class="end">{{ t('entries.income') }}</th>
-                    <th class="end">{{ t('entries.expense') }}</th>
-                    <th class="end">{{ t('dashboard.net') }}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (row of d.cashflow; track row.year * 100 + row.month) {
-                    <tr>
-                      <td>{{ fmt.monthShort(row, true) }}</td>
-                      <td class="end num">{{ fmt.money(row.income) }}</td>
-                      <td class="end num">{{ fmt.money(row.expense) }}</td>
-                      <td class="end num">{{ fmt.signed(row.net) }}</td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          </details>
-        </div>
-      </section>
-
-      <div class="grid two even">
-        <section class="panel plain">
-          <div class="panel-head">
-            <h2>{{ t('dashboard.topExpensesTitle') }}</h2>
-            <a class="hint" routerLink="/reports">{{ t('dashboard.seeReport') }}</a>
-          </div>
-          @if (d.topExpenses.length > 0) {
-            <ul class="list shares">
-              @for (item of d.topExpenses; track item.text) {
-                <li>
-                  <button
-                    type="button"
-                    class="share"
-                    (click)="drill(item)"
-                    [matTooltip]="t('dashboard.seeEntries')"
-                  >
-                    <span class="name">{{ item.text }}</span>
-                    <span class="num">{{ fmt.money(item.total) }}</span>
-                    <span class="meter expense"
-                      ><span [style.width.%]="(item.share / largestShare()) * 100"></span
-                    ></span>
-                    <span class="num muted small">{{ fmt.percent(item.share) }}</span>
-                  </button>
-                </li>
-              }
-            </ul>
-          } @else {
-            <p class="panel-body muted">{{ t('dashboard.noExpenses') }}</p>
-          }
-        </section>
-
-        <section class="panel plain">
-          <div class="panel-head">
-            <h2>{{ t('dashboard.billsTitle') }}</h2>
-            @if (d.bills.overdueCount > 0) {
-              <span class="tag critical">
-                {{
-                  t('dashboard.overdue', {
-                    count: d.bills.overdueCount,
-                    total: fmt.money(d.bills.overdueTotal),
-                  })
-                }}
-              </span>
-            } @else {
-              <span class="hint">{{ t('dashboard.billsHint') }}</span>
+      <div class="board">
+        <section class="pane open" [attr.aria-label]="t('home.open')">
+          <header>
+            <h2>{{ t('home.open') }}</h2>
+            <a matButton routerLink="/entries">{{ t('home.seeStatement') }}</a>
+          </header>
+          <div class="scroll">
+            @if (d.overdue.length + d.upcoming.length === 0) {
+              <p class="quiet">{{ t('home.nothingOpen') }}</p>
             }
-          </div>
-          @if (d.bills.items.length > 0) {
-            <ul class="list bills">
-              @for (bill of d.bills.items; track bill.id) {
-                <li>
-                  <span class="when num" [class.critical]="bill.overdue">{{
-                    fmt.dayMonth(bill.dueDate)
-                  }}</span>
-                  <button type="button" class="grow bill" (click)="open(bill)">
-                    <span class="title">{{ bill.text }}</span>
-                    <span class="sub">{{ bill.accountText }}</span>
-                  </button>
-                  <span class="num" [class.income]="bill.signedValue > 0">{{
-                    fmt.signed(bill.signedValue)
-                  }}</span>
-                  @if (session.canEdit()) {
-                    <button
-                      matIconButton
-                      type="button"
+            @for (
+              part of [
+                { title: 'home.overdue', items: d.overdue, total: overdueTotal(), late: true },
+                { title: 'home.upcoming', items: d.upcoming, total: upcomingTotal(), late: false },
+              ];
+              track part.title
+            ) {
+              @if (part.items.length > 0) {
+                <div class="part" [class.late]="part.late">
+                  <span>{{ t(part.title) }}</span>
+                  <span class="num">{{ fmt.signed(part.total) }}</span>
+                </div>
+                @for (entry of part.items; track entry.id) {
+                  <div class="due">
+                    <input
+                      type="checkbox"
+                      [disabled]="!session.canEdit() || !!entry.transferId"
                       [matTooltip]="
-                        t(bill.type === 'income' ? 'entries.markReceived' : 'entries.markPaid')
+                        t(entry.type === 'income' ? 'entries.markReceived' : 'entries.markPaid')
                       "
                       [attr.aria-label]="
-                        t(bill.type === 'income' ? 'entries.markReceived' : 'entries.markPaid')
+                        t(entry.type === 'income' ? 'entries.markReceived' : 'entries.markPaid') +
+                        ': ' +
+                        entry.text
                       "
-                      (click)="pay(bill)"
-                    >
-                      <fcf-icon name="paid" />
+                      (click)="$event.preventDefault(); settle(entry)"
+                    />
+                    <span class="when num" [class.critical]="part.late">{{
+                      fmt.date(entry.dueDate)
+                    }}</span>
+                    <button type="button" class="what" [title]="entry.text" (click)="open(entry)">
+                      {{ entry.text }}
                     </button>
-                  }
-                </li>
-              }
-            </ul>
-          } @else {
-            <p class="panel-body muted">{{ t('dashboard.noBills') }}</p>
-          }
-        </section>
-      </div>
-
-      <div class="grid two even">
-        <section class="panel plain">
-          <div class="panel-head">
-            <h2>{{ t('dashboard.budgetTitle') }}</h2>
-            <a class="hint" routerLink="/budget" [queryParams]="{ m: monthKey() }">{{
-              t('dashboard.openBudget')
-            }}</a>
-          </div>
-          <div class="panel-body">
-            @if (d.budget; as budget) {
-              <div class="budget">
-                <span class="num big">{{ fmt.money(budget.spent) }}</span>
-                <span class="muted">{{
-                  t('dashboard.ofBudget', { value: fmt.money(budget.budget) })
-                }}</span>
-              </div>
-              <div
-                class="meter"
-                [class.warning]="budget.ratio >= 0.85 && budget.ratio <= 1"
-                [class.critical]="budget.ratio > 1"
-              >
-                <span [style.width.%]="budget.ratio > 1 ? 100 : budget.ratio * 100"></span>
-              </div>
-              <p class="muted small budget-note meta">
-                <span class="num">{{ fmt.percent(budget.ratio) }}</span>
-                <span>{{
-                  budget.overBudget > 0
-                    ? t('dashboard.overBudget', { count: budget.overBudget })
-                    : t('dashboard.withinBudget')
-                }}</span>
-              </p>
-            } @else {
-              <p class="muted">{{ t('dashboard.noBudget') }}</p>
-            }
-          </div>
-        </section>
-
-        <section class="panel plain">
-          <div class="panel-head">
-            <h2>{{ t('nav.accounts') }}</h2>
-            <span class="hint num">{{ fmt.money(accountsTotal()) }}</span>
-          </div>
-          <ul class="list accounts">
-            @for (account of d.accounts; track account.id) {
-              <li>
-                <a
-                  class="grow title"
-                  routerLink="/entries"
-                  [queryParams]="{ m: monthKey(), account: account.id }"
-                >
-                  {{ account.text }}
-                </a>
-                @if (account.pending) {
-                  <span class="tag num" [matTooltip]="t('dashboard.pendingTooltip')">{{
-                    fmt.signed(account.pending)
-                  }}</span>
+                    <span class="where" [title]="entry.accountText">{{ entry.accountText }}</span>
+                    <span class="num value" [class.income]="entry.signedValue > 0">{{
+                      fmt.signed(entry.signedValue)
+                    }}</span>
+                  </div>
                 }
-                <span class="num" [class.critical]="account.balance < 0">{{
-                  fmt.money(account.balance)
-                }}</span>
-              </li>
+              }
             }
-          </ul>
+          </div>
+        </section>
+
+        <section class="pane accounts" [attr.aria-label]="t('nav.accounts')">
+          <header>
+            <h2>{{ t('nav.accounts') }}</h2>
+            <span class="columns muted">
+              <span>{{ t('home.now') }}</span>
+              <span>{{ t('home.endOfMonth') }}</span>
+            </span>
+          </header>
+          <div class="scroll">
+            @for (group of groups(); track group.type) {
+              <div class="type">
+                <span class="name">
+                  <fcf-icon [name]="icons[group.type]" [size]="16" />
+                  {{ t('accountTypes.' + group.type) }}
+                </span>
+                <span class="num" [class.critical]="group.balance < 0">{{
+                  fmt.money(group.balance)
+                }}</span>
+                <span class="num">{{ fmt.money(group.forecast) }}</span>
+              </div>
+              @for (account of group.accounts; track account.id) {
+                <button type="button" class="account" (click)="statementOf(account)">
+                  <span class="name">{{ account.text }}</span>
+                  <span class="num" [class.critical]="account.balance < 0">{{
+                    fmt.money(account.balance)
+                  }}</span>
+                  <span class="num muted">{{ fmt.money(account.forecast) }}</span>
+                </button>
+              }
+            }
+          </div>
+        </section>
+
+        <section class="pane history" [attr.aria-label]="t('home.history')">
+          <header>
+            <h2>{{ t('home.history') }}</h2>
+            <a matButton routerLink="/reports">{{ t('home.seeReports') }}</a>
+          </header>
+          <fcf-chart
+            [options]="historyChart()"
+            [label]="t('home.history')"
+            (pointClick)="openMonth($event)"
+          />
         </section>
       </div>
     }
+  } @else {
+    <div class="screen-body padded">
+      <fcf-load-state [of]="data" (retry)="reload()" />
+    </div>
   }
 </div>
