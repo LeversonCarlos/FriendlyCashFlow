@@ -25,6 +25,15 @@ public sealed record ListRecurrencesQuery(bool ActiveOnly = true) : IQuery<IRead
 [RequireRole(WorkspaceRole.Editor)]
 public sealed record EndRecurrenceCommand(long Id) : ICommand<Unit>;
 
+/// <summary>
+/// Reviews a series: how many occurrences it has and what the ones still open are worth.
+/// Occurrences already settled are never touched.
+/// </summary>
+/// <param name="Count">Total of occurrences, settled ones included; 0 makes the series open-ended. Omitted keeps it.</param>
+/// <param name="Value">New value of the occurrences still open. Omitted keeps it.</param>
+[RequireRole(WorkspaceRole.Editor)]
+public sealed record ChangeRecurrenceCommand(long Id, int? Count = null, decimal? Value = null) : ICommand<Unit>;
+
 /// <summary>Keeps open-ended series scheduled one year ahead. Safe to run at any time.</summary>
 [RequireRole(WorkspaceRole.Editor)]
 public sealed record ExtendOpenSeriesCommand : ICommand<int>;
@@ -85,30 +94,82 @@ internal sealed class EndRecurrenceHandler(IAppDbContext db, AuditTrail audit, D
    }
 }
 
-internal sealed class ExtendOpenSeriesHandler(IAppDbContext db, ICurrentUser user, DateConvention dates) : IRequestHandler<ExtendOpenSeriesCommand, int>
+internal sealed class ChangeRecurrenceHandler(IAppDbContext db, SeriesScheduler scheduler, AuditTrail audit)
+   : IRequestHandler<ChangeRecurrenceCommand, Unit>
+{
+   public async Task<Unit> Handle(ChangeRecurrenceCommand request, CancellationToken ct)
+   {
+      var series = await db.Recurrencies.FirstOrDefaultAsync(x => x.RecurrencyID == request.Id, ct) ?? throw Errors.NotFound("Recorrência");
+      var entries = await db.Entries.Where(x => x.RecurrencyID == request.Id).OrderBy(x => x.DueDate).ThenBy(x => x.EntryID).ToListAsync(ct);
+      if (entries.Count == 0) throw Errors.NotFound("Recorrência");
+
+      if (request.Value is { } value && value != series.EntryValue)
+      {
+         series.Reprice(value);
+         foreach (var entry in entries.Where(x => !x.Paid)) entry.ChangeValue(series.EntryValue);
+      }
+
+      var added = 0;
+      var removed = 0;
+      if (request.Count is { } count && count != series.Count)
+      {
+         series.Resize(count);
+         if (count == 0) added = await scheduler.AppendAsync(series, entries[^1], (_, due) => due >= scheduler.Horizon, ct);
+         else if (count > entries.Count) added = await scheduler.AppendAsync(series, entries[^1], (number, _) => number > count - entries.Count, ct);
+         else
+         {
+            // The series shrinks from its end, and what was settled happened: it is not taken back from here.
+            var surplus = entries.Skip(count).ToList();
+            if (surplus.Any(x => x.Paid)) throw Errors.Validation("count", "Não é possível reduzir para {0}: há lançamentos já pagos depois desse número.", count);
+            db.Entries.RemoveRange(surplus);
+            removed = surplus.Count;
+         }
+      }
+
+      audit.Record("recurrence.change", series.RecurrencyID,
+         Loc.T("{0} · {1} lançamentos criados, {2} removidos", Loc.Money(series.EntryValue), added, removed));
+      return Unit.Value;
+   }
+}
+
+internal sealed class ExtendOpenSeriesHandler(IAppDbContext db, SeriesScheduler scheduler) : IRequestHandler<ExtendOpenSeriesCommand, int>
 {
    public async Task<int> Handle(ExtendOpenSeriesCommand request, CancellationToken ct)
    {
-      var horizon = dates.Today.AddMonths(CreateEntriesHandler.OpenSeriesHorizon).ToDateTime(TimeOnly.MinValue);
+      var horizon = scheduler.Horizon;
       var open = await db.Recurrencies.Where(x => x.Count == 0 && x.EntryDate < horizon).ToListAsync(ct);
       var created = 0;
 
       foreach (var series in open)
       {
          var last = await db.Entries.Where(x => x.RecurrencyID == series.RecurrencyID).OrderByDescending(x => x.DueDate).FirstOrDefaultAsync(ct);
-         if (last is null) continue;
-         var category = last.CategoryID.HasValue ? await db.Categories.FirstOrDefaultAsync(x => x.CategoryID == last.CategoryID, ct) : null;
+         if (last is not null) created += await scheduler.AppendAsync(series, last, (_, due) => due >= horizon, ct);
+      }
+      return created;
+   }
+}
 
-         for (var i = 1; i <= Recurrency.MaxOccurrences; i++)
-         {
-            var due = LedgerRules.Occurrence(last.DueDate, series.Frequency, i);
-            if (due >= horizon) break;
-            var next = Entry.Create(user.ResourceId, last.Kind, last.Text, series.EntryValue, due, series.AccountID);
-            next.Describe(last.Text, category, category is null ? null : series.PatternID);
-            next.JoinSeries(series.RecurrencyID);
-            db.Entries.Add(next);
-            created++;
-         }
+/// <summary>Adds occurrences to the end of a series, shaped like its last one.</summary>
+public sealed class SeriesScheduler(IAppDbContext db, ICurrentUser user, DateConvention dates)
+{
+   /// <summary>How far ahead an open-ended series is kept scheduled.</summary>
+   public DateTime Horizon => dates.Today.AddMonths(CreateEntriesHandler.OpenSeriesHorizon).ToDateTime(TimeOnly.MinValue);
+
+   /// <param name="stop">Given the number of the new occurrence (from 1) and its due date, tells that the series ends before it.</param>
+   public async Task<int> AppendAsync(Recurrency series, Entry last, Func<int, DateTime, bool> stop, CancellationToken ct)
+   {
+      var category = last.CategoryID.HasValue ? await db.Categories.FirstOrDefaultAsync(x => x.CategoryID == last.CategoryID, ct) : null;
+      var created = 0;
+
+      for (var number = 1; number <= Recurrency.MaxOccurrences; number++)
+      {
+         var due = LedgerRules.Occurrence(last.DueDate, series.Frequency, number);
+         if (stop(number, due)) break;
+         var next = Entry.Create(user.ResourceId, last.Kind, last.Text, series.EntryValue, due, series.AccountID);
+         next.Describe(last.Text, category, category is null ? null : series.PatternID);
+         next.JoinSeries(series.RecurrencyID);
+         db.Entries.Add(next);
+         created++;
       }
       return created;
    }

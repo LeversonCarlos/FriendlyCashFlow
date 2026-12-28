@@ -22,6 +22,27 @@ public sealed record BudgetDto(int Year, int Month, decimal Budget, decimal Spen
 /// <summary>Monthly budget by category against what was actually spent.</summary>
 public sealed record GetBudgetQuery(int Year, int Month) : IQuery<BudgetDto>;
 
+/// <summary>
+/// How the spending of each budgeted category compared with its ceiling, month by month. A ceiling is one
+/// value per category, without history: every month of the period is measured against the current one.
+/// </summary>
+public sealed record GetBudgetReportQuery(DateOnly From, DateOnly To) : IQuery<BudgetReportDto>;
+
+/// <param name="Monthly">What was spent in each month of the report, in order, subcategories included.</param>
+/// <param name="MonthsOver">In how many of those months the spending went past the ceiling.</param>
+/// <param name="Excess">The sum of what went past the ceiling in those months.</param>
+/// <param name="Counted">False for a ceiling inside another budgeted category: a detail of it, left out of the totals.</param>
+public sealed record BudgetReportLineDto(
+   long CategoryId, string CategoryText, int Level, decimal Budget,
+   IReadOnlyList<decimal> Monthly, decimal Average, int MonthsOver, decimal Excess, bool Counted);
+
+/// <param name="Budget">Sum of the ceilings of one month, counting nested ceilings once.</param>
+/// <param name="Monthly">What was spent under those ceilings in each month of the report.</param>
+public sealed record BudgetReportDto(
+   IReadOnlyList<ReportMonthDto> Months, decimal Budget,
+   IReadOnlyList<decimal> Monthly, decimal Average, int MonthsOver, decimal Excess,
+   IReadOnlyList<BudgetReportLineDto> Lines);
+
 /// <summary>Sets the monthly budget of a category; an empty or zero value removes it.</summary>
 [RequireRole(WorkspaceRole.Editor)]
 public sealed record SetBudgetCommand(long CategoryId, decimal? Value) : ICommand<Unit>;
@@ -29,6 +50,15 @@ public sealed record SetBudgetCommand(long CategoryId, decimal? Value) : IComman
 internal sealed class GetBudgetHandler(BudgetCalculator calculator) : IRequestHandler<GetBudgetQuery, BudgetDto>
 {
    public Task<BudgetDto> Handle(GetBudgetQuery request, CancellationToken ct) => calculator.ComputeAsync(request.Year, request.Month, ct);
+}
+
+internal sealed class GetBudgetReportHandler(BudgetCalculator calculator) : IRequestHandler<GetBudgetReportQuery, BudgetReportDto>
+{
+   public Task<BudgetReportDto> Handle(GetBudgetReportQuery request, CancellationToken ct)
+   {
+      var (start, end) = DateConvention.Months(request.From, request.To);
+      return calculator.HistoryAsync(start, end, ct);
+   }
 }
 
 internal sealed class SetBudgetHandler(IAppDbContext db, ICurrentUser user, AuditTrail audit) : IRequestHandler<SetBudgetCommand, Unit>
@@ -82,22 +112,43 @@ public sealed class BudgetCalculator(IAppDbContext db, LedgerStatistics statisti
 
       // A budget inside another budgeted category is a detail of it, not an addition.
       var byId = categories.ToDictionary(x => x.CategoryID);
-      var counted = lines.Where(x => x.Type == EntryType.Expense && x.Budget > 0 && !HasBudgetedAncestor(x.CategoryId)).ToList();
+      var counted = lines
+         .Where(x => x.Type == EntryType.Expense && x.Budget > 0 && !CategoryTree.Ancestors(byId, x.CategoryId).Any(budgets.ContainsKey))
+         .ToList();
       var totalBudget = counted.Sum(x => x.Budget);
       var totalSpent = counted.Sum(x => x.Spent);
       return new BudgetDto(year, month, totalBudget, totalSpent, totalBudget - totalSpent,
          totalBudget > 0 ? Math.Round(totalSpent / totalBudget, 4) : 0, lines);
+   }
 
-      bool HasBudgetedAncestor(long categoryId)
+   /// <summary>Every budgeted expense category against the months from <paramref name="start"/> to <paramref name="end"/> (exclusive).</summary>
+   public async Task<BudgetReportDto> HistoryAsync(DateTime start, DateTime end, CancellationToken ct = default)
+   {
+      var categories = await db.Categories.AsNoTracking().ToListAsync(ct);
+      var byId = categories.ToDictionary(x => x.CategoryID);
+      var (budgets, _) = await BudgetsAsync(ct);
+      var totals = await statistics.ByMonthAndCategoryAsync(start, end, ct);
+      var months = DateConvention.EachMonth(start, end).ToList();
+      var spentByMonth = months.Select(month => Sum(totals.Where(x => x.Month == month))).ToList();
+
+      var lines = new List<BudgetReportLineDto>();
+      foreach (var category in categories.Where(x => x.Kind == EntryType.Expense).OrderBy(x => x.HierarchyText))
       {
-         var current = byId.GetValueOrDefault(categoryId);
-         for (var depth = 0; depth < 32 && current?.ParentID is { } parentId; depth++)
-         {
-            if (budgets.ContainsKey(parentId)) return true;
-            current = byId.GetValueOrDefault(parentId);
-         }
-         return false;
+         if (!budgets.TryGetValue(category.CategoryID, out var budget) || budget <= 0) continue;
+         var family = CategoryTree.WithDescendants(categories, [category.CategoryID]);
+         var monthly = spentByMonth.Select(spent => family.Sum(id => spent.GetValueOrDefault(id))).ToList();
+         var counted = !CategoryTree.Ancestors(byId, category.CategoryID).Any(budgets.ContainsKey);
+         lines.Add(new BudgetReportLineDto(
+            category.CategoryID, category.HierarchyText, category.Level, budget, monthly,
+            Math.Round(monthly.Average(), 2), monthly.Count(x => x > budget), monthly.Sum(x => Math.Max(0, x - budget)), counted));
       }
+
+      var ceilings = lines.Where(x => x.Counted).ToList();
+      var total = ceilings.Sum(x => x.Budget);
+      var spent = months.Select((_, index) => ceilings.Sum(x => x.Monthly[index])).ToList();
+      return new BudgetReportDto(
+         [.. months.Select(x => new ReportMonthDto(x.Year, x.Month))], total, spent,
+         spent.Count > 0 ? Math.Round(spent.Average(), 2) : 0, spent.Count(x => x > total), spent.Sum(x => Math.Max(0, x - total)), lines);
    }
 
    /// <summary>Budgets set in v8; while there are none, the per-pattern budgets of the previous version, summed by category.</summary>

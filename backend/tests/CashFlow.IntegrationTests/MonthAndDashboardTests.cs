@@ -90,8 +90,19 @@ public class MonthAndDashboardTests(ApiFactory api)
       ], dashboard.Accounts);
       Assert.Equal([late.Id], dashboard.Overdue.Select(x => x.Id));
       Assert.True(dashboard.Overdue[0].Overdue);
-      Assert.Equal([internet.Id, market.Id], dashboard.Upcoming.Select(x => x.Id));
+      // What is ahead does not stop at the end of the month: it is the next thirty days.
+      var insuranceIsNear = nextMonth.DueDate <= Today.AddDays(30);
+      long[] upcoming = insuranceIsNear ? [internet.Id, market.Id, nextMonth.Id] : [internet.Id, market.Id];
+      Assert.Equal(upcoming, dashboard.Upcoming.Select(x => x.Id));
       Assert.Equal(checking.Text, dashboard.Upcoming[0].AccountText);
+
+      // The balance day by day: what is overdue weighs today, the rest on the day it is due.
+      Assert.Equal(31, dashboard.Ahead.Count);
+      Assert.Equal((Today, Today.AddDays(30)), (dashboard.Ahead[0].Date, dashboard.Ahead[^1].Date));
+      Assert.Equal(2500m - 320m - 80m - (endOfMonth == Today ? 60m : 0m), dashboard.Ahead[0].Balance);
+      Assert.Equal(2040m, dashboard.Ahead.Single(x => x.Date == endOfMonth).Balance);
+      Assert.Equal(2040m - (insuranceIsNear ? 999m : 0m), dashboard.Ahead[^1].Balance);
+      Assert.Null(dashboard.Budget);
 
       Assert.Equal(12, dashboard.History.Count);
       Assert.Equal(new MonthTotalsDto(ThisMonth.Year, ThisMonth.Month, 4000m, 1640m, 2360m), dashboard.History[^1]);
@@ -99,18 +110,17 @@ public class MonthAndDashboardTests(ApiFactory api)
       var first = ThisMonth.AddMonths(-11);
       Assert.Equal((first.Year, first.Month), (dashboard.History[0].Year, dashboard.History[0].Month));
 
-      // A month that already ended: its own figures, today's balance, nothing upcoming; what is overdue stays overdue.
+      // A month that already ended: its own figures, today's balance; what is open is the same whatever the month.
       var past = await ana.Get<DashboardDto>($"dashboard?year={twoMonthsAgo.Year}&month={twoMonthsAgo.Month}");
       Assert.Equal(new MonthFiguresDto(0m, 320m, 0m, 320m), past.Figures);
       Assert.Equal((2500m, 2180m), (past.Balance, past.Forecast));
-      Assert.Empty(past.Upcoming);
+      Assert.Equal(upcoming, past.Upcoming.Select(x => x.Id));
       Assert.Equal([late.Id], past.Overdue.Select(x => x.Id));
       Assert.Equal((twoMonthsAgo.Year, twoMonthsAgo.Month, 320m), (past.History[^1].Year, past.History[^1].Month, past.History[^1].Expense));
 
-      // A month ahead: everything open until its last day.
+      // A month ahead: where it ends once everything open until its last day is settled.
       var ahead = ThisMonth.AddMonths(1);
       var future = await ana.Get<DashboardDto>($"dashboard?year={ahead.Year}&month={ahead.Month}");
-      Assert.Equal([internet.Id, market.Id, nextMonth.Id], future.Upcoming.Select(x => x.Id));
       Assert.Equal((2500m, 1041m, 999m), (future.Balance, future.Forecast, future.Figures.PendingExpense));
 
       // Paying what was late moves it out of the list and into the balance.

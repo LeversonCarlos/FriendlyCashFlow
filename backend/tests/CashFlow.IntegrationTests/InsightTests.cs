@@ -110,6 +110,24 @@ public class InsightTests(ApiFactory api)
       Assert.Equal(2, dashboard.Budget!.OverBudget);
       Assert.Contains(dashboard.Insights, x => x.Kind == "over-budget");
 
+      // The home says it in one line: how much of the ceilings went, and who went past, the largest excess first.
+      var home = (await ana.Get<DashboardDto>("dashboard")).Budget!;
+      Assert.Equal((500m, 600m, 1.2m), (home.Budget, home.Spent, home.Ratio));
+      Assert.Equal([(food.Id, 500m, 600m), (market.Id, 400m, 450m)], home.Over.Select(x => (x.CategoryId, x.Budget, x.Spent)));
+
+      // The same ceilings against each month of a period.
+      var lastMonth = ThisMonth.AddMonths(-1);
+      var report = await ana.Get<BudgetReportDto>($"reports/budget?from={lastMonth:yyyy-MM-dd}&to={ThisMonth:yyyy-MM-dd}");
+      Assert.Equal([(lastMonth.Year, lastMonth.Month), (ThisMonth.Year, ThisMonth.Month)], report.Months.Select(x => (x.Year, x.Month)));
+      Assert.Equal((500m, 450m, 1, 100m), (report.Budget, report.Average, report.MonthsOver, report.Excess));
+      Assert.Equal([300m, 600m], report.Monthly);
+      var (foodHistory, marketHistory) = (report.Lines.Single(x => x.CategoryId == food.Id), report.Lines.Single(x => x.CategoryId == market.Id));
+      Assert.Equal((500m, 450m, 1, 100m, true), (foodHistory.Budget, foodHistory.Average, foodHistory.MonthsOver, foodHistory.Excess, foodHistory.Counted));
+      Assert.Equal([300m, 600m], foodHistory.Monthly);
+      // A ceiling inside another one is a detail of it: shown, and left out of the totals.
+      Assert.Equal((400m, 375m, 1, 50m, false), (marketHistory.Budget, marketHistory.Average, marketHistory.MonthsOver, marketHistory.Excess, marketHistory.Counted));
+      Assert.Equal([300m, 450m], marketHistory.Monthly);
+
       await ana.Call(HttpMethod.Put, $"budgets/{market.Id}", new { value = (decimal?)null });
       Assert.DoesNotContain((await ana.Get<BudgetDto>($"budgets?year={ThisMonth.Year}&month={ThisMonth.Month}")).Lines, x => x.CategoryId == market.Id);
    }
@@ -167,6 +185,17 @@ public class InsightTests(ApiFactory api)
       var cashflow = await ana.Get<CashflowReportDto>("reports/cashflow?from=2025-11-01&to=2025-12-31");
       Assert.Equal([(3000m, 0m, 3000m), (0m, 1000m, 2000m)], cashflow.Months.Select(x => (x.Income, x.Expense, x.Accumulated)));
       Assert.Equal((2000m, 1500m, 500m), (cashflow.Net, cashflow.AverageIncome, cashflow.AverageExpense));
+      Assert.Equal((0m, 3000m, 2000m), (cashflow.OpeningBalance, cashflow.Months[0].Balance, cashflow.Months[1].Balance));
+      // A period that starts later does not start from nothing: the balance carries what came before it.
+      var december = await ana.Get<CashflowReportDto>("reports/cashflow?from=2025-12-01&to=2025-12-31");
+      Assert.Equal((3000m, -1000m, 2000m), (december.OpeningBalance, december.Months[0].Accumulated, december.Months[0].Balance));
+      // What sits in an account taken out of use is not money to count on: the balance leaves it out,
+      // as the net worth and the home screen do, while what was earned there is still income of its month.
+      var closed = await ana.Account("Conta encerrada");
+      await ana.Income(closed.Id, 700m, new DateOnly(2025, 11, 10), paid: true);
+      await ana.Call(HttpMethod.Put, $"accounts/{closed.Id}", new AccountInput("Conta encerrada", AccountType.Bank, Active: false));
+      var withClosed = await ana.Get<CashflowReportDto>("reports/cashflow?from=2025-11-01&to=2025-12-31");
+      Assert.Equal([(3700m, 3000m), (0m, 2000m)], withClosed.Months.Select(x => (x.Income, x.Balance)));
 
       var netWorth = await ana.Get<NetWorthReportDto>("reports/net-worth?from=2025-10-01&to=2025-12-31");
       Assert.Equal([0m, 3000m, 2000m], netWorth.Months.Select(x => x.Balance));

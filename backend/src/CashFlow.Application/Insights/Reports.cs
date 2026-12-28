@@ -16,27 +16,47 @@ namespace CashFlow.Application.Insights;
 public sealed record GetCashflowReportQuery(DateOnly From, DateOnly To) : IQuery<CashflowReportDto>;
 
 /// <param name="Accumulated">Running sum of the monthly results since the first month of the report.</param>
-public sealed record CashflowMonthDto(int Year, int Month, decimal Income, decimal Expense, decimal Net, decimal Accumulated);
+/// <param name="Balance">
+/// What the accounts in use hold together at the end of the month, counting what is still open: the same
+/// figure the net worth report projects. It walks with <paramref name="Net"/>, except in a month that moved
+/// money to or from an account since taken out of use.
+/// </param>
+public sealed record CashflowMonthDto(int Year, int Month, decimal Income, decimal Expense, decimal Net, decimal Accumulated, decimal Balance);
 
+/// <param name="OpeningBalance">
+/// What the accounts in use held together before the first month, counting what was still open. A period
+/// that loses money does not start from nothing: this is what the losses are taken from.
+/// </param>
 public sealed record CashflowReportDto(
    IReadOnlyList<CashflowMonthDto> Months,
    decimal Income, decimal Expense, decimal Net,
-   decimal AverageIncome, decimal AverageExpense, decimal? SavingsRate);
+   decimal AverageIncome, decimal AverageExpense, decimal? SavingsRate, decimal OpeningBalance);
 
-internal sealed class GetCashflowReportHandler(LedgerStatistics statistics) : IRequestHandler<GetCashflowReportQuery, CashflowReportDto>
+internal sealed class GetCashflowReportHandler(IAppDbContext db, LedgerStatistics statistics, Lookups lookups) : IRequestHandler<GetCashflowReportQuery, CashflowReportDto>
 {
    public async Task<CashflowReportDto> Handle(GetCashflowReportQuery request, CancellationToken ct)
    {
       var (start, end) = DateConvention.Months(request.From, request.To);
       var totals = await statistics.ByMonthAndCategoryAsync(start, end, ct);
 
+      // The accounts in use, as on the dashboard and in the net worth: the three screens agree on the balance.
+      var inUse = (await lookups.AccountsAsync(ct)).Values.Where(x => x.Active).Select(x => x.AccountID).ToArray();
+      var movements = await db.Balances.AsNoTracking()
+         .Where(x => x.Date < end && inUse.Contains(x.AccountID))
+         .GroupBy(x => x.Date)
+         .Select(g => new { Date = g.Key, Total = g.Sum(x => x.TotalValue) })
+         .ToListAsync(ct);
+      var opening = movements.Where(x => x.Date < start).Sum(x => x.Total);
+      var ofMonth = movements.Where(x => x.Date >= start).ToDictionary(x => x.Date, x => x.Total);
+
       var months = new List<CashflowMonthDto>();
-      var accumulated = 0m;
+      var (accumulated, balance) = (0m, opening);
       foreach (var month in DateConvention.EachMonth(start, end))
       {
          var row = GetMonthInsightsHandler.MonthTotals(totals, month);
          accumulated += row.Net;
-         months.Add(new CashflowMonthDto(row.Year, row.Month, row.Income, row.Expense, row.Net, accumulated));
+         balance += ofMonth.GetValueOrDefault(month);
+         months.Add(new CashflowMonthDto(row.Year, row.Month, row.Income, row.Expense, row.Net, accumulated, balance));
       }
 
       var income = months.Sum(x => x.Income);
@@ -44,7 +64,7 @@ internal sealed class GetCashflowReportHandler(LedgerStatistics statistics) : IR
       return new CashflowReportDto(
          months, income, expense, income - expense,
          Math.Round(income / months.Count, 2), Math.Round(expense / months.Count, 2),
-         income > 0 ? Math.Round((income - expense) / income, 4) : null);
+         income > 0 ? Math.Round((income - expense) / income, 4) : null, opening);
    }
 }
 

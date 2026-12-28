@@ -52,6 +52,10 @@ public sealed class Lookups(IAppDbContext db, ICurrentUser user)
    public async Task<Dictionary<long, Category>> CategoriesAsync(CancellationToken ct = default) =>
       _categories ??= await db.Categories.IgnoreQueryFilters().AsNoTracking()
          .Where(x => x.ResourceID == user.ResourceId).ToDictionaryAsync(x => x.CategoryID, ct);
+
+   /// <summary>Which of the given series have no end: their entries are numbered only as far as they were scheduled.</summary>
+   public async Task<HashSet<long>> OpenSeriesAsync(IReadOnlyCollection<long> ids, CancellationToken ct = default) =>
+      ids.Count == 0 ? [] : [.. await db.Recurrencies.AsNoTracking().Where(x => ids.Contains(x.RecurrencyID) && x.Count == 0).Select(x => x.RecurrencyID).ToListAsync(ct)];
 }
 
 /// <summary>Finds or creates the pattern (remembered description + category) of an entry.</summary>

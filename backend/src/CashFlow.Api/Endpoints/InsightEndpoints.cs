@@ -1,4 +1,5 @@
 using CashFlow.Application.Abstractions;
+using CashFlow.Application.Budgets;
 using CashFlow.Application.Insights;
 using CashFlow.Domain;
 using Microsoft.AspNetCore.Mvc;
@@ -31,6 +32,11 @@ internal static class InsightEndpoints
             dispatcher.Send(new GetCategoryReportQuery(from, to, ApiV1.ParseEnum(type, EntryType.Expense, "type"), parentId), ct))
          .WithSummary("Where the money goes: totals by category, one level of the tree at a time")
          .WithDescription("`type` is `expense` (default) or `income`; `parentId` opens the subcategories of a category.");
+
+      reports.MapGet("/budget", (DateOnly from, DateOnly to, IDispatcher dispatcher, CancellationToken ct) =>
+            dispatcher.Send(new GetBudgetReportQuery(from, to), ct))
+         .WithSummary("The ceilings against what was spent, month by month")
+         .WithDescription("One line per budgeted expense category, with the months that went past its ceiling. Ceilings have no history: every month is measured against the current value.");
 
       reports.MapGet("/net-worth", (DateOnly from, DateOnly to, IDispatcher dispatcher, CancellationToken ct) =>
             dispatcher.Send(new GetNetWorthReportQuery(from, to), ct))

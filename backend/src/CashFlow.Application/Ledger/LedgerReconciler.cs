@@ -101,7 +101,8 @@ public sealed class LedgerReconciler(IAppDbContext db, LedgerChanges changes, IC
       {
          var entries = await db.Entries
             .Where(x => x.RecurrencyID != null && ids.Contains(x.RecurrencyID.Value))
-            .OrderBy(x => x.Sorting)
+            // By when each one is due: the number of an installment is its place in the schedule, whenever it was paid.
+            .OrderBy(x => x.DueDate).ThenBy(x => x.EntryID)
             .ToListAsync(ct);
          foreach (var recurrency in await db.Recurrencies.Where(x => ids.Contains(x.RecurrencyID)).ToListAsync(ct))
          {

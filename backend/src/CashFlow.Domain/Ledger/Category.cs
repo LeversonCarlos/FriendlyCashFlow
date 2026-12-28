@@ -76,6 +76,17 @@ public static class CategoryTree
       return result;
    }
 
+   /// <summary>The categories above the given one, nearest first.</summary>
+   public static IEnumerable<long> Ancestors(IReadOnlyDictionary<long, Category> all, long categoryId)
+   {
+      var current = all.GetValueOrDefault(categoryId);
+      for (var depth = 0; depth < 32 && current?.ParentID is { } parentId; depth++)
+      {
+         yield return parentId;
+         current = all.GetValueOrDefault(parentId);
+      }
+   }
+
    /// <summary>Top-level ancestor of each category, used to roll amounts up.</summary>
    public static Dictionary<long, long> RootOf(IReadOnlyDictionary<long, Category> all)
    {

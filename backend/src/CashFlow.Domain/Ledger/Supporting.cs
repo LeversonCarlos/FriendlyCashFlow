@@ -53,14 +53,22 @@ public class Recurrency : LegacyEntity, ITenantOwned
    {
       if (frequency is < RecurrenceType.Weekly or > RecurrenceType.Yearly)
          throw new DomainException("Frequência inválida.") { Field = "recurrence.type" };
-      if (count is < 0 or 1 or > MaxOccurrences)
-         throw new DomainException("A quantidade de repetições deve ser 0 (sem fim) ou entre 2 e {0}.", MaxOccurrences) { Field = "recurrence.count" };
       return new Recurrency
       {
          ResourceID = resourceId, PatternID = patternId, AccountID = accountId, EntryValue = value,
-         Type = (short)frequency, Count = count, InitialDate = first, EntryDate = last
+         Type = (short)frequency, Count = Occurrences(count, "recurrence.count"), InitialDate = first, EntryDate = last
       };
    }
+
+   /// <summary>What the occurrences still to come are worth.</summary>
+   public void Reprice(decimal value) => EntryValue = Require.Amount(value, "value");
+
+   /// <summary>Changes how many occurrences the series has; zero makes it open-ended.</summary>
+   public void Resize(int count) => Count = Occurrences(count, "count");
+
+   private static int Occurrences(int count, string field) => count is < 0 or 1 or > MaxOccurrences
+      ? throw new DomainException("A quantidade de repetições deve ser 0 (sem fim) ou entre 2 e {0}.", MaxOccurrences) { Field = field }
+      : count;
 
    /// <summary>Follows a change applied to the remaining occurrences of the series.</summary>
    public void Retarget(long? patternId, long accountId, decimal value)

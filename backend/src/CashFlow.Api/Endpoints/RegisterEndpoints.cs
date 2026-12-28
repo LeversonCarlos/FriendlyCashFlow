@@ -10,6 +10,7 @@ using CashFlow.Domain;
 namespace CashFlow.Api.Endpoints;
 
 public sealed record SetBudgetRequest(decimal? Value);
+public sealed record ChangeRecurrenceRequest(int? Count = null, decimal? Value = null);
 
 /// <summary>The registers around the entries: accounts, categories, transfers, series and budgets.</summary>
 internal static class RegisterEndpoints
@@ -101,6 +102,11 @@ internal static class RegisterEndpoints
       recurrences.MapGet("", (IDispatcher dispatcher, CancellationToken ct, bool activeOnly = true) =>
             dispatcher.Send(new ListRecurrencesQuery(activeOnly), ct))
          .WithSummary("Installment plans and fixed bills");
+
+      recurrences.MapPut("/{id:long}", (long id, ChangeRecurrenceRequest body, IDispatcher dispatcher, CancellationToken ct) =>
+            dispatcher.NoContent(new ChangeRecurrenceCommand(id, body.Count, body.Value), ct))
+         .WithSummary("Review a series: how many occurrences it has and what the open ones are worth")
+         .WithDescription("`count` is the total of occurrences, settled ones included; `0` makes the series open-ended, scheduled one year ahead. `value` applies to the occurrences still open. Settled occurrences are never changed or removed.");
 
       recurrences.MapPost("/{id:long}/end", (long id, IDispatcher dispatcher, CancellationToken ct) =>
             dispatcher.NoContent(new EndRecurrenceCommand(id), ct))
