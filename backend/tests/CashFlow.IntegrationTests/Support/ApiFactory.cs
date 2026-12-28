@@ -20,8 +20,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
    public const string LegacySalt = "MyPasswordSalt";
 
    public string ConnectionString { get; } = new SqlConnectionStringBuilder(
-      Environment.GetEnvironmentVariable("FCF_TEST_SQLSERVER") ?? @"Server=(localdb)\MSSQLLocalDB;Trusted_Connection=True;TrustServerCertificate=True")
+      Environment.GetEnvironmentVariable("FCF_TEST_SQLSERVER") ?? @"Server=(localdb)\MSSQLLocalDB;Trusted_Connection=True;Encrypt=True;TrustServerCertificate=True")
    {
+      Encrypt = true,
       InitialCatalog = $"Tests_FriendlyCashFlow_{Guid.NewGuid():N}"
    }.ConnectionString;
 
