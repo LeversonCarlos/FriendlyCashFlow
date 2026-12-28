@@ -1,0 +1,191 @@
+<div class="shell" [class.compact]="compact()" *transloco="let t">
+  <a class="skip" href="#content">{{ t('shell.skipToContent') }}</a>
+
+  <aside class="rail">
+    <a class="brand" routerLink="/" [attr.aria-label]="t('nav.home')">
+      <fcf-logo [size]="26" />
+      <span class="label">Friendly Cash Flow</span>
+    </a>
+
+    @if (session.canEdit()) {
+      <!-- Three things can be recorded and each has its own form: each has its own button too,
+           in sight. They are tiles in a row, so that nothing here reads as one more destination
+           of the menu below; the key that does the same is in the tooltip. -->
+      <div class="record" role="group" aria-labelledby="record-caption">
+        <span id="record-caption" class="caption label">{{ t('shell.newEntry') }}</span>
+        @for (kind of kinds; track kind.type) {
+          <button
+            type="button"
+            [matTooltipPosition]="compact() ? 'right' : 'below'"
+            [matTooltip]="t('shell.newOf.' + kind.type) + ' (' + kind.key + ')'"
+            [attr.aria-label]="t('shell.newOf.' + kind.type)"
+            [attr.aria-keyshortcuts]="kind.key"
+            (click)="record(kind.type)"
+          >
+            <fcf-icon [class]="kind.type" [name]="kind.icon" [size]="20" />
+            <span class="label">{{ t('shell.recordAs.' + kind.type) }}</span>
+          </button>
+        }
+      </div>
+    }
+
+    <nav [attr.aria-label]="t('shell.navigation')">
+      @for (group of groups; track $index) {
+        <div class="group">
+          @for (destination of group; track destination.path) {
+            <a
+              [routerLink]="destination.path"
+              routerLinkActive="current"
+              ariaCurrentWhenActive="page"
+              matTooltipPosition="right"
+              [matTooltip]="t(destination.label)"
+              [matTooltipDisabled]="!compact()"
+              [attr.aria-label]="t(destination.label)"
+              [routerLinkActiveOptions]="{ exact: destination.path === '/' }"
+            >
+              <fcf-icon [name]="destination.icon" [size]="18" />
+              <span class="label">{{ t(destination.label) }}</span>
+            </a>
+          }
+        </div>
+      }
+    </nav>
+
+    <!-- The foot of the menu is about the menu and about who is in: the account (workspaces,
+         settings, leaving) and, beside it, the button that folds the menu into a strip. -->
+    <div class="foot">
+      <button
+        class="who"
+        type="button"
+        matTooltipPosition="right"
+        [matTooltip]="(session.workspace()?.name ?? '') + ' · ' + (session.user()?.name ?? '')"
+        [matTooltipDisabled]="!compact()"
+        [attr.aria-label]="t('shell.account')"
+        [matMenuTriggerFor]="accountMenu"
+      >
+        <span class="initial" aria-hidden="true">{{ session.user()?.name?.charAt(0) }}</span>
+        <span class="names label">
+          <span class="workspace">{{ session.workspace()?.name }}</span>
+          <span class="person">{{ session.user()?.name }}</span>
+        </span>
+      </button>
+      <button
+        type="button"
+        class="fold"
+        matTooltipPosition="right"
+        [matTooltip]="t(compact() ? 'shell.expandMenu' : 'shell.collapseMenu')"
+        [attr.aria-label]="t(compact() ? 'shell.expandMenu' : 'shell.collapseMenu')"
+        [attr.aria-expanded]="!compact()"
+        (click)="preferences.toggleMenu()"
+      >
+        <fcf-icon [name]="compact() ? 'menu-expand' : 'menu-collapse'" [size]="18" />
+      </button>
+    </div>
+  </aside>
+
+  <header class="topbar">
+    <a class="brand" routerLink="/" [attr.aria-label]="t('nav.home')"><fcf-logo [size]="26" /></a>
+    <span class="workspace">{{ session.workspace()?.name }}</span>
+    <button
+      matIconButton
+      type="button"
+      [matMenuTriggerFor]="accountMenu"
+      [attr.aria-label]="t('shell.account')"
+    >
+      <fcf-icon name="user" />
+    </button>
+  </header>
+
+  <main id="content" tabindex="-1">
+    @if (offline()) {
+      <div class="offline" role="status">
+        <fcf-icon name="offline" [size]="18" />
+        {{ t('shell.offline') }}
+      </div>
+    }
+    <router-outlet />
+  </main>
+
+  <nav class="tabbar" [attr.aria-label]="t('shell.navigation')">
+    @for (destination of primary.slice(0, 2); track destination.path) {
+      <a
+        [routerLink]="destination.path"
+        routerLinkActive="current"
+        [routerLinkActiveOptions]="{ exact: destination.path === '/' }"
+      >
+        <fcf-icon [name]="destination.icon" />{{ t(destination.label) }}
+      </a>
+    }
+    @if (session.canEdit()) {
+      <button
+        class="add"
+        type="button"
+        [attr.aria-label]="t('shell.newEntry')"
+        [matMenuTriggerFor]="newMenu"
+      >
+        <fcf-icon name="plus" [size]="24" />
+      </button>
+    }
+    @for (destination of primary.slice(2); track destination.path) {
+      <a [routerLink]="destination.path" routerLinkActive="current">
+        <fcf-icon [name]="destination.icon" />{{ t(destination.label) }}
+      </a>
+    }
+    <button type="button" [matMenuTriggerFor]="moreMenu">
+      <fcf-icon name="menu" />{{ t('nav.more') }}
+    </button>
+  </nav>
+
+  <!-- On a phone there is room for one button: it opens the same three choices. -->
+  <mat-menu #newMenu="matMenu" class="new-menu">
+    @for (kind of kinds; track kind.type) {
+      <button mat-menu-item type="button" (click)="record(kind.type)">
+        <fcf-icon [class]="kind.type" [name]="kind.icon" />
+        <span class="name">{{ t('entries.kinds.' + kind.type) }}</span>
+        <kbd>{{ kind.key }}</kbd>
+      </button>
+    }
+    @if (hasCards()) {
+      <!-- Paying a card is a transfer underneath, but nobody thinks of it as one. -->
+      <a mat-menu-item routerLink="/cards"><fcf-icon name="card" />{{ t('cards.pay') }}</a>
+    }
+  </mat-menu>
+
+  <!-- What does not fit the bar, in the same groups the side menu has on a wide window. -->
+  <mat-menu #moreMenu="matMenu">
+    @for (group of more; track $index) {
+      @if (!$first) {
+        <hr />
+      }
+      @for (destination of group; track destination.path) {
+        <a mat-menu-item routerLinkActive="current" [routerLink]="destination.path">
+          <fcf-icon [name]="destination.icon" />{{ t(destination.label) }}
+        </a>
+      }
+    }
+  </mat-menu>
+
+  <mat-menu #accountMenu="matMenu" class="account-menu">
+    <div class="menu-caption">{{ t('shell.workspaces') }}</div>
+    @for (workspace of session.user()?.workspaces; track workspace.id) {
+      <button
+        mat-menu-item
+        type="button"
+        [disabled]="workspace.current"
+        (click)="switchTo(workspace.id)"
+      >
+        <fcf-icon [name]="workspace.current ? 'check' : 'company'" />
+        <span class="name">{{ workspace.name }}</span>
+        <span class="role">{{ t('roles.' + workspace.role) }}</span>
+      </button>
+    }
+    <button mat-menu-item type="button" (click)="createWorkspace()">
+      <fcf-icon name="plus" />{{ t('shell.newWorkspace') }}
+    </button>
+    <hr />
+    <a mat-menu-item routerLink="/settings"><fcf-icon name="settings" />{{ t('nav.settings') }}</a>
+    <button mat-menu-item type="button" (click)="signOut()">
+      <fcf-icon name="sign-out" />{{ t('shell.signOut') }}
+    </button>
+  </mat-menu>
+</div>

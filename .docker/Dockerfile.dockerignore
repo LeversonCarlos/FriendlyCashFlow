@@ -1,0 +1,22 @@
+# The image is built from backend/src and frontend alone: nothing else needs to reach the builder.
+# This file carries the name of the Dockerfile beside it, which is how the builder finds it when
+# the Dockerfile is not at the root of what it is given.
+.git
+.github
+.claude
+.vs
+.vscode
+.docs
+e2e
+srcs
+backend/tests
+*.md
+.docker
+
+**/bin
+**/obj
+**/node_modules
+**/dist
+**/.angular
+**/TestResults
+**/appsettings.Development.json

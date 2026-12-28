@@ -1,0 +1,181 @@
+<div class="screen" *transloco="let t">
+  <header class="screen-head">
+    <h1>{{ t('home.title') }}</h1>
+    <span class="today muted">{{ fmt.month(month) }}</span>
+  </header>
+
+  @if (data.value(); as d) {
+    @if (brandNew()) {
+      <div class="screen-body padded">
+        <div class="empty">
+          <fcf-icon name="wallet" [size]="32" />
+          <h3>{{ t('home.startTitle') }}</h3>
+          <p>{{ t('home.start') }}</p>
+          @if (session.canEdit()) {
+            <div class="actions">
+              <button matButton="filled" type="button" (click)="record('expense')">
+                {{ t('home.startEntry') }}
+              </button>
+              <a matButton="outlined" routerLink="/accounts">{{ t('home.startAccounts') }}</a>
+              <a matButton="outlined" routerLink="/import">{{ t('home.startImport') }}</a>
+            </div>
+          }
+        </div>
+      </div>
+    } @else {
+      <section class="screen-strip figures" [attr.aria-label]="t('entries.summary')">
+        <div class="figure">
+          <span class="label">{{ t('entries.income') }}</span>
+          <span class="value income">{{ fmt.money(d.figures.income) }}</span>
+          <span class="note num">
+            {{
+              d.figures.pendingIncome
+                ? t('entries.toReceive', { value: fmt.money(d.figures.pendingIncome) })
+                : t('entries.allReceived')
+            }}
+          </span>
+        </div>
+        <div class="figure">
+          <span class="label">{{ t('entries.expense') }}</span>
+          <span class="value">{{ fmt.money(d.figures.expense) }}</span>
+          <span class="note num">
+            {{
+              d.figures.pendingExpense
+                ? t('entries.toPay', { value: fmt.money(d.figures.pendingExpense) })
+                : t('entries.allPaid')
+            }}
+          </span>
+        </div>
+        <div class="figure">
+          <span class="label">{{ t('entries.monthResult') }}</span>
+          <span class="value" [class.critical]="result() < 0">{{ fmt.signed(result()) }}</span>
+          <span class="note">{{ t(result() < 0 ? 'entries.spentMore' : 'entries.leftOver') }}</span>
+        </div>
+        @if (d.budget; as budget) {
+          <a class="figure budget" routerLink="/budget">
+            <span class="label">{{ t('home.budget') }}</span>
+            <span class="value" [class.critical]="budget.ratio > 1">{{
+              fmt.percent(budget.ratio)
+            }}</span>
+            <span class="note num" [class.critical]="budget.over.length > 0">
+              {{
+                budget.over.length === 0
+                  ? t('home.budgetWithin', { value: fmt.money(budget.budget) })
+                  : budget.over.length === 1
+                    ? t('home.budgetOverOne', { name: budget.over[0].text })
+                    : t('home.budgetOverMany', { count: budget.over.length })
+              }}
+            </span>
+          </a>
+        }
+        <div class="figure end">
+          <span class="label">{{ t('home.balance') }}</span>
+          <span class="value" [class.critical]="d.balance < 0">{{ fmt.money(d.balance) }}</span>
+          <span class="note num">{{ t('home.forecast', { value: fmt.money(d.forecast) }) }}</span>
+        </div>
+      </section>
+
+      <div class="board">
+        <section class="pane open" [attr.aria-label]="t('home.open')">
+          <header>
+            <h2>{{ t('home.open') }}</h2>
+            <a matButton routerLink="/entries">{{ t('home.seeStatement') }}</a>
+          </header>
+          <div class="scroll">
+            @if (d.overdue.length + d.upcoming.length === 0) {
+              <p class="quiet">{{ t('home.nothingOpen') }}</p>
+            }
+            @for (
+              part of [
+                { title: 'home.overdue', items: d.overdue, total: overdueTotal(), late: true },
+                { title: 'home.upcoming', items: d.upcoming, total: upcomingTotal(), late: false },
+              ];
+              track part.title
+            ) {
+              @if (part.items.length > 0) {
+                <div class="part" [class.late]="part.late">
+                  <span>{{ t(part.title) }}</span>
+                  <span class="num">{{ fmt.signed(part.total) }}</span>
+                </div>
+                @for (entry of part.items; track entry.id) {
+                  <div class="due">
+                    <fcf-state-switch
+                      [on]="false"
+                      [disabled]="!session.canEdit() || !!entry.transferId"
+                      [label]="
+                        t(entry.type === 'income' ? 'entries.markReceived' : 'entries.markPaid')
+                      "
+                      [about]="entry.text"
+                      (toggled)="settle(entry)"
+                    />
+                    <span class="when num" [class.critical]="part.late">{{
+                      fmt.date(entry.dueDate)
+                    }}</span>
+                    <button type="button" class="what" [title]="entry.text" (click)="open(entry)">
+                      {{ entry.text }}
+                    </button>
+                    <span class="where" [title]="entry.accountText">{{ entry.accountText }}</span>
+                    <span class="num value" [class.income]="entry.signedValue > 0">{{
+                      fmt.signed(entry.signedValue)
+                    }}</span>
+                  </div>
+                }
+              }
+            }
+          </div>
+        </section>
+
+        <section class="pane accounts" [attr.aria-label]="t('nav.accounts')">
+          <header>
+            <h2>{{ t('nav.accounts') }}</h2>
+            <span class="columns muted">
+              <span>{{ t('home.now') }}</span>
+              <span>{{ t('home.endOfMonth') }}</span>
+            </span>
+          </header>
+          <div class="scroll">
+            @for (group of groups(); track group.type) {
+              <div class="type">
+                <span class="name">
+                  <fcf-icon [name]="icons[group.type]" [size]="16" />
+                  {{ t('accountTypes.' + group.type) }}
+                </span>
+                <span class="num" [class.critical]="group.balance < 0">{{
+                  fmt.money(group.balance)
+                }}</span>
+                <span class="num">{{ fmt.money(group.forecast) }}</span>
+              </div>
+              @for (account of group.accounts; track account.id) {
+                <button type="button" class="account" (click)="statementOf(account)">
+                  <span class="name">{{ account.text }}</span>
+                  <span class="num" [class.critical]="account.balance < 0">{{
+                    fmt.money(account.balance)
+                  }}</span>
+                  <span class="num muted">{{ fmt.money(account.forecast) }}</span>
+                </button>
+              }
+            }
+          </div>
+        </section>
+
+        <section class="pane ahead" [attr.aria-label]="t('home.ahead')">
+          <header>
+            <h2>{{ t('home.ahead') }}</h2>
+            @if (lowest(); as low) {
+              <span class="lowest num" [class.critical]="low.balance < 0">
+                {{
+                  t('home.lowestOn', { value: fmt.money(low.balance), date: fmt.date(low.date) })
+                }}
+              </span>
+            }
+          </header>
+          <fcf-chart [options]="aheadChart()" [label]="t('home.aheadHint')" />
+        </section>
+      </div>
+    }
+  } @else {
+    <div class="screen-body padded">
+      <fcf-load-state [of]="data" (retry)="reload()" />
+    </div>
+  }
+</div>

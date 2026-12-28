@@ -1,0 +1,630 @@
+// Building blocks shared by every screen: the page frame, panels, rows of data and small markers.
+
+// Lists scroll inside the screen, so a scrollbar is always near the data: a thin one in the
+// colours of the lines, not the wide grey bar with arrows the system draws by default.
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--fcf-line-strong) transparent;
+}
+
+// The frame of every screen: a bar on top that never moves (what this screen is, its filters
+// and the month, always at the right end), optional fixed strips, one body that scrolls, and an
+// optional bar at the bottom for totals and for what can be done with what is ticked.
+// The routed screen fills what the shell leaves it and never grows past it. This lives here and
+// not in the shell's own styles because a routed component is not part of the shell's template,
+// so the shell's scoped styles never reach it.
+main > :not(router-outlet, .offline) {
+  display: block;
+  flex: 1;
+  min-height: 0;
+}
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.screen-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--fcf-head-height);
+  padding: 8px var(--fcf-gutter);
+  border-bottom: 1px solid var(--fcf-line);
+  background: var(--fcf-surface);
+
+  h1 {
+    margin-right: 6px;
+    white-space: nowrap;
+  }
+
+  .back {
+    margin-left: -8px;
+  }
+
+  // Filters first, the month last: its place does not change from screen to screen.
+  .tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-left: auto;
+  }
+
+  @media (max-width: 719px) {
+    flex-wrap: wrap;
+    padding-inline: 14px;
+  }
+}
+
+.screen-strip {
+  flex: none;
+  padding: 0 var(--fcf-gutter);
+  border-bottom: 1px solid var(--fcf-line);
+  background: var(--fcf-surface);
+
+  @media (max-width: 719px) {
+    padding-inline: 14px;
+  }
+}
+
+.screen-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-gutter: stable;
+
+  // Screens that are a document rather than a list keep a comfortable measure.
+  &.padded {
+    padding: 20px var(--fcf-gutter) 32px;
+
+    @media (max-width: 719px) {
+      padding: 14px 14px 24px;
+    }
+  }
+}
+
+.screen-foot {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 20px;
+  min-height: 48px;
+  padding: 6px var(--fcf-gutter);
+  border-top: 1px solid var(--fcf-line);
+  background: var(--fcf-surface);
+
+  .end {
+    display: flex;
+    align-items: center;
+    gap: 6px 20px;
+    margin-left: auto;
+  }
+
+  @media (max-width: 719px) {
+    padding-inline: 14px;
+  }
+}
+
+.page {
+  width: min(100%, var(--fcf-page-width));
+}
+
+// Figures side by side in a strip: a label over its amount, separated by hairlines.
+.figures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+
+  > .figure {
+    padding: 10px 22px 10px 0;
+    margin-right: 22px;
+    border-right: 1px solid var(--fcf-line);
+
+    &:last-child {
+      margin-right: 0;
+      border-right: 0;
+    }
+
+    &.end {
+      margin-left: auto;
+      padding-right: 0;
+      text-align: right;
+    }
+  }
+
+  // On a phone the figures do not fit a line. Two columns, without the rules between them: a
+  // line that wraps leaves a rule standing at the end of each row, next to nothing.
+  @media (max-width: 599px) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 22px;
+
+    > .figure {
+      margin-right: 0;
+      padding-right: 0;
+      border-right: 0;
+
+      // The one at the end closes the strip: beside the last figure when there is room for it
+      // there, on a row of its own when there is not.
+      &.end {
+        margin-left: 0;
+      }
+
+      &.end:nth-child(odd) {
+        grid-column: 1 / -1;
+      }
+    }
+  }
+}
+
+// A control that sits on the bar of a screen: the same height and shape whatever it opens.
+// A filter of a bar that is narrowing what the screen shows wears the colour of the brand, so
+// that a glance at the bar says which ones are on.
+.bar-control.chosen {
+  border-color: var(--fcf-brand);
+  background: var(--fcf-brand-soft);
+  color: var(--fcf-brand-strong);
+}
+
+// What only a narrow window shows: a filter that, on a wide one, lives in the head of a column.
+.narrow-only {
+  @media (min-width: 900px) {
+    display: none !important;
+  }
+}
+
+.bar-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--fcf-control-height);
+  padding: 0 10px;
+  border: 1px solid var(--fcf-line-strong);
+  border-radius: var(--fcf-radius-control);
+  background: var(--fcf-surface);
+  color: var(--fcf-ink);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--fcf-surface-sunken);
+  }
+
+  &[aria-expanded='true'] {
+    border-color: var(--fcf-brand);
+  }
+
+  .chevron {
+    color: var(--fcf-ink-faint);
+  }
+}
+
+// What a bar control opens: a small sheet anchored to it.
+.popover {
+  display: flex;
+  flex-direction: column;
+  min-width: 260px;
+  max-height: min(70dvh, 520px);
+  border: 1px solid var(--fcf-float-edge);
+  border-radius: var(--fcf-radius-panel);
+  background: var(--fcf-surface-raised);
+  box-shadow: var(--fcf-shadow-float);
+  overflow: hidden;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.panel {
+  background: var(--fcf-surface);
+  border: 1px solid var(--fcf-line);
+  border-radius: var(--fcf-radius-panel);
+}
+
+// What comes after the one sheet a screen is about is written straight on the page, under a
+// rule: boxing every section the same way would say they all weigh the same.
+.panel.plain {
+  border: 0;
+  border-top: 1px solid var(--fcf-ink);
+  border-radius: 0;
+  background: none;
+
+  > .panel-head {
+    padding: 12px 0 0;
+  }
+
+  > .panel-body {
+    padding-inline: 0;
+  }
+
+  .list > li,
+  .list > .list-row {
+    padding-inline: 0;
+  }
+
+  // A strip of figures starts at the margin, like the text around it.
+  > .figure:first-child {
+    padding-left: 0;
+  }
+}
+
+.panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px 0;
+
+  .hint {
+    color: var(--fcf-ink-soft);
+    font-size: 0.86rem;
+  }
+}
+
+.panel-body {
+  padding: 14px 18px 18px;
+}
+
+.grid {
+  display: grid;
+  gap: 16px;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.spacer {
+  flex: 1;
+}
+
+// A list of records: one line each, separated by hairlines, never boxed one by one.
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  > li,
+  > .list-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 18px;
+    border-top: 1px solid var(--fcf-line);
+    min-height: 44px;
+  }
+
+  > li:first-child,
+  > .list-row:first-child {
+    border-top: 0;
+  }
+
+  .grow {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .title {
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sub {
+    color: var(--fcf-ink-soft);
+    font-size: 0.86rem;
+  }
+}
+
+// Small facts about a record side by side, set apart by space alone.
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 14px;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--fcf-surface-sunken);
+  border: 1px solid var(--fcf-line);
+  color: var(--fcf-ink-soft);
+  font-size: 0.78rem;
+  line-height: 1.5;
+  white-space: nowrap;
+
+  &.warning {
+    background: var(--fcf-warning-soft);
+    border-color: transparent;
+    color: var(--fcf-warning-ink);
+  }
+
+  &.critical {
+    background: var(--fcf-critical-soft);
+    border-color: transparent;
+    color: var(--fcf-critical-ink);
+  }
+
+  &.good {
+    background: var(--fcf-good-soft);
+    border-color: transparent;
+    color: var(--fcf-income-ink);
+  }
+
+  &.brand {
+    background: var(--fcf-brand-soft);
+    border-color: transparent;
+    color: var(--fcf-brand-strong);
+  }
+}
+
+// A figure with the words that explain it.
+.figure {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+
+  .label {
+    color: var(--fcf-ink-soft);
+    font-size: 0.86rem;
+  }
+
+  .value {
+    font-size: 1.2rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .note {
+    color: var(--fcf-ink-soft);
+    font-size: 0.82rem;
+  }
+}
+
+// Proportion of a whole: spent of a budget, share of a total.
+.meter {
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--fcf-surface-sunken);
+  box-shadow: inset 0 0 0 1px var(--fcf-line);
+  overflow: hidden;
+
+  > span {
+    position: absolute;
+    inset: 0 auto 0 0;
+    border-radius: 4px;
+    background: var(--fcf-series-1);
+    transition: width 240ms ease;
+  }
+
+  &.warning > span {
+    background: var(--fcf-warning);
+  }
+
+  &.critical > span {
+    background: var(--fcf-critical);
+  }
+
+  &.expense > span {
+    background: var(--fcf-series-2);
+  }
+}
+
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 44px 20px;
+  color: var(--fcf-ink-soft);
+  text-align: center;
+
+  h3 {
+    color: var(--fcf-ink);
+  }
+
+  p {
+    max-width: 46ch;
+  }
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+table.data {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 9px 12px;
+    border-top: 1px solid var(--fcf-line);
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  thead th {
+    border-top: 0;
+    color: var(--fcf-ink-soft);
+    font-size: 0.82rem;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .end {
+    text-align: right;
+  }
+
+  // A total closes the column the way it does on paper: a rule above, a double rule below.
+  tfoot td {
+    font-weight: 600;
+    border-top: 1px solid var(--fcf-ink);
+    border-bottom: 3px double var(--fcf-ink);
+  }
+}
+
+.segmented {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--fcf-surface-sunken);
+  box-shadow: inset 0 0 0 1px var(--fcf-line);
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--fcf-ink-soft);
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  button[aria-pressed='true'],
+  button[aria-selected='true'] {
+    background: var(--fcf-surface);
+    color: var(--fcf-ink);
+    box-shadow:
+      0 0 0 1px var(--fcf-line),
+      0 1px 2px rgb(0 0 0 / 8%);
+  }
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  // A field whose message wraps to a second line grows alone, not with the one beside it.
+  align-items: start;
+
+  .wide {
+    grid-column: 1 / -1;
+  }
+
+  @media (max-width: 519px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+// Fields and the button that sends them, on one line. They hang from the same top edge: a field
+// with a message under it is taller than one without, and centring would push it out of line.
+// The button takes the height of the box of a field. On a phone they stack.
+.field-row {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  align-items: start;
+  gap: 12px;
+
+  > .mat-mdc-button-base {
+    height: 48px;
+  }
+
+  @media (max-width: 719px) {
+    grid-auto-flow: row;
+  }
+}
+
+.callout {
+  display: flex;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--fcf-brand-soft);
+  color: var(--fcf-brand-strong);
+
+  &.warning {
+    background: var(--fcf-warning-soft);
+    color: var(--fcf-warning-ink);
+  }
+
+  &.critical {
+    background: var(--fcf-critical-soft);
+    color: var(--fcf-critical-ink);
+  }
+}
+
+.chart {
+  width: 100%;
+  height: 300px;
+}
+
+code,
+.code {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--fcf-surface-sunken);
+  border: 1px solid var(--fcf-line);
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 0.86em;
+}
+
+pre.code {
+  margin: 0;
+  padding: 12px 14px;
+  overflow-x: auto;
+  line-height: 1.5;
+}
+
+// The sections of a screen, when it has more than fit a segmented control: a line of names with
+// the one in view underlined. It scrolls sideways on a narrow screen instead of wrapping.
+.tab-line {
+  display: flex;
+  gap: 22px;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  button {
+    flex: none;
+    padding: 12px 0 10px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: var(--fcf-ink-soft);
+    font: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  button:hover {
+    color: var(--fcf-ink);
+  }
+
+  button[aria-selected='true'] {
+    border-bottom-color: var(--fcf-brand);
+    color: var(--fcf-ink);
+    font-weight: 600;
+  }
+}

@@ -1,0 +1,111 @@
+<ng-container *transloco="let t">
+  <section class="panel intro">
+    <h2>{{ t('tokens.title') }}</h2>
+    <p class="muted">{{ t('tokens.lede') }}</p>
+    <ul class="muted">
+      <li>{{ t('tokens.ruleScope') }}</li>
+      <li>{{ t('tokens.ruleLimits') }}</li>
+      <li>{{ t('tokens.ruleAudit') }}</li>
+    </ul>
+    <p class="meta">
+      <a href="/docs" target="_blank" rel="noopener">{{ t('tokens.openDocs') }}</a>
+      <a href="/openapi/v1.json" target="_blank" rel="noopener">{{ t('tokens.openSpec') }}</a>
+    </p>
+  </section>
+
+  @if (created(); as fresh) {
+    <section class="panel secret" role="status">
+      <h2><fcf-icon name="key" /> {{ t('tokens.createdTitle', { name: fresh.token.name }) }}</h2>
+      <p class="callout warning"><fcf-icon name="alert" /> {{ t('tokens.createdWarning') }}</p>
+      <div class="value">
+        <code>{{ fresh.secret }}</code>
+        <button matButton="filled" type="button" (click)="copy(fresh.secret)">
+          <fcf-icon name="copy" [size]="18" /> {{ t('tokens.copy') }}
+        </button>
+      </div>
+      <p class="muted small">{{ t('tokens.exampleLede') }}</p>
+      <pre class="code">{{ example() }}</pre>
+      <button matButton type="button" (click)="created.set(null)">{{ t('tokens.dismiss') }}</button>
+    </section>
+  }
+
+  <form class="panel new" (ngSubmit)="create()">
+    <h2>{{ t('tokens.newTitle') }}</h2>
+    <div class="field-row fields">
+      <mat-form-field>
+        <mat-label>{{ t('tokens.name') }}</mat-label>
+        <input matInput name="name" maxlength="100" [(ngModel)]="name" />
+        <mat-hint>{{ t('tokens.nameHint') }}</mat-hint>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ t('tokens.scope') }}</mat-label>
+        <mat-select name="canWrite" [(ngModel)]="canWrite">
+          <mat-option [value]="false">{{ t('tokens.readOnly') }}</mat-option>
+          <mat-option [value]="true" [disabled]="!session.canEdit()">{{
+            t('tokens.readWrite')
+          }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ t('tokens.expiry') }}</mat-label>
+        <mat-select name="expiresInDays" [(ngModel)]="expiresInDays">
+          @for (days of expiries; track days) {
+            <mat-option [value]="days">{{
+              days ? t('tokens.days', { count: days }) : t('tokens.never')
+            }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <button matButton="filled" type="submit" [disabled]="busy() || !name().trim()">
+        {{ t('tokens.create') }}
+      </button>
+    </div>
+  </form>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>{{ t('tokens.listTitle') }}</h2>
+    </div>
+    <fcf-load-state [of]="tokens" (retry)="load()" />
+    <ul class="list">
+      @for (token of tokens.value(); track token.id) {
+        <li>
+          <div class="grow">
+            <div class="title">
+              {{ token.name }}
+              <span class="tag" [class.brand]="token.canWrite">{{
+                t(token.canWrite ? 'tokens.readWrite' : 'tokens.readOnly')
+              }}</span>
+            </div>
+            <div class="sub meta">
+              <code>{{ token.prefix }}…</code>
+              <span>{{
+                t('tokens.createdBy', {
+                  name: token.ownerName,
+                  date: fmt.timestamp(token.createdAt),
+                })
+              }}</span>
+              <span>{{
+                token.lastUsedAt
+                  ? t('tokens.lastUsed', { date: fmt.timestamp(token.lastUsedAt) })
+                  : t('tokens.neverUsed')
+              }}</span>
+              <span>{{
+                token.expiresAt
+                  ? t('tokens.expires', { date: fmt.timestamp(token.expiresAt) })
+                  : t('tokens.noExpiry')
+              }}</span>
+            </div>
+          </div>
+          <button matButton type="button" class="danger" (click)="revoke(token)">
+            {{ t('tokens.revoke') }}
+          </button>
+        </li>
+      } @empty {
+        @if (!tokens.loading()) {
+          <li class="muted">{{ t('tokens.empty') }}</li>
+        }
+      }
+    </ul>
+  </section>
+</ng-container>

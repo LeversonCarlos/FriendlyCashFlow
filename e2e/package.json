@@ -1,0 +1,16 @@
+{
+  "name": "friendly-cash-flow-e2e",
+  "version": "7.0.0",
+  "private": true,
+  "description": "End-to-end tests of Friendly Cash Flow, and the capture of the screens for the user guide.",
+  "scripts": {
+    "test": "playwright test --project=journey",
+    "evidence": "playwright test --project=evidence && node guide/build-guide.mjs",
+    "showcase": "playwright test --project=showcase && node showcase/tour.mjs",
+    "icons": "node showcase/icons.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.0",
+    "@types/node": "^22.0.0"
+  }
+}

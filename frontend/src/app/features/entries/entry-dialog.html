@@ -1,0 +1,167 @@
+<form *transloco="let t" (ngSubmit)="save()" novalidate>
+  <h2 mat-dialog-title>
+    <fcf-icon class="kind" [name]="income ? 'arrow-up-right' : 'arrow-down-right'" />
+    {{ t('entries.titles.' + (editing ? 'edit' : 'new') + '.' + type) }}
+    @if (editing?.recurrenceTotal; as total) {
+      <span class="series muted">{{ editing?.recurrenceItem }}/{{ total }}</span>
+    }
+  </h2>
+
+  <mat-dialog-content>
+    <div class="form-grid">
+      <mat-form-field class="wide">
+        <mat-label>{{ t('entries.description') }}</mat-label>
+        <input
+          matInput
+          name="text"
+          maxlength="500"
+          required
+          cdkFocusInitial
+          autocomplete="off"
+          [ngModel]="text()"
+          (ngModelChange)="describe($event)"
+          [matAutocomplete]="known"
+        />
+        <mat-autocomplete #known="matAutocomplete" (optionSelected)="take($event.option.value)">
+          @for (suggestion of suggestions(); track suggestion.id) {
+            <mat-option [value]="suggestion.text">
+              <span class="suggestion">
+                <span class="text">{{ suggestion.text }}</span>
+                <span class="muted small">{{ suggestion.categoryText }}</span>
+                @if (suggestion.lastValue) {
+                  <span class="muted small num">{{ fmt.money(suggestion.lastValue) }}</span>
+                }
+              </span>
+            </mat-option>
+          }
+        </mat-autocomplete>
+        @if (fieldError('text'); as message) {
+          <mat-hint class="critical">{{ message }}</mat-hint>
+        }
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>{{
+          t(repeats() && splitTotal() ? 'entries.totalValue' : 'entries.value')
+        }}</mat-label>
+        <input matInput fcfMoney name="value" class="num" required [(ngModel)]="value" />
+        @if (fieldError('value'); as message) {
+          <mat-hint class="critical">{{ message }}</mat-hint>
+        } @else if (installment(); as part) {
+          <mat-hint>{{
+            t('entries.installmentHint', { count: count(), value: fmt.money(part) })
+          }}</mat-hint>
+        }
+      </mat-form-field>
+
+      <fcf-date-field
+        required
+        [label]="t('entries.dueDate')"
+        [(value)]="dueDate"
+        [error]="fieldError('dueDate')"
+      />
+
+      <!-- An account and a category each take the whole line: their names are long, and on a
+           phone the form is one column anyway. -->
+      <fcf-account-picker
+        class="wide"
+        required
+        [label]="t('entries.account')"
+        [(value)]="accountId"
+        [error]="fieldError('accountId')"
+      />
+
+      <fcf-category-picker
+        class="wide"
+        [type]="type"
+        [label]="t('entries.category')"
+        [(value)]="categoryId"
+        [error]="fieldError('categoryId')"
+      />
+
+      <!-- The two yes-or-no questions share a line; what each one asks next opens under it. -->
+      <mat-checkbox name="paid" [(ngModel)]="paid">
+        {{ t(income ? 'entries.received' : 'entries.paid') }}
+      </mat-checkbox>
+      @if (!editing) {
+        <mat-checkbox name="repeats" [(ngModel)]="repeats">{{ t('entries.repeats') }}</mat-checkbox>
+      }
+      @if (paid()) {
+        <fcf-date-field
+          [class.alone]="!editing"
+          [label]="t(income ? 'entries.receivedOn' : 'entries.paidOn')"
+          [(value)]="payDate"
+        />
+      }
+
+      @if (!editing) {
+        @if (repeats()) {
+          <div class="wide repeat">
+            <div class="form-grid">
+              <mat-form-field>
+                <mat-label>{{ t('entries.frequency') }}</mat-label>
+                <mat-select name="frequency" [(ngModel)]="frequency">
+                  @for (option of frequencies; track option) {
+                    <mat-option [value]="option">{{ t('frequencies.' + option) }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field>
+                <mat-label>{{ t('entries.occurrences') }}</mat-label>
+                <input
+                  matInput
+                  type="number"
+                  name="count"
+                  min="2"
+                  max="360"
+                  [disabled]="openEnded()"
+                  [(ngModel)]="count"
+                />
+                @if (fieldError('recurrence.count'); as message) {
+                  <mat-hint class="critical">{{ message }}</mat-hint>
+                }
+              </mat-form-field>
+              <mat-checkbox name="openEnded" [(ngModel)]="openEnded">{{
+                t('entries.openEnded')
+              }}</mat-checkbox>
+              <mat-checkbox name="splitTotal" [disabled]="openEnded()" [(ngModel)]="splitTotal">
+                {{ t('entries.splitTotal') }}
+              </mat-checkbox>
+            </div>
+          </div>
+        }
+      } @else if (inSeries) {
+        <div class="wide scope">
+          <span class="muted">{{ t('entries.scope') }}</span>
+          <div class="segmented" role="group" [attr.aria-label]="t('entries.scope')">
+            <button
+              type="button"
+              [attr.aria-pressed]="scope() === 'single'"
+              (click)="scope.set('single')"
+            >
+              {{ t('entries.scopeSingle') }}
+            </button>
+            <button
+              type="button"
+              [attr.aria-pressed]="scope() === 'future'"
+              (click)="scope.set('future')"
+            >
+              {{ t('entries.scopeFuture') }}
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  </mat-dialog-content>
+
+  <mat-dialog-actions>
+    @if (editing) {
+      <button matButton class="danger" type="button" [disabled]="busy()" (click)="remove()">
+        <fcf-icon name="delete" /> {{ t('common.delete') }}
+      </button>
+    }
+    <span class="spacer"></span>
+    <button matButton type="button" (click)="close()">{{ t('common.cancel') }}</button>
+    <button matButton="filled" type="submit" [disabled]="busy()">{{ t('common.save') }}</button>
+  </mat-dialog-actions>
+</form>

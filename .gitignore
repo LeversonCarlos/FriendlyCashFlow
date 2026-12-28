@@ -331,4 +331,9 @@ ASALocalRun/
 
 # Project specifics
 srcs/appsettings.[Dd]evelopment.json
-sources
+
+# Settings of docker compose on this machine (see .env.example)
+.env
+
+# Local servers the Claude desktop app starts to preview the application
+.claude/launch.json

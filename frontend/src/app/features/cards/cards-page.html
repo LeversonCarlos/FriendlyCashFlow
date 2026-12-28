@@ -1,0 +1,133 @@
+<div class="screen" *transloco="let t">
+  <header class="screen-head">
+    <h1>{{ t('cards.title') }}</h1>
+    @if (cardId() !== null) {
+      <div class="tools">
+        <!-- A household has a handful of cards: they are all in sight, one click each. -->
+        <div class="segmented cards" role="tablist" [attr.aria-label]="t('cards.card')">
+          @for (card of cards(); track card.id) {
+            <button
+              type="button"
+              role="tab"
+              [attr.aria-selected]="card.id === cardId()"
+              (click)="chosen.set(card.id)"
+            >
+              {{ card.text }}
+            </button>
+          }
+        </div>
+        <fcf-month-picker [(month)]="month" />
+      </div>
+    }
+  </header>
+
+  @if (cardId() === null) {
+    <div class="screen-body padded">
+      <div class="empty">
+        <fcf-icon name="card" [size]="30" />
+        <h3>{{ t('cards.noCardTitle') }}</h3>
+        <p>{{ t('cards.noCard') }}</p>
+        <a matButton="outlined" routerLink="/accounts">{{ t('cards.openAccounts') }}</a>
+      </div>
+    </div>
+  } @else {
+    @if (shown(); as invoice) {
+      <section class="screen-strip figures" [attr.aria-label]="t('cards.summary')">
+        <div class="figure">
+          <span class="label">{{ t('cards.total') }}</span>
+          <span class="value">{{ fmt.money(invoice.total) }}</span>
+          <span class="note">{{ t('cards.totalNote') }}</span>
+        </div>
+        <div class="figure">
+          <span class="label">{{ t('cards.paidAmount') }}</span>
+          <span class="value">{{ fmt.money(invoice.paid) }}</span>
+          <span class="note">{{
+            t('cards.paymentCount', { count: invoice.payments.length })
+          }}</span>
+        </div>
+        <div class="figure">
+          <span class="label">{{ t('cards.open') }}</span>
+          <span class="value" [class.critical]="invoice.overdue">{{
+            fmt.money(invoice.open)
+          }}</span>
+          <span class="note" [class.critical]="invoice.overdue">{{
+            t('cards.status.' + status())
+          }}</span>
+        </div>
+        <div class="figure end">
+          <span class="label">{{ t('cards.dueOn') }}</span>
+          <span class="value">{{ fmt.date(invoice.dueDate) }}</span>
+          <span class="note">
+            {{
+              t(invoice.closingEstimated ? 'cards.closesOnEstimated' : 'cards.closesOn', {
+                date: fmt.date(invoice.closingDate),
+              })
+            }}
+          </span>
+        </div>
+      </section>
+    }
+
+    <div class="screen-body">
+      <fcf-load-state [of]="invoice" (retry)="reload()" />
+
+      @if (shown(); as invoice) {
+        @if (invoice.entries.length > 0) {
+          <fcf-entry-rows
+            [entries]="invoice.entries"
+            [readOnly]="!session.canEdit()"
+            checking
+            (opened)="open($event)"
+            (settled)="settle($event)"
+          />
+        } @else {
+          <div class="empty">
+            <fcf-icon name="receipt" [size]="30" />
+            <h3>{{ t('cards.emptyTitle') }}</h3>
+            <p>{{ t('cards.empty') }}</p>
+          </div>
+        }
+
+        @if (invoice.payments.length > 0) {
+          <section class="payments" [attr.aria-label]="t('cards.payments')">
+            <h2>{{ t('cards.payments') }}</h2>
+            @for (payment of invoice.payments; track payment.transferId) {
+              <button type="button" class="payment" (click)="openPayment(payment)">
+                <span class="num when">{{ fmt.date(payment.date) }}</span>
+                <span class="what">
+                  <fcf-icon name="transfer" [size]="16" />
+                  {{ t('cards.paidWith', { account: payment.fromAccountText }) }}
+                </span>
+                <span class="num">{{ fmt.money(payment.value) }}</span>
+              </button>
+            }
+          </section>
+        }
+      }
+    </div>
+
+    @if (shown(); as invoice) {
+      <footer class="screen-foot">
+        <span class="muted">{{ t('entries.count', { count: invoice.entryCount }) }}</span>
+        @if (invoice.pendingCount) {
+          <span class="muted">{{ t('cards.unconfirmed', { count: invoice.pendingCount }) }}</span>
+        }
+        @if (session.canEdit()) {
+          <div class="end">
+            <button matButton="outlined" type="button" (click)="check(invoice)">
+              <fcf-icon name="receipt" [size]="18" /> {{ t('cards.checkInvoice') }}
+            </button>
+            <button
+              matButton="filled"
+              type="button"
+              [disabled]="invoice.open <= 0"
+              (click)="pay(invoice)"
+            >
+              {{ t('cards.pay') }}
+            </button>
+          </div>
+        }
+      </footer>
+    }
+  }
+</div>

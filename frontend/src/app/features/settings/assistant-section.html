@@ -1,0 +1,277 @@
+<ng-container *transloco="let t">
+  <section class="panel intro">
+    <h2>{{ t('assistant.title') }}</h2>
+    <p class="muted">{{ t('assistant.lede') }}</p>
+    <ul class="muted">
+      <li>{{ t('assistant.ruleAsked') }}</li>
+      <li>{{ t('assistant.ruleSent') }}</li>
+      <li>{{ t('assistant.ruleKey') }}</li>
+    </ul>
+  </section>
+
+  <fcf-load-state [of]="data" (retry)="reload()" />
+
+  @if (data.value(); as current) {
+    @if (!changing()) {
+      <section class="panel state">
+        @if (current.available) {
+          <h2>
+            <fcf-icon name="sparkles" />
+            {{ t(current.source === 'workspace' ? 'assistant.inUse' : 'assistant.inUseShared') }}
+          </h2>
+          <dl>
+            <div>
+              <dt>{{ t('assistant.sentTo') }}</dt>
+              <dd>{{ current.host }}</dd>
+            </div>
+            <div>
+              <dt>{{ t('assistant.model') }}</dt>
+              <dd>{{ current.model }}</dd>
+            </div>
+            @if (current.keyHint) {
+              <div>
+                <dt>{{ t('assistant.key') }}</dt>
+                <dd class="num">{{ t('assistant.keyEnding', { hint: current.keyHint }) }}</dd>
+              </div>
+            }
+            @if (current.keyRegisteredAt; as registered) {
+              <div>
+                <dt>{{ t('assistant.keyRegistered') }}</dt>
+                <dd class="num">
+                  {{ fmt.date(registered.slice(0, 10)) }}
+                  <span class="muted">{{
+                    keyAge() === 0
+                      ? t('assistant.keyToday')
+                      : keyAge() === 1
+                        ? t('assistant.keyYesterday')
+                        : t('assistant.keyAge', { days: keyAge() })
+                  }}</span>
+                </dd>
+              </div>
+            }
+          </dl>
+          @if (current.keyUnreadable) {
+            <p class="callout warning">
+              <fcf-icon name="alert" /> {{ t('assistant.keyUnreadable') }}
+            </p>
+          } @else if (current.source === 'workspace' && current.keyHint) {
+            <p class="muted small">{{ t('assistant.expiryNote') }}</p>
+          }
+          @if (current.source === 'installation') {
+            <p class="muted small">{{ t('assistant.sharedNote') }}</p>
+          }
+        } @else {
+          <h2>{{ t('assistant.noneTitle') }}</h2>
+          <p class="muted">{{ t('assistant.none') }}</p>
+        }
+
+        @if (session.isOwner()) {
+          <div class="actions">
+            <button matButton="filled" type="button" (click)="start()">
+              {{ t(current.source === 'workspace' ? 'assistant.change' : 'assistant.setUp') }}
+            </button>
+            @if (current.source === 'workspace') {
+              <button matButton type="button" (click)="remove()">
+                {{ t('assistant.remove') }}
+              </button>
+            }
+          </div>
+        } @else {
+          <p class="muted small">{{ t('assistant.ownerOnly') }}</p>
+        }
+      </section>
+    } @else {
+      <section class="panel steps">
+        <mat-stepper #stepper orientation="vertical" linear>
+          <!-- Material draws a finished step with its icon font, which this application does not load. -->
+          <ng-template matStepperIcon="edit"><fcf-icon name="check" [size]="14" /></ng-template>
+          <ng-template matStepperIcon="done"><fcf-icon name="check" [size]="14" /></ng-template>
+          <!-- 1. Which provider: what it costs and what it does with the text, each with its own page. -->
+          <mat-step [completed]="!!provider()" [label]="t('assistant.steps.provider')">
+            <mat-radio-group
+              class="providers"
+              name="provider"
+              [attr.aria-label]="t('assistant.steps.provider')"
+              [ngModel]="provider()"
+              (ngModelChange)="pick($event)"
+            >
+              @for (option of guides(); track option.id) {
+                <mat-radio-button [value]="option.id">
+                  <span class="provider">
+                    <strong>{{ option.name || t('assistant.providers.custom.name') }}</strong>
+                    <span>{{ t('assistant.providers.' + option.id + '.cost') }}</span>
+                    <span class="muted">{{ t('assistant.providers.' + option.id + '.data') }}</span>
+                    @if (option.termsUrl) {
+                      <a [href]="option.termsUrl" target="_blank" rel="noopener noreferrer">
+                        {{ t('assistant.providerPage') }}
+                        <fcf-icon name="external" [size]="14" />
+                      </a>
+                    }
+                  </span>
+                </mat-radio-button>
+              }
+            </mat-radio-group>
+            @if (fieldError('provider'); as message) {
+              <p class="callout critical">{{ message }}</p>
+            }
+            <p class="muted small">{{ t('assistant.providersNote') }}</p>
+            <div class="actions">
+              <button matButton="filled" type="button" matStepperNext [disabled]="!provider()">
+                {{ t('assistant.next') }}
+              </button>
+              <button matButton type="button" (click)="changing.set(false)">
+                {{ t('common.cancel') }}
+              </button>
+            </div>
+          </mat-step>
+
+          <!-- 2. The key: where to create it, then pasted here and tried with the provider. -->
+          <mat-step [label]="t('assistant.steps.key')">
+            <ng-template matStepContent>
+              <form (ngSubmit)="check(stepper)" novalidate>
+                @if (guide(); as chosen) {
+                  @if (chosen.id === 'custom') {
+                    <p>{{ t('assistant.customHow') }}</p>
+                    <mat-form-field class="wide">
+                      <mat-label>{{ t('assistant.endpoint') }}</mat-label>
+                      <input
+                        matInput
+                        name="endpoint"
+                        placeholder="http://localhost:11434/v1"
+                        autocomplete="off"
+                        spellcheck="false"
+                        [(ngModel)]="endpoint"
+                      />
+                      <mat-hint [class.critical]="!!fieldError('endpoint')">
+                        {{ fieldError('endpoint') ?? t('assistant.endpointHint') }}
+                      </mat-hint>
+                    </mat-form-field>
+                  } @else {
+                    <ol class="how">
+                      <li>
+                        {{ t('assistant.howOpen', { name: chosen.name }) }}
+                        <a [href]="chosen.keysUrl" target="_blank" rel="noopener noreferrer">
+                          {{ chosen.keysUrl }} <fcf-icon name="external" [size]="14" />
+                        </a>
+                      </li>
+                      <li>{{ t('assistant.howCreate') }}</li>
+                      <li>{{ t('assistant.howPaste') }}</li>
+                    </ol>
+                  }
+
+                  <mat-form-field class="wide">
+                    <mat-label>{{ t('assistant.keyField') }}</mat-label>
+                    <input
+                      matInput
+                      name="apiKey"
+                      autocomplete="off"
+                      spellcheck="false"
+                      [type]="showKey() ? 'text' : 'password'"
+                      [(ngModel)]="apiKey"
+                    />
+                    <button
+                      matIconButton
+                      matSuffix
+                      type="button"
+                      [attr.aria-label]="t(showKey() ? 'assistant.hideKey' : 'assistant.showKey')"
+                      (click)="showKey.set(!showKey())"
+                    >
+                      <fcf-icon [name]="showKey() ? 'hide' : 'show'" />
+                    </button>
+                    <mat-hint [class.critical]="!!fieldError('apiKey')">
+                      {{
+                        fieldError('apiKey') ??
+                          t(
+                            chosen.id === 'custom'
+                              ? 'assistant.keyOptional'
+                              : keepsKey()
+                                ? 'assistant.keyKept'
+                                : 'assistant.keyHintField'
+                          )
+                      }}
+                    </mat-hint>
+                  </mat-form-field>
+                }
+                <div class="actions">
+                  <button
+                    matButton="filled"
+                    type="submit"
+                    [disabled]="
+                      busy() ||
+                      (provider() === 'custom'
+                        ? !endpoint().trim()
+                        : !apiKey().trim() && !keepsKey())
+                    "
+                  >
+                    {{ t(busy() ? 'assistant.checking' : 'assistant.checkKey') }}
+                  </button>
+                  <button matButton type="button" matStepperPrevious>
+                    {{ t('assistant.back') }}
+                  </button>
+                </div>
+              </form>
+            </ng-template>
+          </mat-step>
+
+          <!-- 3. The model: one of those the key opens. Saving calls it once, so it is known to work. -->
+          <mat-step [label]="t('assistant.steps.model')">
+            <ng-template matStepContent>
+              <form (ngSubmit)="save()" novalidate>
+                <p>
+                  {{
+                    models().length
+                      ? t('assistant.modelsFound', { count: models().length })
+                      : t('assistant.modelsNotListed')
+                  }}
+                </p>
+                <mat-form-field class="wide">
+                  <mat-label>{{ t('assistant.model') }}</mat-label>
+                  <input
+                    matInput
+                    name="model"
+                    autocomplete="off"
+                    spellcheck="false"
+                    [matAutocomplete]="suggestions"
+                    [(ngModel)]="model"
+                  />
+                  <mat-autocomplete #suggestions="matAutocomplete">
+                    @for (option of matchingModels(); track option) {
+                      <mat-option [value]="option">{{ option }}</mat-option>
+                    }
+                  </mat-autocomplete>
+                  <mat-hint [class.critical]="!!fieldError('model')">
+                    {{ fieldError('model') ?? t('assistant.modelHint') }}
+                  </mat-hint>
+                </mat-form-field>
+                @if (fieldError('apiKey'); as message) {
+                  <p class="callout critical"><fcf-icon name="critical" /> {{ message }}</p>
+                }
+                <div class="actions">
+                  <button matButton="filled" type="submit" [disabled]="busy() || !model().trim()">
+                    {{ t(busy() ? 'assistant.testing' : 'assistant.testAndSave') }}
+                  </button>
+                  <button matButton type="button" matStepperPrevious>
+                    {{ t('assistant.back') }}
+                  </button>
+                </div>
+              </form>
+            </ng-template>
+          </mat-step>
+        </mat-stepper>
+      </section>
+    }
+
+    <section class="panel uses">
+      <h2>{{ t('assistant.usesTitle') }}</h2>
+      <ul class="list">
+        <li>
+          <fcf-icon name="receipt" />
+          <div class="grow">
+            <div class="title">{{ t('assistant.uses.statement') }}</div>
+            <div class="sub">{{ t('assistant.uses.statementNote') }}</div>
+          </div>
+        </li>
+      </ul>
+    </section>
+  }
+</ng-container>

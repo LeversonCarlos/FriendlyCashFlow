@@ -1,0 +1,142 @@
+<div class="screen" *transloco="let t">
+  <header class="screen-head">
+    <h1>{{ t('recurrences.title') }}</h1>
+    <div class="tools">
+      <mat-checkbox [checked]="includeEnded()" (change)="includeEnded.set($event.checked)">
+        {{ t('recurrences.showEnded') }}
+      </mat-checkbox>
+    </div>
+  </header>
+
+  <div class="screen-body padded">
+    <div class="page">
+      <fcf-load-state [of]="series" (retry)="reload()" />
+
+      @if (series.value(); as all) {
+        @if (all.length > 0) {
+          <section class="panel plain totals">
+            <div class="figure">
+              <span class="label">{{ t('recurrences.fixedMonthly') }}</span>
+              <span class="value num">{{ fmt.money(fixedMonthly()) }}</span>
+              <span class="note">{{ t('recurrences.fixedMonthlyNote') }}</span>
+            </div>
+            <div class="figure">
+              <span class="label">{{ t('recurrences.installmentsMonthly') }}</span>
+              <span class="value num">{{ fmt.money(installmentsMonthly()) }}</span>
+              <span class="note">{{ t('recurrences.installmentsMonthlyNote') }}</span>
+            </div>
+            <div class="figure">
+              <span class="label">{{ t('recurrences.stillToPay') }}</span>
+              <span class="value num">{{ fmt.money(installmentsRemaining()) }}</span>
+              <span class="note">{{ t('recurrences.stillToPayNote') }}</span>
+            </div>
+          </section>
+
+          @for (group of groups(); track group.title) {
+            @if (group.items.length > 0) {
+              <section class="panel">
+                <div class="panel-head">
+                  <h2>{{ t(group.title) }}</h2>
+                  <span class="hint">{{ t(group.hint) }}</span>
+                </div>
+                <ul class="list">
+                  @for (item of group.items; track item.id) {
+                    <li>
+                      <div class="grow">
+                        <a
+                          class="title"
+                          routerLink="/entries"
+                          [queryParams]="{ view: 'search', text: item.text }"
+                          >{{ item.text }}</a
+                        >
+                        <div class="sub meta">
+                          <span>{{ t('frequencies.' + item.frequency) }}</span>
+                          @if (item.categoryText) {
+                            <span>{{ item.categoryText }}</span>
+                          }
+                          <span>{{ item.accountText }}</span>
+                          @if (item.nextDueDate && item.nextDueDate < today) {
+                            <span class="tag critical">{{
+                              t('recurrences.overdueSince', { date: fmt.date(item.nextDueDate) })
+                            }}</span>
+                          } @else if (item.nextDueDate) {
+                            <span>{{
+                              t('recurrences.next', { date: fmt.date(item.nextDueDate) })
+                            }}</span>
+                          } @else {
+                            <span class="tag">{{ t('recurrences.finished') }}</span>
+                          }
+                        </div>
+                      </div>
+
+                      @if (!item.openEnded) {
+                        <div
+                          class="progress"
+                          [matTooltip]="
+                            t('recurrences.progress', {
+                              done: item.total - item.remaining,
+                              total: item.total,
+                            })
+                          "
+                        >
+                          <div class="meter">
+                            <span
+                              [style.width.%]="
+                                item.total ? ((item.total - item.remaining) / item.total) * 100 : 0
+                              "
+                            ></span>
+                          </div>
+                          <span class="muted small num"
+                            >{{ item.total - item.remaining }}/{{ item.total }}</span
+                          >
+                        </div>
+                      }
+
+                      <div class="amounts">
+                        <span class="num" [class.income]="item.type === 'income'">{{
+                          fmt.money(item.value)
+                        }}</span>
+                        @if (!item.openEnded && item.remaining > 0) {
+                          <span class="sub num">{{
+                            t('recurrences.remaining', { value: fmt.money(item.remainingValue) })
+                          }}</span>
+                        }
+                      </div>
+
+                      @if (session.canEdit() && item.remaining > 0) {
+                        <div class="row-actions">
+                          <button
+                            matButton
+                            type="button"
+                            [matTooltip]="t('recurrences.review.tooltip')"
+                            (click)="review(item)"
+                          >
+                            {{ t('recurrences.review.action') }}
+                          </button>
+                          <button
+                            matButton
+                            type="button"
+                            [matTooltip]="t('recurrences.endTooltip')"
+                            (click)="end(item)"
+                          >
+                            {{ t('recurrences.end') }}
+                          </button>
+                        </div>
+                      }
+                    </li>
+                  }
+                </ul>
+              </section>
+            }
+          }
+        } @else if (!series.loading()) {
+          <section class="panel empty">
+            <fcf-icon name="recurrence" [size]="30" />
+            <h3>{{ t('recurrences.emptyTitle') }}</h3>
+            <p>{{ t('recurrences.empty') }}</p>
+          </section>
+        }
+      }
+    </div>
+  </div>
+</div>
