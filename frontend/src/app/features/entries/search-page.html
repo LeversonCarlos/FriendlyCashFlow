@@ -1,0 +1,170 @@
+<div class="screen" *transloco="let t">
+  <header class="screen-head">
+    <h1>{{ t('search.title') }}</h1>
+    <div class="tools">
+      <fcf-range-picker [(range)]="range" />
+    </div>
+  </header>
+
+  <div class="screen-strip filters" role="search">
+    <label class="words">
+      <fcf-icon name="search" [size]="16" />
+      <input
+        type="search"
+        [placeholder]="t('search.words')"
+        [attr.aria-label]="t('search.words')"
+        [ngModel]="typed()"
+        (ngModelChange)="type_($event)"
+      />
+    </label>
+    <fcf-choice [label]="t('entries.kind')" [options]="kinds()" [(value)]="kind" />
+    <fcf-choice [label]="t('entries.status')" [options]="statuses()" [(value)]="status" />
+    <!-- On a wide window these two live in the head of the columns they filter. -->
+    <fcf-category-filter
+      class="narrow-only"
+      [facets]="facets()"
+      [type]="type()"
+      [(value)]="categoryIds"
+    />
+    <fcf-account-filter class="narrow-only" [facets]="facets()" [(value)]="accountIds" />
+    <span class="values">
+      <input
+        fcfMoney
+        class="num"
+        [placeholder]="t('entries.minValue')"
+        [attr.aria-label]="t('entries.minValue')"
+        [(ngModel)]="minValue"
+      />
+      –
+      <input
+        fcfMoney
+        class="num"
+        [placeholder]="t('entries.maxValue')"
+        [attr.aria-label]="t('entries.maxValue')"
+        [(ngModel)]="maxValue"
+      />
+    </span>
+    @if (filtered()) {
+      <button matButton type="button" (click)="clearFilters()">
+        {{ t('entries.clearFilters') }}
+      </button>
+    }
+  </div>
+
+  <div class="screen-body">
+    <fcf-load-state [of]="search" (retry)="reload()" />
+
+    @if (canSelectEverything()) {
+      <div class="everything">
+        {{ t('entries.pageSelected', { count: found().length }) }}
+        <button matButton type="button" [disabled]="working()" (click)="selectEverything()">
+          {{ t('entries.selectEverything', { count: total() }) }}
+        </button>
+      </div>
+    }
+
+    @if (found().length > 0) {
+      <fcf-entry-rows
+        selectable
+        [entries]="found()"
+        [facets]="facets()"
+        [type]="type()"
+        [(selection)]="selection"
+        [(sort)]="sort"
+        [(accountIds)]="accountIds"
+        [(categoryIds)]="categoryIds"
+        [readOnly]="!session.canEdit()"
+        (opened)="open($event)"
+      />
+      @if (hasMore()) {
+        <div class="more">
+          <button
+            matButton="outlined"
+            type="button"
+            [disabled]="loadingMore()"
+            (click)="loadMore()"
+          >
+            {{ t('entries.loadMore') }}
+          </button>
+        </div>
+      }
+    } @else if (search.value()) {
+      <div class="empty">
+        <fcf-icon name="search" [size]="30" />
+        <h3>{{ t('entries.emptySearchTitle') }}</h3>
+        <p>{{ t('entries.emptySearch') }}</p>
+        @if (filtered()) {
+          <button matButton="outlined" type="button" (click)="clearFilters()">
+            {{ t('entries.clearFilters') }}
+          </button>
+        }
+      </div>
+    }
+  </div>
+
+  <footer class="screen-foot" [attr.role]="selectedCount() ? 'toolbar' : null">
+    @if (selectedCount() > 0) {
+      <strong>{{ t('entries.selectedCount', { count: selectedCount() }) }}</strong>
+      @if (selectedSum(); as sum) {
+        <span class="num">{{ fmt.signed(sum) }}</span>
+      }
+      <div class="end">
+        <button matButton type="button" [disabled]="working()" (click)="setPaid(true)">
+          <fcf-icon name="paid" [size]="18" /> {{ t('entries.bulkPay') }}
+        </button>
+        <button matButton type="button" [disabled]="working()" (click)="setPaid(false)">
+          <fcf-icon name="pending" [size]="18" /> {{ t('entries.bulkUnpay') }}
+        </button>
+        <button matButton="filled" type="button" [disabled]="working()" (click)="editSelected()">
+          <fcf-icon name="edit" [size]="18" /> {{ t('entries.bulkEdit') }}
+        </button>
+        <button
+          matButton
+          type="button"
+          class="danger"
+          [disabled]="working()"
+          (click)="deleteSelected()"
+        >
+          <fcf-icon name="delete" [size]="18" /> {{ t('common.delete') }}
+        </button>
+        <button
+          matIconButton
+          type="button"
+          [matTooltip]="t('entries.clearSelection')"
+          [attr.aria-label]="t('entries.clearSelection')"
+          (click)="clearSelection()"
+        >
+          <fcf-icon name="close" />
+        </button>
+      </div>
+    } @else if (search.value(); as result) {
+      <span class="muted">{{ t('entries.foundCount', { count: result.total }) }}</span>
+      <span>
+        <span class="muted">{{ t('entries.income') }}</span>
+        <span class="num income"> {{ fmt.money(result.income) }}</span>
+      </span>
+      <span>
+        <span class="muted">{{ t('entries.expense') }}</span>
+        <span class="num"> {{ fmt.money(result.expense) }}</span>
+      </span>
+      <div class="end">
+        <!-- A phone has no head of columns to click: the order is chosen here. -->
+        <fcf-choice
+          class="narrow-only"
+          [label]="t('entries.sort')"
+          [options]="sorts()"
+          [(value)]="sort"
+        />
+        <button
+          matIconButton
+          type="button"
+          [matTooltip]="t('entries.export')"
+          [attr.aria-label]="t('entries.export')"
+          (click)="exportCsv()"
+        >
+          <fcf-icon name="download" />
+        </button>
+      </div>
+    }
+  </footer>
+</div>

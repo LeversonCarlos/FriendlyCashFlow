@@ -5,16 +5,16 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { ApiError } from '../../core/api/api-error';
 import { EntriesApi } from '../../core/api/ledger.api';
-import { BulkChanges, BulkResult, Entry } from '../../core/api/models';
+import { BulkChanges, BulkResult, Entry, EntryType, IsoDate } from '../../core/api/models';
 import { today } from '../../core/format/dates';
 import { Formatter } from '../../core/format/formatter';
 import { roundCents } from '../../core/format/money';
-import { Catalog } from '../../core/ledger/catalog';
+import { DateField } from '../../shared/forms/date-field';
 import { Icon } from '../../shared/icon';
+import { AccountPicker, CategoryPicker } from '../../shared/pickers/ledger-pickers';
 
 type DateChange = 'set' | 'shift';
 type TextChange = 'replace' | 'set';
@@ -33,8 +33,10 @@ type Settlement = 'paid' | 'pending';
     MatDialogModule,
     MatFormFieldModule,
     MatInputModule,
-    MatSelectModule,
     TranslocoDirective,
+    AccountPicker,
+    CategoryPicker,
+    DateField,
     Icon,
   ],
   templateUrl: './bulk-edit-dialog.html',
@@ -44,7 +46,6 @@ export class BulkEditDialog {
   private readonly reference = inject(MatDialogRef<BulkEditDialog, BulkResult>);
   private readonly api = inject(EntriesApi);
   protected readonly data = inject<{ ids: number[]; sample: Entry[] }>(MAT_DIALOG_DATA);
-  protected readonly catalog = inject(Catalog);
   protected readonly fmt = inject(Formatter);
 
   protected readonly changeCategory = signal(false);
@@ -55,11 +56,11 @@ export class BulkEditDialog {
 
   protected readonly changeSettlement = signal(false);
   protected readonly settlement = signal<Settlement>('paid');
-  protected readonly payDate = signal('');
+  protected readonly payDate = signal<IsoDate | null>(null);
 
   protected readonly changeDate = signal(false);
   protected readonly dateChange = signal<DateChange>('shift');
-  protected readonly dueDate = signal(today());
+  protected readonly dueDate = signal<IsoDate | null>(today());
   protected readonly shiftMonths = signal(1);
   protected readonly shiftDays = signal(0);
 
@@ -75,13 +76,8 @@ export class BulkEditDialog {
   protected readonly busy = signal(false);
   protected readonly failure = signal<string | null>(null);
 
-  /** Categories of the type the ticked entries share; none when income and expenses are mixed. */
-  protected readonly categories = computed(() => {
-    const types = new Set(
-      this.data.sample.filter((entry) => !entry.transferId).map((entry) => entry.type),
-    );
-    return types.size === 1 ? this.catalog.categoriesOf([...types][0]) : [];
-  });
+  /** The type the ticked entries share; none when income and expenses are mixed. */
+  protected readonly commonType = this.typeInCommon();
   protected readonly hasTransfers = this.data.sample.some((entry) => entry.transferId);
 
   protected readonly changes = computed<BulkChanges | null>(() => {
@@ -96,7 +92,7 @@ export class BulkEditDialog {
       if (changes.paid && this.payDate()) changes.payDate = this.payDate();
     }
     if (this.changeDate()) {
-      if (this.dateChange() === 'set') changes.dueDate = this.dueDate();
+      if (this.dateChange() === 'set') changes.dueDate = this.dueDate() ?? undefined;
       else {
         if (this.shiftMonths()) changes.shiftMonths = this.shiftMonths();
         if (this.shiftDays()) changes.shiftDays = this.shiftDays();
@@ -140,6 +136,13 @@ export class BulkEditDialog {
     } finally {
       this.busy.set(false);
     }
+  }
+
+  private typeInCommon(): EntryType | null {
+    const types = new Set(
+      this.data.sample.filter((entry) => !entry.transferId).map((entry) => entry.type),
+    );
+    return types.size === 1 ? [...types][0] : null;
   }
 
   /** Every occurrence, whatever the case: the same rule the API applies. */

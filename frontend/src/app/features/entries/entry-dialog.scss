@@ -1,58 +1,61 @@
-mat-dialog-content {
-  padding-top: 4px !important;
+// Shared by the forms of an entry and of a transfer.
+
+h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  // The one thing that says at a glance which form this is: money going out or coming in.
+  .kind {
+    color: var(--fcf-critical-ink);
+  }
+
+  .series {
+    font-size: 0.86rem;
+    font-weight: 400;
+  }
 }
 
-.kinds {
-  display: flex;
-  margin-bottom: 18px;
-
-  button {
-    flex: 1;
-    justify-content: center;
-  }
-
-  button:disabled {
-    cursor: default;
-    opacity: 0.45;
-  }
+:host(.income) h2 .kind {
+  color: var(--fcf-income-ink);
 }
 
 .suggestion {
   display: flex;
-  flex-direction: column;
-  line-height: 1.3;
+  align-items: baseline;
+  gap: 12px;
+
+  .text {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 
-.settled {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 20px;
-  min-height: 48px;
-
-  .pay-date {
-    flex: 1;
-    min-width: 180px;
-  }
+// The day it was paid opens under its own question and leaves the place beside it empty.
+.alone {
+  grid-column: 1;
 }
 
 .repeat {
-  &.open {
-    padding: 6px 14px 14px;
-    border: 1px solid var(--fcf-line);
-    border-radius: 10px;
-    background: var(--fcf-surface-sunken);
-  }
+  padding: 12px 12px 2px;
+  border: 1px solid var(--fcf-line);
+  border-radius: 10px;
+  background: var(--fcf-surface-sunken);
 
   .form-grid {
-    margin-top: 8px;
     align-items: center;
   }
 }
 
-mat-dialog-actions {
-  gap: 4px;
-  padding: 12px 20px 16px;
+.scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
 }
 
 .danger {

@@ -1,44 +1,75 @@
 import { Injectable, inject } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { firstValueFrom } from 'rxjs';
-import { Entry, IsoDate } from '../../core/api/models';
+import { Entry, EntryType, IsoDate } from '../../core/api/models';
 import { Catalog } from '../../core/ledger/catalog';
 
-export type EntryKind = 'expense' | 'income' | 'transfer';
+export type EntryKind = EntryType | 'transfer';
 
 export interface EntryDraft {
+  type: EntryType;
   /** The entry being changed; absent for a new one. */
   entry?: Entry;
-  kind?: EntryKind;
   date?: IsoDate;
   accountId?: number | null;
 }
 
-/** Opens the form where entries and transfers are created and changed, from anywhere in the application. */
+export interface TransferDraft {
+  /** The transfer being changed; absent for a new one. */
+  transferId?: string | null;
+  fromAccountId?: number | null;
+  toAccountId?: number | null;
+  value?: number | null;
+  date?: IsoDate;
+}
+
+/**
+ * Opens the form that fits what is being recorded, from anywhere in the application: one for
+ * an expense or an income, another for money that only moves between two accounts.
+ */
 @Injectable({ providedIn: 'root' })
 export class EntryEditor {
   private readonly dialog = inject(MatDialog);
   private readonly catalog = inject(Catalog);
 
-  create(draft: Omit<EntryDraft, 'entry'> = {}): Promise<boolean> {
-    return this.open(draft);
+  create(kind: EntryKind, draft: Omit<EntryDraft, 'type' | 'entry'> = {}): Promise<boolean> {
+    return kind === 'transfer'
+      ? this.transfer({ fromAccountId: draft.accountId, date: draft.date })
+      : this.entry({ ...draft, type: kind });
   }
 
   edit(entry: Entry): Promise<boolean> {
-    return this.open({ entry });
+    return entry.transferId
+      ? this.transfer({ transferId: entry.transferId })
+      : this.entry({ type: entry.type, entry });
+  }
+
+  transfer(draft: TransferDraft): Promise<boolean> {
+    return this.open(
+      () => import('./transfer-dialog').then((module) => module.TransferDialog),
+      draft,
+      '480px',
+    );
+  }
+
+  private entry(draft: EntryDraft): Promise<boolean> {
+    return this.open(
+      () => import('./entry-dialog').then((module) => module.EntryDialog),
+      draft,
+      '560px',
+    );
   }
 
   /** Resolves to true when something was saved or removed. Every screen is then told to refresh. */
-  private async open(draft: EntryDraft): Promise<boolean> {
-    // Loaded on demand: the form is not needed to draw the first screen.
-    const { EntryDialog } = await import('./entry-dialog');
+  private async open<D>(
+    // Loaded on demand: the forms are not needed to draw the first screen.
+    load: () => Promise<new (...args: never[]) => unknown>,
+    data: D,
+    width: string,
+  ): Promise<boolean> {
+    const component = await load();
     const changed = await firstValueFrom(
-      this.dialog
-        .open<InstanceType<typeof EntryDialog>, EntryDraft, boolean>(EntryDialog, {
-          data: draft,
-          width: '560px',
-        })
-        .afterClosed(),
+      this.dialog.open<unknown, D, boolean>(component, { data, width }).afterClosed(),
     );
     if (changed) this.catalog.ledgerChanged();
     return changed === true;

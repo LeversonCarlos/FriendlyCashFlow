@@ -16,20 +16,16 @@
         t('bulk.category')
       }}</mat-checkbox>
       @if (changeCategory()) {
-        <mat-form-field>
-          <mat-label>{{ t('entries.category') }}</mat-label>
-          <mat-select name="categoryId" [(ngModel)]="categoryId">
-            <mat-option [value]="null">{{ t('bulk.removeCategory') }}</mat-option>
-            @for (category of categories(); track category.id) {
-              <mat-option [value]="category.id">
-                <span [style.padding-left.px]="category.level * 14">{{ category.text }}</span>
-              </mat-option>
-            }
-          </mat-select>
-          @if (categories().length === 0) {
-            <mat-hint>{{ t('bulk.mixedTypes') }}</mat-hint>
-          }
-        </mat-form-field>
+        @if (commonType; as type) {
+          <fcf-category-picker
+            [type]="type"
+            [label]="t('entries.category')"
+            [(value)]="categoryId"
+          />
+          <p class="muted small">{{ t('bulk.emptyRemovesCategory') }}</p>
+        } @else {
+          <p class="muted small">{{ t('bulk.mixedTypes') }}</p>
+        }
       }
     </section>
 
@@ -38,14 +34,7 @@
         t('bulk.account')
       }}</mat-checkbox>
       @if (changeAccount()) {
-        <mat-form-field>
-          <mat-label>{{ t('entries.account') }}</mat-label>
-          <mat-select name="accountId" [(ngModel)]="accountId">
-            @for (account of catalog.activeAccounts(); track account.id) {
-              <mat-option [value]="account.id">{{ account.text }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
+        <fcf-account-picker [label]="t('entries.account')" [(value)]="accountId" />
       }
     </section>
 
@@ -72,11 +61,8 @@
             </button>
           </div>
           @if (settlement() === 'paid') {
-            <mat-form-field>
-              <mat-label>{{ t('entries.paidOn') }}</mat-label>
-              <input matInput type="date" name="payDate" [(ngModel)]="payDate" />
-              <mat-hint>{{ t('bulk.payDateHint') }}</mat-hint>
-            </mat-form-field>
+            <fcf-date-field [label]="t('entries.paidOn')" [(value)]="payDate" />
+            <p class="muted small">{{ t('bulk.payDateHint') }}</p>
           }
         </div>
       }
@@ -129,10 +115,7 @@
             </div>
             <p class="muted small">{{ t('bulk.shiftHint') }}</p>
           } @else {
-            <mat-form-field>
-              <mat-label>{{ t('entries.dueDate') }}</mat-label>
-              <input matInput type="date" name="dueDate" [(ngModel)]="dueDate" />
-            </mat-form-field>
+            <fcf-date-field [label]="t('entries.dueDate')" [(value)]="dueDate" />
           }
         </div>
       }

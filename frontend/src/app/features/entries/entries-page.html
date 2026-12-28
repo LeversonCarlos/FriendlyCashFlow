@@ -1,308 +1,110 @@
-<div class="page" *transloco="let t">
-  <header class="page-head">
-    <div>
-      <h1>{{ t('entries.title') }}</h1>
-    </div>
-    <div class="actions">
-      <div class="segmented" role="group" [attr.aria-label]="t('entries.view')">
-        <button type="button" [attr.aria-pressed]="view() === 'month'" (click)="view.set('month')">
-          <fcf-icon name="calendar" [size]="16" /> {{ t('entries.viewMonth') }}
-        </button>
-        <button
-          type="button"
-          [attr.aria-pressed]="view() === 'search'"
-          (click)="view.set('search')"
-        >
-          <fcf-icon name="search" [size]="16" /> {{ t('entries.viewSearch') }}
-        </button>
-      </div>
-      <button matButton="outlined" type="button" (click)="exportCsv()">
-        <fcf-icon name="download" [size]="18" /> {{ t('entries.export') }}
-      </button>
-      @if (session.canEdit()) {
-        <button matButton="filled" type="button" (click)="newEntry()">
-          <fcf-icon name="plus" [size]="18" /> {{ t('shell.newEntry') }}
-        </button>
-      }
+<div class="screen" *transloco="let t">
+  <header class="screen-head">
+    <h1>{{ t('entries.title') }}</h1>
+    <div class="tools">
+      <fcf-account-filter [(value)]="accountIds" />
+      <fcf-month-picker [(month)]="month" />
     </div>
   </header>
 
-  @if (view() === 'month') {
-    <div class="toolbar">
-      <fcf-month-switcher [(month)]="month" />
-      <mat-form-field class="account-filter">
-        <mat-label>{{ t('entries.account') }}</mat-label>
-        <mat-select [(ngModel)]="accountId">
-          <mat-option [value]="null">{{ t('entries.allAccounts') }}</mat-option>
-          @for (account of catalog.accounts(); track account.id) {
-            <mat-option [value]="account.id">{{ account.text }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-    </div>
-
-    <fcf-load-state [of]="flow" (retry)="month.set({ year: month().year, month: month().month })" />
-
-    @if (flow.value(); as statement) {
-      <!-- The month as one sum, read left to right like a line of the ledger. -->
-      <section class="equation panel" [attr.aria-label]="t('entries.summary')">
-        <div class="term">
-          <span class="label">{{ t('entries.opening') }}</span>
-          <span class="num">{{ fmt.money(statement.openingBalance) }}</span>
-          @if (statement.openingPending) {
-            <span class="note num">{{
-              t('entries.carriedPending', { value: fmt.signed(statement.openingPending) })
-            }}</span>
-          }
-        </div>
-        <span class="sign" aria-hidden="true">+</span>
-        <div class="term">
-          <span class="label">{{ t('entries.income') }}</span>
-          <span class="num income">{{
-            fmt.money(statement.income - statement.pendingIncome)
-          }}</span>
-          @if (statement.pendingIncome) {
-            <span class="note num">{{
-              t('entries.toReceive', { value: fmt.money(statement.pendingIncome) })
-            }}</span>
-          }
-        </div>
-        <span class="sign" aria-hidden="true">−</span>
-        <div class="term">
-          <span class="label">{{ t('entries.expense') }}</span>
-          <span class="num">{{ fmt.money(statement.expense - statement.pendingExpense) }}</span>
-          @if (statement.pendingExpense) {
-            <span class="note num">{{
-              t('entries.toPay', { value: fmt.money(statement.pendingExpense) })
-            }}</span>
-          }
-        </div>
-        <span class="sign" aria-hidden="true">=</span>
-        <div class="term result">
-          <span class="label">{{ t('entries.closing') }}</span>
-          <span class="num" [class.critical]="statement.closingBalance < 0">{{
-            fmt.money(statement.closingBalance)
-          }}</span>
-          <span class="note num" [class.critical]="statement.projectedBalance < 0">
-            {{ t('entries.projected', { value: fmt.money(statement.projectedBalance) }) }}
-          </span>
-        </div>
-      </section>
-    }
-  } @else {
-    <form class="filters panel" (ngSubmit)="runSearch()">
-      <div class="filter-row">
-        <mat-form-field class="text">
-          <mat-label>{{ t('entries.searchText') }}</mat-label>
-          <input matInput name="text" [(ngModel)]="text" />
-          <fcf-icon matPrefix name="search" [size]="18" />
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>{{ t('entries.kind') }}</mat-label>
-          <mat-select name="type" [(ngModel)]="type">
-            <mat-option [value]="null">{{ t('common.all') }}</mat-option>
-            <mat-option value="expense">{{ t('entries.kinds.expense') }}</mat-option>
-            <mat-option value="income">{{ t('entries.kinds.income') }}</mat-option>
-          </mat-select>
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>{{ t('entries.status') }}</mat-label>
-          <mat-select name="status" [(ngModel)]="status">
-            <mat-option value="all">{{ t('common.all') }}</mat-option>
-            <mat-option value="paid">{{ t('entries.statusPaid') }}</mat-option>
-            <mat-option value="pending">{{ t('entries.statusPending') }}</mat-option>
-          </mat-select>
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>{{ t('entries.from') }}</mat-label>
-          <input matInput type="date" name="from" [(ngModel)]="from" />
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>{{ t('entries.to') }}</mat-label>
-          <input matInput type="date" name="to" [(ngModel)]="to" />
-        </mat-form-field>
-      </div>
-
-      @if (moreFilters()) {
-        <div class="filter-row">
-          <mat-form-field>
-            <mat-label>{{ t('nav.accounts') }}</mat-label>
-            <mat-select name="accountIds" multiple [(ngModel)]="accountIds">
-              @for (account of catalog.accounts(); track account.id) {
-                <mat-option [value]="account.id">{{ account.text }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-          <mat-form-field>
-            <mat-label>{{ t('nav.categories') }}</mat-label>
-            <mat-select name="categoryIds" multiple [(ngModel)]="categoryIds">
-              @for (category of catalog.categories(); track category.id) {
-                <mat-option [value]="category.id">{{ category.hierarchyText }}</mat-option>
-              }
-            </mat-select>
-            <mat-hint>{{ t('entries.categoriesHint') }}</mat-hint>
-          </mat-form-field>
-          <mat-form-field>
-            <mat-label>{{ t('entries.minValue') }}</mat-label>
-            <input matInput fcfMoney name="minValue" class="num" [(ngModel)]="minValue" />
-          </mat-form-field>
-          <mat-form-field>
-            <mat-label>{{ t('entries.maxValue') }}</mat-label>
-            <input matInput fcfMoney name="maxValue" class="num" [(ngModel)]="maxValue" />
-          </mat-form-field>
-          <div class="checks">
-            <mat-checkbox name="uncategorized" [(ngModel)]="uncategorized">{{
-              t('entries.onlyUncategorized')
-            }}</mat-checkbox>
-            <mat-checkbox name="transfersOnly" [(ngModel)]="transfersOnly">{{
-              t('entries.onlyTransfers')
-            }}</mat-checkbox>
-          </div>
-        </div>
-      }
-
-      <div class="filter-actions">
-        <button matButton type="button" (click)="moreFilters.set(!moreFilters())">
-          <fcf-icon name="filter" [size]="18" />
-          {{ t(moreFilters() ? 'entries.fewerFilters' : 'entries.moreFilters') }}
-        </button>
-        <mat-form-field class="sort">
-          <mat-label>{{ t('entries.sort') }}</mat-label>
-          <mat-select name="sort" [(ngModel)]="sort">
-            <mat-option value="-date">{{ t('entries.sortNewest') }}</mat-option>
-            <mat-option value="date">{{ t('entries.sortOldest') }}</mat-option>
-            <mat-option value="-value">{{ t('entries.sortHighest') }}</mat-option>
-            <mat-option value="value">{{ t('entries.sortLowest') }}</mat-option>
-            <mat-option value="text">{{ t('entries.sortText') }}</mat-option>
-          </mat-select>
-        </mat-form-field>
-        <span class="spacer"></span>
-        <button matButton type="button" (click)="clearFilters()">
-          {{ t('entries.clearFilters') }}
-        </button>
-        <button matButton="filled" type="submit">{{ t('entries.runSearch') }}</button>
-      </div>
-    </form>
-
-    <fcf-load-state [of]="search" (retry)="runSearch()" />
-
-    @if (search.value(); as result) {
-      <p class="found muted meta">
-        <span>{{ t('entries.foundCount', { count: result.total }) }}</span>
-        <span>
-          {{ t('entries.income') }} <span class="num income">{{ fmt.money(result.income) }}</span>
+  @if (flow.value(); as statement) {
+    <section class="screen-strip figures" [attr.aria-label]="t('entries.summary')">
+      <div class="figure">
+        <span class="label">{{ t('entries.income') }}</span>
+        <span class="value income">{{ fmt.money(statement.income) }}</span>
+        <span class="note num">
+          {{
+            statement.pendingIncome
+              ? t('entries.toReceive', { value: fmt.money(statement.pendingIncome) })
+              : t('entries.allReceived')
+          }}
         </span>
-        <span>
-          {{ t('entries.expense') }} <span class="num">{{ fmt.money(result.expense) }}</span>
+      </div>
+      <div class="figure">
+        <span class="label">{{ t('entries.expense') }}</span>
+        <span class="value">{{ fmt.money(statement.expense) }}</span>
+        <span class="note num">
+          {{
+            statement.pendingExpense
+              ? t('entries.toPay', { value: fmt.money(statement.pendingExpense) })
+              : t('entries.allPaid')
+          }}
         </span>
-      </p>
-    }
+      </div>
+      <div class="figure">
+        <span class="label">{{ t('entries.monthResult') }}</span>
+        <span class="value" [class.critical]="result() < 0">{{ fmt.signed(result()) }}</span>
+        <span class="note">{{ t(result() < 0 ? 'entries.spentMore' : 'entries.leftOver') }}</span>
+      </div>
+      <div class="figure end">
+        <span class="label">{{ t('entries.projectedClosing') }}</span>
+        <span class="value" [class.critical]="statement.projectedBalance < 0">{{
+          fmt.money(statement.projectedBalance)
+        }}</span>
+        <span class="note num">{{
+          t('entries.settledSoFar', { value: fmt.money(statement.closingBalance) })
+        }}</span>
+      </div>
+    </section>
   }
 
-  <section class="panel statement">
+  <div class="screen-body">
+    <fcf-load-state [of]="flow" (retry)="reload()" />
+
     @if (entries().length > 0) {
-      <div class="statement-head">
-        @if (session.canEdit()) {
-          <input
-            type="checkbox"
-            class="tick"
-            [checked]="allTicked()"
-            [attr.aria-label]="t('entries.selectAll')"
-            (change)="toggleAll()"
-          />
-        }
-        <span class="muted small">
-          {{ t('entries.count', { count: entries().length }) }}
-        </span>
-        <span class="spacer"></span>
-        @if (view() === 'month') {
-          <span class="muted small balance-head">{{ t('entries.runningBalance') }}</span>
-        }
-      </div>
-
-      @if (canSelectEverything()) {
-        <div class="everything">
-          {{ t('entries.pageSelected', { count: entries().length }) }}
-          <button matButton type="button" [disabled]="working()" (click)="selectEverything()">
-            {{ t('entries.selectEverything', { count: search.value()?.total }) }}
-          </button>
-        </div>
-      }
-
       <fcf-entry-rows
+        showBalance
         [entries]="entries()"
-        [(selection)]="selection"
-        [byDay]="view() === 'month' || sort() === '-date' || sort() === 'date'"
-        [showYear]="view() === 'search'"
-        [showBalance]="view() === 'month'"
-        [showAccount]="view() === 'search' || accountId() === null"
         [readOnly]="!session.canEdit()"
         (opened)="open($event)"
         (settled)="settle($event)"
       />
-
-      @if (view() === 'search' && hasMore()) {
-        <div class="more">
-          <button
-            matButton="outlined"
-            type="button"
-            [disabled]="loadingMore()"
-            (click)="loadMore()"
-          >
-            {{ t('entries.loadMore') }}
-          </button>
-        </div>
-      }
-    } @else if (!flow.loading() && !search.loading()) {
+    } @else if (flow.value()) {
       <div class="empty">
         <fcf-icon name="receipt" [size]="30" />
-        <h3>
-          {{ t(view() === 'month' ? 'entries.emptyMonthTitle' : 'entries.emptySearchTitle') }}
-        </h3>
-        <p>{{ t(view() === 'month' ? 'entries.emptyMonth' : 'entries.emptySearch') }}</p>
-        @if (view() === 'month' && session.canEdit()) {
-          <button matButton="filled" type="button" (click)="newEntry()">
-            {{ t('shell.newEntry') }}
-          </button>
+        <h3>{{ t('entries.emptyMonthTitle') }}</h3>
+        <p>{{ t('entries.emptyMonth') }}</p>
+        @if (session.canEdit()) {
+          <div class="actions">
+            <button matButton="outlined" type="button" (click)="record('expense')">
+              {{ t('entries.kinds.expense') }}
+            </button>
+            <button matButton="outlined" type="button" (click)="record('income')">
+              {{ t('entries.kinds.income') }}
+            </button>
+          </div>
         }
       </div>
     }
-  </section>
+  </div>
 
-  @if (selectedCount() > 0) {
-    <div class="bulk-bar" role="toolbar" [attr.aria-label]="t('entries.bulkActions')">
-      <div class="summary">
-        <strong>{{ t('entries.selectedCount', { count: selectedCount() }) }}</strong>
-        @if (selected().length === selectedCount()) {
-          <span class="num">{{ fmt.signed(selectedSum()) }}</span>
-        }
+  @if (flow.value(); as statement) {
+    <footer class="screen-foot">
+      <span>
+        <span class="muted">{{ t('entries.opening') }}</span>
+        <span class="num"> {{ fmt.money(statement.openingBalance) }}</span>
+      </span>
+      <span class="muted">{{ t('entries.count', { count: entries().length }) }}</span>
+      @if (openCount()) {
+        <span class="muted">{{ t('entries.openCount', { count: openCount() }) }}</span>
+      }
+      <div class="end">
+        <button
+          matIconButton
+          type="button"
+          [matTooltip]="t('entries.export')"
+          [attr.aria-label]="t('entries.export')"
+          (click)="exportCsv()"
+        >
+          <fcf-icon name="download" />
+        </button>
+        <span>
+          <span class="muted">{{ t('entries.closing') }}</span>
+          <strong class="num" [class.critical]="statement.projectedBalance < 0">
+            {{ fmt.money(statement.projectedBalance) }}
+          </strong>
+        </span>
       </div>
-      <button matButton type="button" [disabled]="working()" (click)="setPaid(true)">
-        <fcf-icon name="paid" [size]="18" /> {{ t('entries.bulkPay') }}
-      </button>
-      <button matButton type="button" [disabled]="working()" (click)="setPaid(false)">
-        <fcf-icon name="pending" [size]="18" /> {{ t('entries.bulkUnpay') }}
-      </button>
-      <button matButton="filled" type="button" [disabled]="working()" (click)="editSelected()">
-        <fcf-icon name="edit" [size]="18" /> {{ t('entries.bulkEdit') }}
-      </button>
-      <button
-        matButton
-        type="button"
-        class="danger"
-        [disabled]="working()"
-        (click)="deleteSelected()"
-      >
-        <fcf-icon name="delete" [size]="18" /> {{ t('common.delete') }}
-      </button>
-      <button
-        matIconButton
-        type="button"
-        [attr.aria-label]="t('entries.clearSelection')"
-        (click)="clearSelection()"
-      >
-        <fcf-icon name="close" />
-      </button>
-    </div>
+    </footer>
   }
 </div>
