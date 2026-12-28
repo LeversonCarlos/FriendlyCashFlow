@@ -1,0 +1,272 @@
+// The section fills the body of the settings screen: filters on top and the bar at the bottom
+// stay put, only the list between them scrolls.
+:host {
+  // A round: what was done takes the room; its id and the way back sit at the right.
+  --outer: minmax(0, 1fr) 116px 128px;
+  --inner: 16px 128px minmax(190px, 0.5fr) minmax(0, 1fr) 84px;
+
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.filters {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px var(--fcf-gutter);
+  border-bottom: 1px solid var(--fcf-line);
+  background: var(--fcf-surface);
+
+  select.bar-control {
+    appearance: auto;
+    padding-right: 6px;
+  }
+
+  .check {
+    font-weight: 400;
+
+    input {
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      accent-color: var(--fcf-brand);
+    }
+  }
+
+  .words {
+    display: flex;
+    // Takes what is left of the line, so setting a filter does not push anything to a second one.
+    flex: 1 1 120px;
+    box-sizing: border-box;
+    min-width: 110px;
+    max-width: 220px;
+    align-items: center;
+    gap: 8px;
+    height: var(--fcf-control-height);
+    padding: 0 10px;
+    border: 1px solid var(--fcf-line-strong);
+    border-radius: var(--fcf-radius-control);
+    background: var(--fcf-surface);
+    color: var(--fcf-ink-faint);
+
+    &:focus-within {
+      border-color: var(--fcf-brand);
+    }
+
+    // Without a width of its own a text box asks for twenty characters and the strip wraps.
+    input {
+      flex: 1;
+      width: 0;
+      min-width: 0;
+      border: 0;
+      outline: 0;
+      background: none;
+      color: var(--fcf-ink);
+      font: inherit;
+    }
+  }
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  background: var(--fcf-surface);
+}
+
+.head,
+.round {
+  display: grid;
+  grid-template-columns: var(--outer);
+  align-items: center;
+  column-gap: 12px;
+  padding: 0 var(--fcf-gutter);
+}
+
+.names {
+  display: grid;
+  grid-template-columns: var(--inner);
+  align-items: center;
+  column-gap: 12px;
+  min-width: 0;
+
+  > span {
+    min-width: 0;
+  }
+
+  .end {
+    text-align: right;
+  }
+}
+
+.head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 32px;
+  border-bottom: 1px solid var(--fcf-line);
+  background: var(--fcf-surface);
+  color: var(--fcf-ink-soft);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.round {
+  min-height: 42px;
+  border-bottom: 1px solid var(--fcf-line);
+
+  &:hover,
+  &.open {
+    background: var(--fcf-surface-sunken);
+  }
+
+  button.names {
+    height: 100%;
+    min-height: 42px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--fcf-brand);
+      outline-offset: -2px;
+    }
+
+    > fcf-icon {
+      color: var(--fcf-ink-faint);
+    }
+  }
+
+  .when {
+    color: var(--fcf-ink-soft);
+  }
+
+  .what,
+  .who .name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  // The name gives way before the tag that says it was a token.
+  .who {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+
+    .tag {
+      flex: none;
+    }
+  }
+
+  .what strong {
+    margin-right: 8px;
+    font-weight: 600;
+  }
+
+  .what span {
+    color: var(--fcf-ink-soft);
+  }
+
+  .id {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--fcf-ink-soft);
+    font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+    font-size: 0.82rem;
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--fcf-ink);
+    }
+
+    fcf-icon {
+      vertical-align: -2px;
+    }
+  }
+
+  .act {
+    display: flex;
+    justify-content: flex-end;
+
+    button {
+      --mat-button-outlined-container-height: 30px;
+      --mat-button-outlined-horizontal-padding: 14px;
+
+      white-space: nowrap;
+    }
+  }
+}
+
+// The records of the open round hang from it, set in from the margin.
+.inside {
+  margin-left: calc(var(--fcf-gutter) + 6px);
+  border-bottom: 1px solid var(--fcf-line-strong);
+  border-left: 2px solid var(--fcf-line-strong);
+
+  .cut {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 4px var(--fcf-gutter);
+  }
+}
+
+.more {
+  display: flex;
+  justify-content: center;
+  padding: 16px;
+}
+
+fcf-icon {
+  vertical-align: -3px;
+}
+
+@media (max-width: 899px) {
+  :host {
+    --outer: minmax(0, 1fr) auto;
+    --inner: 16px minmax(0, 1fr);
+  }
+
+  .filters {
+    padding-inline: 14px;
+  }
+
+  // On a phone the line says what was done; how many records and the code of the round stay
+  // one tap away, inside it.
+  .head,
+  .round .id,
+  .round .end,
+  .screen-foot .small {
+    display: none;
+  }
+
+  .round {
+    padding: 6px 14px;
+
+    .who {
+      grid-column: 2;
+    }
+
+    .what {
+      grid-column: 2 / -1;
+      white-space: normal;
+    }
+  }
+
+  .inside {
+    margin-left: 14px;
+  }
+}

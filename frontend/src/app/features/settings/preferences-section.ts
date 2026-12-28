@@ -4,7 +4,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Formatter } from '../../core/format/formatter';
-import { CURRENCIES, LANGUAGES, Preferences, Theme } from '../../core/preferences';
+import { CURRENCIES, Preferences, Theme } from '../../core/preferences';
 import { Icon, IconName } from '../../shared/icon';
 
 const THEMES: { id: Theme; icon: IconName }[] = [
@@ -13,7 +13,7 @@ const THEMES: { id: Theme; icon: IconName }[] = [
   { id: 'dark', icon: 'theme-dark' },
 ];
 
-/** Language, appearance and currency. They belong to this device, not to the account. */
+/** Appearance and currency. They belong to this device, not to the account. */
 @Component({
   selector: 'fcf-preferences-section',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -38,21 +38,6 @@ const THEMES: { id: Theme; icon: IconName }[] = [
   `,
   template: `
     <section class="panel" *transloco="let t">
-      <div class="choice">
-        <h2>{{ t('settings.language') }}</h2>
-        <div class="segmented" role="group">
-          @for (language of languages; track language) {
-            <button
-              type="button"
-              [attr.aria-pressed]="preferences.language() === language"
-              (click)="preferences.language.set(language)"
-            >
-              {{ t('languages.' + language) }}
-            </button>
-          }
-        </div>
-      </div>
-
       <div class="choice">
         <h2>{{ t('settings.theme') }}</h2>
         <div class="segmented" role="group">
@@ -93,7 +78,6 @@ const THEMES: { id: Theme; icon: IconName }[] = [
 export class PreferencesSection {
   protected readonly preferences = inject(Preferences);
   protected readonly fmt = inject(Formatter);
-  protected readonly languages = LANGUAGES;
   protected readonly themes = THEMES;
   protected readonly currencies = CURRENCIES;
 }
