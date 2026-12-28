@@ -10,6 +10,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { DateRange, RangePreset, presetRange } from '../../core/format/ranges';
 import { RangePicker } from '../../shared/range-picker';
+import { BudgetReport } from './budget-report';
 import { CashflowReport } from './cashflow-report';
 import { CategoriesReport } from './categories-report';
 import { CommitmentsReport } from './commitments-report';
@@ -26,6 +27,7 @@ const REPORTS = [
   'compare',
   'seasonality',
   'recurring',
+  'budget',
   'netWorth',
   'commitments',
 ] as const;
@@ -49,6 +51,7 @@ const PRESETS: Record<Scale, RangePreset[]> = {
   imports: [
     TranslocoDirective,
     RangePicker,
+    BudgetReport,
     CashflowReport,
     CategoriesReport,
     CommitmentsReport,
@@ -109,6 +112,9 @@ const PRESETS: Record<Scale, RangePreset[]> = {
           }
           @case ('recurring') {
             <fcf-recurring-report />
+          }
+          @case ('budget') {
+            <fcf-budget-report [range]="months()" />
           }
           @case ('netWorth') {
             <fcf-net-worth-report [range]="months()" />

@@ -24,6 +24,11 @@ import { ReportCharts } from './report-charts';
   selector: 'fcf-cashflow-report',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TranslocoDirective, Chart, LoadState],
+  styles: `
+    tr.opening td {
+      color: var(--fcf-ink-soft);
+    }
+  `,
   template: `
     <div class="report" *transloco="let t">
       <fcf-load-state [of]="data" (retry)="load()" />
@@ -67,9 +72,17 @@ import { ReportCharts } from './report-charts';
                 <th class="end">{{ t('entries.expense') }}</th>
                 <th class="end">{{ t('reports.net') }}</th>
                 <th class="end">{{ t('reports.accumulated') }}</th>
+                <th class="end">{{ t('reports.balance') }}</th>
               </tr>
             </thead>
             <tbody>
+              <!-- What there was before the first month: where the balance of the period starts. -->
+              <tr class="opening">
+                <td colspan="5">{{ t('reports.openingBalance') }}</td>
+                <td class="end num" [class.critical]="r.openingBalance < 0">
+                  {{ fmt.money(r.openingBalance) }}
+                </td>
+              </tr>
               @for (row of r.months; track row.year * 100 + row.month) {
                 <tr>
                   <td>{{ fmt.month(row) }}</td>
@@ -77,7 +90,10 @@ import { ReportCharts } from './report-charts';
                   <td class="end num">{{ fmt.money(row.expense) }}</td>
                   <td class="end num" [class.critical]="row.net < 0">{{ fmt.signed(row.net) }}</td>
                   <td class="end num" [class.critical]="row.accumulated < 0">
-                    {{ fmt.money(row.accumulated) }}
+                    {{ fmt.signed(row.accumulated) }}
+                  </td>
+                  <td class="end num" [class.critical]="row.balance < 0">
+                    {{ fmt.money(row.balance) }}
                   </td>
                 </tr>
               }
@@ -88,6 +104,7 @@ import { ReportCharts } from './report-charts';
                 <td class="end num">{{ fmt.money(r.income) }}</td>
                 <td class="end num">{{ fmt.money(r.expense) }}</td>
                 <td class="end num">{{ fmt.signed(r.net) }}</td>
+                <td></td>
                 <td></td>
               </tr>
             </tfoot>
