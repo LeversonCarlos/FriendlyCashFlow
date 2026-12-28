@@ -190,10 +190,6 @@
     &:hover {
       color: var(--fcf-ink);
     }
-
-    fcf-icon {
-      vertical-align: -2px;
-    }
   }
 
   .act {
@@ -228,10 +224,6 @@
   display: flex;
   justify-content: center;
   padding: 16px;
-}
-
-fcf-icon {
-  vertical-align: -3px;
 }
 
 @media (max-width: 899px) {

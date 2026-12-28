@@ -120,7 +120,6 @@ export const shortRound = (operationId: string) =>
     .who fcf-icon {
       margin-right: 4px;
       color: var(--fcf-ink-faint);
-      vertical-align: -3px;
     }
     .round {
       padding: 0;

@@ -31,7 +31,7 @@
 
   <form class="panel new" (ngSubmit)="create()">
     <h2>{{ t('tokens.newTitle') }}</h2>
-    <div class="fields">
+    <div class="field-row fields">
       <mat-form-field>
         <mat-label>{{ t('tokens.name') }}</mat-label>
         <input matInput name="name" maxlength="100" [(ngModel)]="name" />

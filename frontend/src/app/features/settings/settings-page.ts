@@ -4,19 +4,21 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Session } from '../../core/auth/session';
 import { Icon, IconName } from '../../shared/icon';
+import { AssistantSection } from './assistant-section';
 import { AuditSection } from './audit-section';
 import { PreferencesSection } from './preferences-section';
 import { ProfileSection } from './profile-section';
 import { TokensSection } from './tokens-section';
 import { WorkspaceSection } from './workspace-section';
 
-type Section = 'preferences' | 'profile' | 'workspace' | 'tokens' | 'audit';
+type Section = 'preferences' | 'profile' | 'workspace' | 'tokens' | 'assistant' | 'audit';
 
 const SECTIONS: { id: Section; icon: IconName; ownerOnly?: boolean }[] = [
   { id: 'preferences', icon: 'language' },
   { id: 'profile', icon: 'user' },
   { id: 'workspace', icon: 'users' },
   { id: 'tokens', icon: 'key' },
+  { id: 'assistant', icon: 'sparkles' },
   { id: 'audit', icon: 'audit', ownerOnly: true },
 ];
 
@@ -26,6 +28,7 @@ const SECTIONS: { id: Section; icon: IconName; ownerOnly?: boolean }[] = [
   imports: [
     TranslocoDirective,
     Icon,
+    AssistantSection,
     AuditSection,
     PreferencesSection,
     ProfileSection,
@@ -35,7 +38,6 @@ const SECTIONS: { id: Section; icon: IconName; ownerOnly?: boolean }[] = [
   styles: `
     .tabs {
       display: flex;
-      margin-bottom: 20px;
       overflow-x: auto;
     }
     .tabs button {
@@ -88,6 +90,9 @@ const SECTIONS: { id: Section; icon: IconName; ownerOnly?: boolean }[] = [
           }
           @case ('tokens') {
             <fcf-tokens-section />
+          }
+          @case ('assistant') {
+            <fcf-assistant-section />
           }
           @case ('audit') {
             <fcf-audit-section />

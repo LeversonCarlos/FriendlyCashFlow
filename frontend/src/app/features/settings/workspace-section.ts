@@ -49,15 +49,9 @@ const ROLES: WorkspaceRole[] = ['viewer', 'editor', 'owner'];
       width: 150px;
     }
     .invite {
-      display: grid;
       grid-template-columns: minmax(0, 1fr) 160px auto;
-      align-items: center;
-      gap: 12px;
       padding: 16px 18px;
       border-top: 1px solid var(--fcf-line);
-    }
-    .invite button {
-      height: 48px;
     }
     .roles {
       display: grid;
@@ -66,7 +60,7 @@ const ROLES: WorkspaceRole[] = ['viewer', 'editor', 'owner'];
       padding: 0 22px 18px;
       list-style: none;
     }
-    @media (max-width: 599px) {
+    @media (max-width: 719px) {
       .invite {
         grid-template-columns: minmax(0, 1fr);
       }
@@ -135,7 +129,7 @@ const ROLES: WorkspaceRole[] = ['viewer', 'editor', 'owner'];
         </ul>
 
         @if (session.isOwner()) {
-          <form class="invite" (ngSubmit)="add()">
+          <form class="field-row invite" (ngSubmit)="add()">
             <mat-form-field>
               <mat-label>{{ t('workspace.memberEmail') }}</mat-label>
               <input matInput type="email" name="email" [(ngModel)]="email" />

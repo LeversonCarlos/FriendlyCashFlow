@@ -93,9 +93,6 @@ interface ChangeView extends AuditChange {
     td {
       overflow-wrap: anywhere;
     }
-    fcf-icon {
-      vertical-align: -3px;
-    }
   `,
   template: `
     <ng-container *transloco="let t">

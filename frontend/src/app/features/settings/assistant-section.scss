@@ -1,0 +1,128 @@
+.panel {
+  margin-bottom: 16px;
+  padding: 20px 22px;
+}
+
+.intro ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
+
+h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+// What is in force, as pairs of name and value: the name narrow, the value where the eye lands.
+dl {
+  display: grid;
+  gap: 6px;
+  margin: 14px 0;
+
+  > div {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  dt {
+    color: var(--fcf-ink-soft);
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 599px) {
+    > div {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+// The steps are Material's; the panel gives them its own edges.
+.steps {
+  padding: 6px 0;
+
+  mat-stepper {
+    background: none;
+    // The step in view is said by its number and its open content: the band Material lays
+    // across the whole panel on focus says it a third time, louder than the content.
+    --mat-stepper-header-focus-state-layer-color: transparent;
+  }
+
+  ::ng-deep .mat-step-header:focus-visible {
+    outline: 2px solid var(--fcf-brand);
+    outline-offset: -2px;
+  }
+
+  .wide {
+    width: min(100%, 560px);
+  }
+
+  form {
+    display: grid;
+    justify-items: start;
+    gap: 12px;
+  }
+}
+
+// A provider is a choice with consequences: its name, what it costs, what it does with the text
+// and the page where it says so, read together before ticking.
+.providers {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 8px;
+
+  mat-radio-button {
+    --mdc-form-field-label-text-line-height: 1.4;
+  }
+
+  ::ng-deep .mdc-form-field {
+    align-items: flex-start;
+  }
+
+  ::ng-deep .mdc-label {
+    padding-block: 9px;
+  }
+}
+
+.provider {
+  display: grid;
+  gap: 1px;
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    width: fit-content;
+  }
+}
+
+.how {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    overflow-wrap: anywhere;
+  }
+}
+
+.uses .list > li {
+  padding-inline: 0;
+}

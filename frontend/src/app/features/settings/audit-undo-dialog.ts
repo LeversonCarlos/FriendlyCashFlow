@@ -43,9 +43,6 @@ const OUTCOMES: UndoItem['outcome'][] = ['undone', 'conflict', 'notUndoable'];
     .conflict .sub {
       color: var(--fcf-warning-ink);
     }
-    fcf-icon {
-      vertical-align: -3px;
-    }
   `,
   template: `
     <ng-container *transloco="let t">
