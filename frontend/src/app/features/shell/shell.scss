@@ -39,37 +39,48 @@
   padding: 14px 10px 10px;
   border-right: 1px solid var(--fcf-line);
 
-  .top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 4px;
-  }
-
   .brand {
     min-width: 0;
     height: 28px;
     padding: 0 0 0 8px;
   }
 
-  // Material lays an icon button out for a 24px glyph; this one is smaller, so it is centred
-  // here and not by the padding Material computes.
+  .foot {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding-top: 8px;
+    border-top: 1px solid var(--fcf-line);
+  }
+
   .fold {
-    --mat-icon-button-state-layer-size: 28px;
     display: grid;
     flex: none;
     place-items: center;
-    margin-right: -4px;
+    width: 32px;
+    height: 32px;
     padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: none;
     color: var(--fcf-ink-faint);
+    cursor: pointer;
+
+    &:hover {
+      background: var(--fcf-surface);
+      color: var(--fcf-ink);
+    }
   }
 
+  // What can be recorded: three tiles in a row, icon over name. The menu below is a column of
+  // lines; a different shape is what keeps an action from reading as a place to go.
   .record {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 4px;
 
     .caption {
+      grid-column: 1 / -1;
       padding: 0 2px 2px;
       color: var(--fcf-ink-soft);
       font-size: 0.82rem;
@@ -77,30 +88,23 @@
 
     button {
       display: flex;
+      flex-direction: column;
       align-items: center;
-      gap: 9px;
-      height: 34px;
-      padding: 0 8px 0 10px;
-      border: 1px solid var(--fcf-line-strong);
+      justify-content: center;
+      gap: 3px;
+      height: 50px;
+      padding: 0;
+      border: 0;
       border-radius: 8px;
       background: var(--fcf-surface-raised);
-      color: var(--fcf-ink);
-      font-weight: 600;
-      text-align: left;
+      color: var(--fcf-ink-soft);
+      font-size: 0.74rem;
+      font-weight: 500;
       cursor: pointer;
 
       &:hover {
-        border-color: var(--fcf-brand);
         background: var(--fcf-surface);
-      }
-
-      span {
-        flex: 1;
-        min-width: 0;
-      }
-
-      kbd {
-        margin-left: 0;
+        color: var(--fcf-ink);
       }
     }
   }
@@ -126,6 +130,7 @@
   }
 
   nav a {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 11px;
@@ -140,12 +145,16 @@
       color: var(--fcf-ink);
     }
 
-    // Where you are: the line is filled and its words darken. Nothing else marks it.
+    // Where you are is said in the colour of the brand: a tinted line with a mark at its edge.
+    // The buttons that record something are outlined boxes; a place is never drawn as one.
     &.current {
-      background: var(--fcf-surface-raised);
-      box-shadow: inset 0 0 0 1px var(--fcf-line);
-      color: var(--fcf-ink);
+      background: var(--fcf-brand-soft);
+      color: var(--fcf-brand-strong);
       font-weight: 600;
+
+      fcf-icon {
+        color: var(--fcf-brand);
+      }
     }
   }
 }
@@ -162,24 +171,34 @@
       display: none;
     }
 
-    .top {
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .fold {
-      margin-right: 0;
-    }
-
     .brand {
-      padding: 0;
-    }
-
-    .record button,
-    nav a,
-    .who {
       justify-content: center;
       padding: 0;
+    }
+
+    // The strip has one column: the button that opens it back sits above the account.
+    .foot {
+      flex-direction: column-reverse;
+      gap: 6px;
+    }
+
+    // In the strip the tiles pile up as plain icons.
+    .record {
+      grid-template-columns: minmax(0, 1fr);
+
+      button {
+        height: 34px;
+      }
+    }
+
+    nav a {
+      justify-content: center;
+      padding: 0;
+    }
+
+    .who {
+      flex: none;
+      padding: 4px;
     }
   }
 }
@@ -191,13 +210,12 @@
     gap: 10px;
     padding-top: 10px;
 
-    .record button,
     nav a {
       height: 30px;
     }
 
-    .record {
-      gap: 3px;
+    .record button {
+      height: 44px;
     }
 
     nav {
@@ -212,14 +230,21 @@
 
 .who {
   display: flex;
+  flex: 1;
   align-items: center;
   gap: 10px;
+  min-width: 0;
   padding: 6px 8px;
   border: 0;
   border-radius: 8px;
   background: none;
+  color: inherit;
   cursor: pointer;
   text-align: left;
+
+  &:hover {
+    background: var(--fcf-surface);
+  }
 
   .initial {
     display: grid;
@@ -292,10 +317,25 @@ main {
   font-size: 0.82rem;
 }
 
+// What closes a line of a menu (the role in a workspace, the key of a shortcut) goes to its
+// end, so that down the menu they form a column.
+.name {
+  padding-right: 14px;
+}
+
 .role {
-  margin-left: 12px;
+  margin-left: auto;
   color: var(--fcf-ink-faint);
   font-size: 0.82rem;
+}
+
+[mat-menu-item].current {
+  color: var(--fcf-brand-strong);
+  font-weight: 600;
+
+  fcf-icon {
+    color: var(--fcf-brand);
+  }
 }
 
 hr {
@@ -304,16 +344,8 @@ hr {
   border-top: 1px solid var(--fcf-line);
 }
 
-fcf-icon {
-  vertical-align: -4px;
-}
-
-[mat-menu-item] fcf-icon {
-  margin-right: 10px;
-}
-
 kbd {
-  margin-left: 24px;
+  margin-left: auto;
   padding: 0 6px;
   border: 1px solid var(--fcf-line-strong);
   border-radius: 5px;
@@ -373,6 +405,7 @@ kbd {
       align-items: center;
       gap: 2px;
       padding: 4px 2px;
+      font-family: inherit;
       border: 0;
       background: none;
       color: var(--fcf-ink-soft);

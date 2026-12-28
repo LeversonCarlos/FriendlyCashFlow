@@ -73,3 +73,21 @@
   color: var(--fcf-ink-soft);
   text-align: center;
 }
+
+.imprint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 20px;
+  color: color-mix(in srgb, var(--cover-ink) 78%, transparent);
+  font-size: 0.9rem;
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--cover-ink);
+    text-underline-offset: 3px;
+  }
+}

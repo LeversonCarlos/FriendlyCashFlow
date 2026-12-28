@@ -69,10 +69,23 @@
       <p class="switch">
         @if (registering()) {
           {{ t('auth.haveAccount') }} <a routerLink="/sign-in">{{ t('auth.signIn') }}</a>
-        } @else {
+        } @else if (open()) {
           {{ t('auth.noAccount') }} <a routerLink="/sign-up">{{ t('auth.signUp') }}</a>
+        } @else if (open() === false) {
+          {{ t('auth.closed') }}
         }
       </p>
     </form>
   </section>
+
+  <!-- Printed on the cloth, under the label: where the book comes from. -->
+  <footer class="imprint">
+    <span>{{ t('auth.openSource') }}</span>
+    <a [href]="project.repository" target="_blank" rel="noopener">
+      <fcf-icon name="code" [size]="16" /> {{ t('auth.sourceCode') }}
+    </a>
+    <a [href]="project.readme" target="_blank" rel="noopener">
+      <fcf-icon name="book" [size]="16" /> {{ t('auth.about') }}
+    </a>
+  </footer>
 </main>

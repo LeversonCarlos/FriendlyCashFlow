@@ -36,7 +36,10 @@ interface Destination {
   primary?: boolean;
 }
 
-/** In the order of use: the day to day, then looking back and ahead, then what is set up once. */
+/**
+ * In the order of use: the day to day, then looking back and ahead, then what is set up once.
+ * The settings are not a place of the ledger: they are reached from the account, at the foot.
+ */
 const GROUPS: Destination[][] = [
   [
     { path: '/', label: 'nav.home', icon: 'home', primary: true },
@@ -53,7 +56,6 @@ const GROUPS: Destination[][] = [
     { path: '/accounts', label: 'nav.accounts', icon: 'wallet' },
     { path: '/categories', label: 'nav.categories', icon: 'categories' },
     { path: '/import', label: 'nav.import', icon: 'spreadsheet' },
-    { path: '/settings', label: 'nav.settings', icon: 'settings' },
   ],
 ];
 const DESTINATIONS = GROUPS.flat();
@@ -103,7 +105,10 @@ export class Shell {
   protected readonly groups = GROUPS;
   protected readonly kinds = KINDS;
   protected readonly primary = DESTINATIONS.filter((destination) => destination.primary);
-  protected readonly secondary = DESTINATIONS.filter((destination) => !destination.primary);
+  /** What the bar of a phone has no room for, keeping the groups it comes from. */
+  protected readonly more = GROUPS.map((group) =>
+    group.filter((destination) => !destination.primary),
+  ).filter((group) => group.length > 0);
   protected readonly offline = signal(!this.window.navigator.onLine);
   protected readonly hasCards = computed(() =>
     this.catalog.activeAccounts().some((account) => account.type === 'creditCard'),
