@@ -106,7 +106,7 @@ const html = `<!doctype html>
 </html>`;
 
 const page = join(evidence, 'guia.html');
-const pdf = join(evidence, 'Friendly Cash Flow 8 - Guia.pdf');
+const pdf = join(evidence, 'Friendly Cash Flow - Guia.pdf');
 writeFileSync(page, html, 'utf8');
 
 const browser = await chromium.launch({ channel: process.env.FCF_BROWSER_CHANNEL || undefined });

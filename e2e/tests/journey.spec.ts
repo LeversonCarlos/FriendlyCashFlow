@@ -409,6 +409,29 @@ test('the language model is set in steps, and nothing is asked of a provider bef
   await expect(page.getByRole('heading', { name: 'Nenhum modelo configurado' })).toBeVisible();
 });
 
+test('the workspace is kept in one currency, and its owner changes it', async () => {
+  await page.goto('/settings');
+  await page.getByRole('tab', { name: 'Espaço e pessoas' }).click();
+  const currency = page.getByRole('combobox', { name: 'Moeda' });
+  await expect(currency).toContainText('BRL');
+  await expect(page.getByText(/Valores aparecem como R\$\s1\.234,56/)).toBeVisible();
+
+  await currency.click();
+  await page.getByRole('option', { name: 'USD' }).click();
+  await expect(page.getByText('Moeda alterada')).toBeVisible();
+  // Nothing is converted: the same amounts are now read in the other currency, on every screen.
+  await expect(page.getByText(/Valores aparecem como US\$\s1\.234,56/)).toBeVisible();
+  await page.goto('/');
+  await expect(page.getByText(/US\$\s/).first()).toBeVisible();
+  await expect(page.getByText(/(?<!US)R\$\s/)).toHaveCount(0);
+
+  await page.goto('/settings');
+  await page.getByRole('tab', { name: 'Espaço e pessoas' }).click();
+  await page.getByRole('combobox', { name: 'Moeda' }).click();
+  await page.getByRole('option', { name: 'BRL' }).click();
+  await expect(page.getByText(/Valores aparecem como R\$\s1\.234,56/)).toBeVisible();
+});
+
 test('the language is the one of the browser', async ({ browser }) => {
   const english = await browser.newContext({ locale: 'en-US' });
   const tab = await english.newPage();

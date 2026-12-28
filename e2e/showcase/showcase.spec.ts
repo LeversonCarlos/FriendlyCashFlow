@@ -199,7 +199,7 @@ async function open(browser: Browser, viewport: typeof DESKTOP, theme: 'dark' | 
   });
   await context.addInitScript(
     (preferences) => localStorage.setItem('fcf.preferences', preferences),
-    JSON.stringify({ theme, currency: 'USD', compactMenu: null }),
+    JSON.stringify({ theme, compactMenu: null }),
   );
   const login = await context.request.post('/api/v1/auth/login', {
     data: { email: person.email, password: person.password },
@@ -212,7 +212,7 @@ test('the made-up household is recorded and photographed', async ({ browser, req
   test.setTimeout(240_000);
   mkdirSync(OUT, { recursive: true });
 
-  // The language of the request is the language the workspace starts in.
+  // The language of the request is the language the workspace starts in, and gives it its currency.
   const registered = await request.post('/api/v1/auth/register', {
     data: person,
     headers: { 'Accept-Language': 'en-US' },
@@ -221,13 +221,13 @@ test('the made-up household is recorded and photographed', async ({ browser, req
   await seed(request, (await registered.json()).accessToken);
 
   const shots: [name: string, path: string, viewport: typeof DESKTOP, theme: 'dark' | 'light'][] = [
-    ['v8-home', '/', DESKTOP, 'dark'],
-    ['v8-entries', '/entries', DESKTOP, 'light'],
-    ['v8-cashflow', '/reports?report=cashflow', DESKTOP, 'dark'],
-    ['v8-budget', '/reports?report=budget', DESKTOP, 'light'],
-    ['v8-cards', '/cards', DESKTOP, 'dark'],
-    ['v8-phone-home', '/', PHONE, 'dark'],
-    ['v8-phone-entries', '/entries', PHONE, 'light'],
+    ['home', '/', DESKTOP, 'dark'],
+    ['entries', '/entries', DESKTOP, 'light'],
+    ['cashflow', '/reports?report=cashflow', DESKTOP, 'dark'],
+    ['budget', '/reports?report=budget', DESKTOP, 'light'],
+    ['cards', '/cards', DESKTOP, 'dark'],
+    ['phone-home', '/', PHONE, 'dark'],
+    ['phone-entries', '/entries', PHONE, 'light'],
   ];
   for (const [name, path, viewport, theme] of shots) {
     const page = await open(browser, viewport, theme);

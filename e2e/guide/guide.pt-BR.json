@@ -1,9 +1,9 @@
 {
-  "title": "Friendly Cash Flow 8",
+  "title": "Friendly Cash Flow",
   "subtitle": "Guia das telas e das funcionalidades",
   "intro": [
     "O Friendly Cash Flow é um livro-caixa para a família ou para um negócio pequeno: você lança o que entra e o que sai, e ele mostra quanto há hoje, quanto deve haver no fim do mês e para onde o dinheiro está indo.",
-    "A versão 8 foi reescrita em .NET 10 e Angular 22 e continua gravando nas mesmas tabelas da versão anterior. O que é novo (espaços, tokens de API, orçamento, auditoria com desfazer) fica em tabelas à parte, de modo que voltar para a versão antiga não perde nem invalida nenhum lançamento.",
+    "A versão 7 foi reescrita em .NET 10 e Angular 22 e continua gravando nas mesmas tabelas da versão anterior. O que é novo (espaços, tokens de API, orçamento, auditoria com desfazer) fica em tabelas à parte, de modo que voltar para a versão antiga não perde nem invalida nenhum lançamento.",
     "Todas as telas têm a mesma moldura: o título à esquerda, os filtros e o mês à direita, sempre no mesmo lugar. Só a lista rola; o cabeçalho e o rodapé com os totais ficam parados.",
     "As imagens deste guia foram tiradas automaticamente do aplicativo em execução, com os dados da conta usada na captura."
   ],
