@@ -1,7 +1,9 @@
 using CashFlow.Application.Abstractions;
 using CashFlow.Application.Common;
+using CashFlow.Application.Entries;
 using CashFlow.Application.Ledger;
 using CashFlow.Domain;
+using CashFlow.Domain.Insights;
 using CashFlow.Domain.Ledger;
 using Microsoft.EntityFrameworkCore;
 
@@ -32,7 +34,7 @@ internal sealed class GetCashflowReportHandler(LedgerStatistics statistics) : IR
       var accumulated = 0m;
       foreach (var month in DateConvention.EachMonth(start, end))
       {
-         var row = GetDashboardHandler.MonthTotals(totals, month);
+         var row = GetMonthInsightsHandler.MonthTotals(totals, month);
          accumulated += row.Net;
          months.Add(new CashflowMonthDto(row.Year, row.Month, row.Income, row.Expense, row.Net, accumulated));
       }
@@ -128,13 +130,22 @@ public sealed record GetNetWorthReportQuery(DateOnly From, DateOnly To) : IQuery
 
 /// <param name="Balance">Settled balance of the accounts in use at the end of the month.</param>
 /// <param name="Projected">Balance counting what was still pending.</param>
-public sealed record NetWorthMonthDto(int Year, int Month, decimal Balance, decimal Projected, IReadOnlyList<AccountTypeBalanceDto> ByType);
+/// <param name="Income">What came into those accounts in the month, settled, transfers left out: with <paramref name="Expense"/>, why the balance moved.</param>
+/// <param name="Expense">What left those accounts in the month, settled, transfers left out.</param>
+/// <param name="KeepingUp">
+/// What the balance of the first month would have to be in this one to buy the same: that balance corrected by
+/// the consumer price index. Null when the index is not available or the period starts with nothing or in debt.
+/// </param>
+public sealed record NetWorthMonthDto(
+   int Year, int Month, decimal Balance, decimal Projected, IReadOnlyList<AccountTypeBalanceDto> ByType,
+   decimal Income = 0, decimal Expense = 0, decimal? KeepingUp = null);
 
 public sealed record AccountTypeBalanceDto(AccountType Type, decimal Balance);
 
-public sealed record NetWorthReportDto(IReadOnlyList<NetWorthMonthDto> Months, decimal Change);
+/// <param name="Inflation">Consumer price index accumulated from the first month to the last, as a fraction; null when not available.</param>
+public sealed record NetWorthReportDto(IReadOnlyList<NetWorthMonthDto> Months, decimal Change, decimal? Inflation = null);
 
-internal sealed class GetNetWorthReportHandler(IAppDbContext db, Lookups lookups) : IRequestHandler<GetNetWorthReportQuery, NetWorthReportDto>
+internal sealed class GetNetWorthReportHandler(IAppDbContext db, Lookups lookups, IndexRates indices) : IRequestHandler<GetNetWorthReportQuery, NetWorthReportDto>
 {
    public async Task<NetWorthReportDto> Handle(GetNetWorthReportQuery request, CancellationToken ct)
    {
@@ -171,7 +182,35 @@ internal sealed class GetNetWorthReportHandler(IAppDbContext db, Lookups lookups
             .ToList();
          months.Add(new NetWorthMonthDto(month.Year, month.Month, paid.Values.Sum(), projected, byType));
       }
-      return new NetWorthReportDto(months, months.Count > 0 ? months[^1].Balance - months[0].Balance : 0);
+      if (months.Count == 0) return new NetWorthReportDto(months, 0);
+
+      // The balance alone says where the money got to. What came in and went out says why, and the
+      // price index says whether what is there still buys what it bought when the period began.
+      var owners = inUse.Cast<long?>().ToArray();
+      var moved = (await db.Entries.AsNoTracking()
+            .WithoutTransfers()
+            .Between(start, end)
+            .Where(x => x.Paid && owners.Contains(x.AccountID))
+            .GroupBy(x => new { x.SearchDate.Year, x.SearchDate.Month, x.Type })
+            .Select(g => new { g.Key.Year, g.Key.Month, g.Key.Type, Total = g.Sum(x => x.EntryValue) })
+            .ToListAsync(ct))
+         .ToDictionary(x => (x.Year, x.Month, x.Type), x => x.Total);
+      var prices = months[0].Balance > 0 ? await indices.SeriesAsync(IndexRate.Ipca, ct) : null;
+      var since = new List<DateTime>();
+
+      for (var i = 0; i < months.Count; i++)
+      {
+         var month = months[i];
+         if (i > 0) since.Add(new DateTime(month.Year, month.Month, 1));
+         var inflation = i == 0 ? 0m : prices?.Accumulated(since);
+         months[i] = month with
+         {
+            Income = moved.GetValueOrDefault((month.Year, month.Month, (short)EntryType.Income)),
+            Expense = moved.GetValueOrDefault((month.Year, month.Month, (short)EntryType.Expense)),
+            KeepingUp = prices is null || inflation is null ? null : Math.Round(months[0].Balance * (1 + inflation.Value), 2)
+         };
+      }
+      return new NetWorthReportDto(months, months[^1].Balance - months[0].Balance, months.Count > 1 ? prices?.Accumulated(since) : null);
    }
 }
 

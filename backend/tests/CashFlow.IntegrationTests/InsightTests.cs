@@ -27,7 +27,7 @@ public class InsightTests(ApiFactory api)
       await ana.Expense(checking.Id, 500m, ThisMonth, "Mercado");
       await ana.Post<TransferDto>("transfers", new TransferInput(checking.Id, savings.Id, 1000m, ThisMonth));
 
-      var dashboard = await ana.Get<DashboardDto>("dashboard");
+      var dashboard = await ana.Get<MonthInsightsDto>("insights/month");
 
       Assert.Equal((4000m, 2000m, 2000m, 0.5m), (dashboard.Kpis.Income, dashboard.Kpis.Expense, dashboard.Kpis.Net, dashboard.Kpis.SavingsRate));
       Assert.Equal((2500m, 2000m, 500m), (dashboard.Kpis.Balance, dashboard.Kpis.ProjectedBalance, dashboard.Kpis.PendingExpense));
@@ -50,7 +50,7 @@ public class InsightTests(ApiFactory api)
       await ana.Expense(account.Id, 80m, Today.AddDays(3), "Internet a vencer");
       await ana.Expense(account.Id, 999m, Today.AddDays(60), "Longe demais");
 
-      var dashboard = await ana.Get<DashboardDto>("dashboard");
+      var dashboard = await ana.Get<MonthInsightsDto>("insights/month");
 
       Assert.Equal((1, 320m, 80m), (dashboard.Bills.OverdueCount, dashboard.Bills.OverdueTotal, dashboard.Bills.UpcomingExpense));
       Assert.Equal(["Condomínio atrasado", "Internet a vencer"], dashboard.Bills.Items.Select(x => x.Text));
@@ -106,7 +106,7 @@ public class InsightTests(ApiFactory api)
       // The budget of the subcategory details the one above it; the total counts the money once.
       Assert.Equal((500m, 600m), (budget.Budget, budget.Spent));
 
-      var dashboard = await ana.Get<DashboardDto>("dashboard");
+      var dashboard = await ana.Get<MonthInsightsDto>("insights/month");
       Assert.Equal(2, dashboard.Budget!.OverBudget);
       Assert.Contains(dashboard.Insights, x => x.Kind == "over-budget");
 
@@ -125,11 +125,32 @@ public class InsightTests(ApiFactory api)
       await ana.Call(HttpMethod.Put, $"accounts/{closed.Id}", new AccountInput("Poupança antiga", AccountType.Investment, Active: false));
 
       var netWorth = await ana.Get<NetWorthReportDto>($"reports/net-worth?from={ThisMonth:yyyy-MM-dd}&to={ThisMonth:yyyy-MM-dd}");
-      var dashboard = await ana.Get<DashboardDto>("dashboard");
+      var dashboard = await ana.Get<MonthInsightsDto>("insights/month");
 
       Assert.Equal(3000m, netWorth.Months[^1].Balance);
       Assert.Equal(dashboard.Kpis.Balance, netWorth.Months[^1].Balance);
       Assert.Equal(AccountType.Bank, netWorth.Months[^1].ByType.Single(x => x.Balance != 0).Type);
+   }
+
+   [Fact]
+   public async Task Net_worth_says_what_moved_it_and_what_would_keep_up_with_prices()
+   {
+      var ana = await api.RegisterAsync();
+      var account = await ana.Account("Conta");
+      var savings = await ana.Account("Reserva", AccountType.Investment);
+      await ana.Income(account.Id, 1000m, new DateOnly(2025, 10, 5), paid: true);
+      await ana.Income(account.Id, 500m, new DateOnly(2025, 11, 5), paid: true);
+      await ana.Expense(account.Id, 200m, new DateOnly(2025, 11, 20), "Mercado", paid: true);
+      await ana.Expense(account.Id, 50m, new DateOnly(2025, 12, 20), "Ainda não pago");
+      await ana.Post<TransferDto>("transfers", new TransferInput(account.Id, savings.Id, 300m, new DateOnly(2025, 12, 1)));
+
+      var report = await ana.Get<NetWorthReportDto>("reports/net-worth?from=2025-10-01&to=2025-12-31");
+
+      // Money moved between the person's own accounts is neither income nor expense; what is not paid has not moved yet.
+      Assert.Equal([(1000m, 1000m, 0m), (1300m, 500m, 200m), (1300m, 0m, 0m)], report.Months.Select(x => (x.Balance, x.Income, x.Expense)));
+      // The fake index rises 1% a month: 1000 of October needs to be 1020.10 in December to buy the same.
+      Assert.Equal([1000m, 1010m, 1020.10m], report.Months.Select(x => x.KeepingUp!.Value));
+      Assert.Equal(0.0201m, report.Inflation);
    }
 
    [Fact]
@@ -149,6 +170,8 @@ public class InsightTests(ApiFactory api)
 
       var netWorth = await ana.Get<NetWorthReportDto>("reports/net-worth?from=2025-10-01&to=2025-12-31");
       Assert.Equal([0m, 3000m, 2000m], netWorth.Months.Select(x => x.Balance));
+      // A period that starts with nothing has no purchasing power to keep up with.
+      Assert.All(netWorth.Months, x => Assert.Null(x.KeepingUp));
       Assert.Equal(2000m, netWorth.Change);
       Assert.Equal(AccountType.Bank, netWorth.Months[^1].ByType.Single().Type);
 

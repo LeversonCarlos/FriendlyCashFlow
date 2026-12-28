@@ -1,8 +1,12 @@
+using CashFlow.Application.Insights;
+using CashFlow.Domain.Insights;
 using CashFlow.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.SqlClient;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace CashFlow.IntegrationTests.Support;
 
@@ -28,6 +32,22 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
       builder.UseSetting("Compatibility:LegacyPasswordSalt", LegacySalt);
       builder.UseSetting("RateLimiting:PerMinute", "1000000");
       builder.UseSetting("RateLimiting:AuthPerMinute", "1000000");
+      // The public index API is never called from the tests.
+      builder.ConfigureTestServices(services =>
+      {
+         services.RemoveAll<IIndexRateSource>();
+         services.AddSingleton<IIndexRateSource>(Indices);
+      });
+   }
+
+   /// <summary>Stands in for the public index API.</summary>
+   public FakeIndexSource Indices { get; } = new();
+
+   /// <summary>Empties the table of index rates and makes the next report go to the (fake) source again.</summary>
+   public async Task ForgetIndicesAsync()
+   {
+      await ExecuteAsync("DELETE FROM v8_IndexRates");
+      Services.GetRequiredService<IndexRateUpdater>().Expire();
    }
 
    /// <summary>Signs up a brand-new user. Each one gets a workspace of their own, which keeps the tests independent.</summary>
@@ -69,6 +89,26 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
       await using (var scope = Services.CreateAsyncScope())
          await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.EnsureDeletedAsync();
       await base.DisposeAsync();
+   }
+}
+
+/// <summary>
+/// Made-up index rates: 1% of inflation and 0.5% of interbank rate every month of 2020 to 2025, so the
+/// expected numbers of a test can be worked out by hand.
+/// </summary>
+public sealed class FakeIndexSource : IIndexRateSource
+{
+   public bool Unreachable { get; set; }
+   public int Calls { get; private set; }
+
+   public Task<IReadOnlyList<IndexReading>> FetchAsync(string indexCode, CancellationToken ct)
+   {
+      Calls++;
+      if (Unreachable) throw new HttpRequestException("The index source is down.");
+      var rate = indexCode == IndexRate.Ipca ? 1m : 0.5m;
+      IReadOnlyList<IndexReading> readings =
+         [.. from year in Enumerable.Range(2020, 6) from month in Enumerable.Range(1, 12) select new IndexReading(year, month, rate)];
+      return Task.FromResult(readings);
    }
 }
 
