@@ -16,13 +16,13 @@ namespace CashFlow.Infrastructure.Persistence;
 
 /// <summary>
 /// One context over two generations of tables: the frozen <c>v6_*</c> schema shared with the previous
-/// versions and the additive <c>v8_*</c> tables. Multitenancy is enforced here, not in the use cases:
+/// versions and the tables added beside them. Multitenancy is enforced here, not in the use cases:
 /// tenant-owned sets are filtered by the current workspace on read and guarded on write.
 /// </summary>
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser user, LedgerChanges ledger, ChangeJournal journal)
    : DbContext(options), IAppDbContext
 {
-   public const string MigrationsHistoryTable = "v8_MigrationsHistory";
+   public const string MigrationsHistoryTable = "__EFMigrationsHistory";
 
    // Read by the query filters; evaluated on every query, so one context can serve a request that changes workspace.
    private string TenantId => user.ResourceId;

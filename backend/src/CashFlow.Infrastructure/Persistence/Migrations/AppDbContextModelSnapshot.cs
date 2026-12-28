@@ -67,7 +67,7 @@ namespace CashFlow.Infrastructure.Persistence.Migrations
 
                     b.HasKey("ResourceID");
 
-                    b.ToTable("v8_AssistantSettings", (string)null);
+                    b.ToTable("AssistantSettings", (string)null);
                 });
 
             modelBuilder.Entity("CashFlow.Domain.Auditing.AuditChange", b =>
@@ -119,7 +119,7 @@ namespace CashFlow.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ResourceID", "EntityType", "EntityID");
 
-                    b.ToTable("v8_AuditChanges", (string)null);
+                    b.ToTable("AuditChanges", (string)null);
                 });
 
             modelBuilder.Entity("CashFlow.Domain.Auditing.AuditLog", b =>
@@ -206,7 +206,7 @@ namespace CashFlow.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ResourceID", "OperationID");
 
-                    b.ToTable("v8_AuditLog", (string)null);
+                    b.ToTable("AuditLog", (string)null);
                 });
 
             modelBuilder.Entity("CashFlow.Domain.Identity.ApiToken", b =>
@@ -271,7 +271,7 @@ namespace CashFlow.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ResourceID", "UserID");
 
-                    b.ToTable("v8_ApiTokens", (string)null);
+                    b.ToTable("ApiTokens", (string)null);
                 });
 
             modelBuilder.Entity("CashFlow.Domain.Identity.LegacyUserToken", b =>
@@ -341,7 +341,7 @@ namespace CashFlow.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("UserID");
 
-                    b.ToTable("v8_RefreshTokens", (string)null);
+                    b.ToTable("RefreshTokens", (string)null);
                 });
 
             modelBuilder.Entity("CashFlow.Domain.Identity.User", b =>
@@ -418,7 +418,7 @@ namespace CashFlow.Infrastructure.Persistence.Migrations
 
                     b.HasKey("UserID");
 
-                    b.ToTable("v8_UserCredentials", (string)null);
+                    b.ToTable("UserCredentials", (string)null);
                 });
 
             modelBuilder.Entity("CashFlow.Domain.Identity.UserResource", b =>
@@ -502,7 +502,7 @@ namespace CashFlow.Infrastructure.Persistence.Migrations
 
                     b.HasKey("ResourceID");
 
-                    b.ToTable("v8_Workspaces", (string)null);
+                    b.ToTable("Workspaces", (string)null);
                 });
 
             modelBuilder.Entity("CashFlow.Domain.Identity.WorkspaceMember", b =>
@@ -527,7 +527,7 @@ namespace CashFlow.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("UserID");
 
-                    b.ToTable("v8_WorkspaceMembers", (string)null);
+                    b.ToTable("WorkspaceMembers", (string)null);
                 });
 
             modelBuilder.Entity("CashFlow.Domain.Insights.IndexRate", b =>
@@ -548,7 +548,7 @@ namespace CashFlow.Infrastructure.Persistence.Migrations
 
                     b.HasKey("IndexCode", "Year", "Month");
 
-                    b.ToTable("v8_IndexRates", (string)null);
+                    b.ToTable("IndexRates", (string)null);
                 });
 
             modelBuilder.Entity("CashFlow.Domain.Ledger.Account", b =>
@@ -697,7 +697,7 @@ namespace CashFlow.Infrastructure.Persistence.Migrations
 
                     b.HasKey("ResourceID", "CategoryID");
 
-                    b.ToTable("v8_CategoryBudgets", (string)null);
+                    b.ToTable("CategoryBudgets", (string)null);
                 });
 
             modelBuilder.Entity("CashFlow.Domain.Ledger.Entry", b =>
@@ -967,7 +967,7 @@ namespace CashFlow.Infrastructure.Persistence.Migrations
                     b.HasIndex("ResourceID", "Type", "Key")
                         .IsUnique();
 
-                    b.ToTable("v8_StatementAliases", (string)null);
+                    b.ToTable("StatementAliases", (string)null);
                 });
 
             modelBuilder.Entity("CashFlow.Domain.Auditing.AuditChange", b =>

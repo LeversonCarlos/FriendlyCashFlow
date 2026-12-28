@@ -12,7 +12,7 @@ using Microsoft.Data.SqlClient;
 namespace CashFlow.IntegrationTests;
 
 /// <summary>
-/// The promise of v8: it works on the database of the previous version and leaves it valid for that version.
+/// The promise made to who comes from the previous version: the application works on the database of the previous version and leaves it valid for that version.
 /// These tests play the legacy application by reading and writing its tables directly.
 /// </summary>
 [Collection(ApiCollection.Name)]
@@ -59,7 +59,7 @@ public class LegacyCompatibilityTests(ApiFactory api)
    }
 
    [Fact]
-   public async Task A_user_created_in_v8_has_everything_the_previous_version_expects()
+   public async Task A_user_created_here_has_everything_the_previous_version_expects()
    {
       var ana = await api.RegisterAsync();
       var user = new SqlParameter("@user", ana.User.UserId);
@@ -75,7 +75,7 @@ public class LegacyCompatibilityTests(ApiFactory api)
    }
 
    [Fact]
-   public async Task What_v8_writes_follows_the_derived_columns_of_the_previous_version()
+   public async Task What_is_written_follows_the_derived_columns_of_the_previous_version()
    {
       var ana = await api.RegisterAsync();
       var account = await ana.Account("Conta");
@@ -121,9 +121,9 @@ public class LegacyCompatibilityTests(ApiFactory api)
    public async Task The_previous_version_finds_its_migration_history_and_no_changed_table()
    {
       Assert.Equal(12, await api.QueryScalarAsync<int>("SELECT COUNT(*) FROM v6_MigrationsHistory"));
-      Assert.Equal(0, await api.QueryScalarAsync<int>("SELECT COUNT(*) FROM v8_MigrationsHistory WHERE MigrationId LIKE '%Initial' AND MigrationId NOT LIKE '%V8Initial'"));
+      Assert.Equal(0, await api.QueryScalarAsync<int>("SELECT COUNT(*) FROM __EFMigrationsHistory WHERE MigrationId < '2026'"));
 
-      // v8 adds tables; it never adds a column to the ones it inherited.
+      // Tables are added; never a column to the ones it inherited.
       Assert.Equal(19, await api.QueryScalarAsync<int>("SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'v6_dataEntries'"));
       Assert.Equal("varchar", await api.QueryScalarAsync<string>(
          "SELECT DATA_TYPE FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'v6_dataEntries' AND COLUMN_NAME = 'Text'"));
@@ -172,7 +172,7 @@ public class LegacyCompatibilityTests(ApiFactory api)
    }
 
    private Task<string> StoredHashAsync(string userId) => api.QueryScalarAsync<string>(
-      "SELECT ISNULL((SELECT PasswordHash FROM v8_UserCredentials WHERE UserID = @user), '')", new SqlParameter("@user", userId));
+      "SELECT ISNULL((SELECT PasswordHash FROM UserCredentials WHERE UserID = @user), '')", new SqlParameter("@user", userId));
 
    private Task<string> LegacyColumnAsync(string userId) => api.QueryScalarAsync<string>(
       "SELECT PasswordHash FROM v6_identityUsers WHERE UserID = @user", new SqlParameter("@user", userId));

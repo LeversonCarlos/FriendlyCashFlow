@@ -21,8 +21,24 @@ public static class Loc
       return args.Length == 0 ? template : string.Format(culture, template, args);
    }
 
-   /// <summary>Amount in the currency of the workspace, with the separators of the reader's language.</summary>
-   public static string Money(decimal value) => $"R$ {value.ToString("N2", CultureInfo.CurrentUICulture)}";
+   /// <summary>
+   /// An amount with the separators of the reader's language and no currency symbol: these sentences are
+   /// kept (the audit trail) and read in workspaces of any currency.
+   /// </summary>
+   public static string Money(decimal value) => value.ToString("N2", CultureInfo.CurrentUICulture);
+
+   /// <summary>The currency of the country whose language the person is reading: what a new workspace starts in.</summary>
+   public static string Currency
+   {
+      get
+      {
+         var culture = CultureInfo.CurrentUICulture;
+         var name = SupportedCultures.FirstOrDefault(x => x == culture.Name)
+            ?? SupportedCultures.FirstOrDefault(x => x.StartsWith(culture.TwoLetterISOLanguageName, StringComparison.Ordinal))
+            ?? SupportedCultures[0];
+         return new RegionInfo(name).ISOCurrencySymbol;
+      }
+   }
 
    /// <summary>A calendar date the short way of the reader's language: 28/12/2026 in Portuguese.</summary>
    public static string Date(DateTime value) => value.ToString("d", CultureInfo.CurrentUICulture);

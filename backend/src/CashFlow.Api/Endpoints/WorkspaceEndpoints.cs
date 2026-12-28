@@ -7,7 +7,9 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace CashFlow.Api.Endpoints;
 
-public sealed record WorkspaceRequest(string Name);
+/// <param name="Name">How the workspace is called.</param>
+/// <param name="Currency">ISO 4217 code (BRL, USD). Optional: on creation it follows the language of the request, on change it stays as it is.</param>
+public sealed record WorkspaceRequest(string Name, string? Currency = null);
 public sealed record AddMemberRequest(string Email, WorkspaceRole Role);
 public sealed record ChangeRoleRequest(WorkspaceRole Role);
 public sealed record CreateApiTokenRequest(string Name, bool CanWrite = false, int? ExpiresInDays = null);
@@ -40,12 +42,13 @@ internal static class WorkspaceEndpoints
       var workspace = api.MapGroup("/workspace").WithTags("Workspace");
 
       workspace.MapPost("", async (WorkspaceRequest body, IDispatcher dispatcher, SessionCookie cookie, CancellationToken ct) =>
-            cookie.Open(await dispatcher.Send(new CreateWorkspaceCommand(body.Name), ct)))
+            cookie.Open(await dispatcher.Send(new CreateWorkspaceCommand(body.Name, body.Currency), ct)))
          .WithSummary("Create another workspace and switch to it");
 
       workspace.MapPut("", (WorkspaceRequest body, IDispatcher dispatcher, CancellationToken ct) =>
-            dispatcher.NoContent(new RenameWorkspaceCommand(body.Name), ct))
-         .WithSummary("Rename the current workspace");
+            dispatcher.NoContent(new ChangeWorkspaceCommand(body.Name, body.Currency), ct))
+         .WithSummary("Rename the current workspace or change its currency")
+         .WithDescription("The currency says how amounts are written and which economic indices the reports use (inflation, reference rate). It converts nothing.");
 
       workspace.MapGet("/members", (IDispatcher dispatcher, CancellationToken ct) => dispatcher.Send(new ListMembersQuery(), ct))
          .WithSummary("People who share the current workspace");

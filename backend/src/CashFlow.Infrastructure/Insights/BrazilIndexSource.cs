@@ -7,23 +7,36 @@ using CashFlow.Domain.Insights;
 namespace CashFlow.Infrastructure.Insights;
 
 /// <summary>
-/// Reads the monthly series of the Banco Central do Brasil (SGS), a public API that needs no key.
-/// The request is only the number of the series: nothing about who is asking leaves the server.
+/// The indices of the Brazilian real, read from the Banco Central do Brasil (SGS), a public API that needs
+/// no key. The request is only the number of the series: nothing about who is asking leaves the server.
 /// </summary>
-internal sealed class BancoCentralIndexSource(HttpClient http) : IIndexRateSource
+internal sealed class BrazilIndexSource(HttpClient http) : IEconomicIndexSource
 {
    public const string BaseAddress = "https://api.bcb.gov.br/";
-   public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(8);
 
-   /// <summary>Several times the whole history of a monthly series; an answer beyond this is not what was asked for and is refused.</summary>
-   public const int MaxResponseBytes = 512 * 1024;
+   /// <summary>Consumer price index (IBGE), the official inflation. Series 433: variation in the month, in percent.</summary>
+   private static readonly EconomicIndex Ipca = new("IPCA", "IBGE");
 
-   /// <summary>IPCA: monthly variation (433). CDI: accumulated in the month (4391). Both in percent.</summary>
-   private static readonly Dictionary<string, int> Series = new() { [IndexRate.Ipca] = 433, [IndexRate.Cdi] = 4391 };
+   /// <summary>Interbank deposit rate, the usual yardstick for fixed income. Series 4391: accumulated in the month, in percent.</summary>
+   private static readonly EconomicIndex Cdi = new("CDI", "Banco Central do Brasil");
 
-   public async Task<IReadOnlyList<IndexReading>> FetchAsync(string indexCode, CancellationToken ct)
+   public string Currency => "BRL";
+
+   public EconomicIndex? Of(IndexKind kind) => kind switch
    {
-      if (!Series.TryGetValue(indexCode, out var series)) throw new ArgumentOutOfRangeException(nameof(indexCode), indexCode, "Unknown index.");
+      IndexKind.Prices => Ipca,
+      IndexKind.Reference => Cdi,
+      _ => null
+   };
+
+   public async Task<IReadOnlyList<IndexReading>> FetchAsync(IndexKind kind, CancellationToken ct)
+   {
+      var series = kind switch
+      {
+         IndexKind.Prices => 433,
+         IndexKind.Reference => 4391,
+         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown index.")
+      };
 
       using var response = await http.GetAsync($"dados/serie/bcdata.sgs.{series}/dados?formato=json", ct);
       response.EnsureSuccessStatusCode();

@@ -4,7 +4,7 @@ namespace CashFlow.Domain.Assistant;
 
 /// <summary>
 /// The language model a workspace chose for what the rules of the application do not read by themselves.
-/// One row per workspace, in a v8 table.
+/// One row per workspace, in a table of its own.
 /// </summary>
 public class AssistantSetting : ITenantOwned
 {

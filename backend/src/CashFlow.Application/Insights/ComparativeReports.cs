@@ -10,9 +10,10 @@ using Microsoft.EntityFrameworkCore;
 namespace CashFlow.Application.Insights;
 
 /// <summary>The month the "real" amounts are expressed in: the last one with a published price index.</summary>
-public sealed record IndexReferenceDto(int Year, int Month)
+/// <param name="Index">The short name of the price index of the workspace's currency: IPCA, CPI-U.</param>
+public sealed record IndexReferenceDto(string Index, int Year, int Month)
 {
-   internal static IndexReferenceDto? Of(IndexSeries? series) => series is null ? null : new(series.ReferenceYear, series.ReferenceMonth);
+   internal static IndexReferenceDto? Of(IndexSeries? series) => series is null ? null : new(series.Code, series.ReferenceYear, series.ReferenceMonth);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -29,7 +30,7 @@ public sealed record RealAmountsDto(decimal Income, decimal Expense, decimal Net
 public sealed record YearTotalsDto(
    int Year, int Months, decimal Income, decimal Expense, decimal Net, decimal? SavingsRate, decimal? Inflation, RealAmountsDto? Real);
 
-/// <param name="IndexAvailable">False when the price index could not be obtained: the report comes without the corrected amounts.</param>
+/// <param name="IndexAvailable">False when the currency of the workspace has no price index here, or it could not be obtained: the report comes without the corrected amounts.</param>
 public sealed record YearsReportDto(bool IndexAvailable, IndexReferenceDto? Reference, IReadOnlyList<YearTotalsDto> Years);
 
 internal sealed class GetYearsReportHandler(LedgerStatistics statistics, IndexRates indices) : IRequestHandler<GetYearsReportQuery, YearsReportDto>
@@ -38,7 +39,7 @@ internal sealed class GetYearsReportHandler(LedgerStatistics statistics, IndexRa
    {
       var (start, end) = DateConvention.Months(request.From, request.To);
       var totals = await statistics.ByMonthAndCategoryAsync(start, end, ct);
-      var prices = await indices.SeriesAsync(IndexRate.Ipca, ct);
+      var prices = await indices.SeriesAsync(IndexKind.Prices, ct);
 
       var years = new List<YearTotalsDto>();
       foreach (var months in DateConvention.EachMonth(start, end).GroupBy(x => x.Year))
@@ -94,7 +95,7 @@ internal sealed class GetCategoryShareReportHandler(LedgerStatistics statistics,
       var (start, end) = DateConvention.Months(request.From, request.To);
       var branches = await CategoryBranches.OpenAsync(lookups, request.CategoryId, ct);
       var totals = await statistics.ByMonthAndCategoryAsync(start, end, ct);
-      var prices = await indices.SeriesAsync(IndexRate.Ipca, ct);
+      var prices = await indices.SeriesAsync(IndexKind.Prices, ct);
 
       var years = DateConvention.EachMonth(start, end).Select(x => x.Year).Distinct()
          .Select(year => new YearIncomeExpenseDto(
@@ -290,7 +291,7 @@ internal sealed class GetRecurringReportHandler(IAppDbContext db, Lookups lookup
 }
 
 // ---------------------------------------------------------------------------------------------
-// Yield: what the investments paid, against the interbank rate
+// Yield: what the investments paid, against the reference rate of the currency
 // ---------------------------------------------------------------------------------------------
 
 public sealed record GetYieldReportQuery(DateOnly From, DateOnly To) : IQuery<YieldReportDto>;
@@ -300,12 +301,15 @@ public sealed record AccountReferenceDto(long Id, string Text);
 /// <param name="Yield">Income minus expenses recorded on the investment accounts in the year; transfers are not income.</param>
 /// <param name="AverageBalance">Average of the balances those accounts held at the end of each month.</param>
 /// <param name="Rate">Yield divided by the average balance; absent when there was no balance.</param>
-/// <param name="Cdi">Interbank rate accumulated in the same months, as a fraction.</param>
-/// <param name="PercentOfCdi">Rate divided by the interbank rate: 1.05 means 105% of it.</param>
-public sealed record YieldYearDto(int Year, int Months, decimal Yield, decimal AverageBalance, decimal? Rate, decimal? Cdi, decimal? PercentOfCdi);
+/// <param name="Reference">Reference rate accumulated in the same months, as a fraction.</param>
+/// <param name="PercentOfReference">Rate divided by the reference rate: 1.05 means 105% of it.</param>
+public sealed record YieldYearDto(
+   int Year, int Months, decimal Yield, decimal AverageBalance, decimal? Rate, decimal? Reference, decimal? PercentOfReference);
 
+/// <param name="IndexAvailable">False when the currency of the workspace has no reference rate here, or it could not be obtained.</param>
+/// <param name="Index">The short name of that reference rate: CDI, T-Bills.</param>
 /// <param name="Accounts">The investment accounts considered, the ones no longer in use included.</param>
-public sealed record YieldReportDto(bool IndexAvailable, IReadOnlyList<AccountReferenceDto> Accounts, IReadOnlyList<YieldYearDto> Years);
+public sealed record YieldReportDto(bool IndexAvailable, string? Index, IReadOnlyList<AccountReferenceDto> Accounts, IReadOnlyList<YieldYearDto> Years);
 
 internal sealed class GetYieldReportHandler(IAppDbContext db, IndexRates indices) : IRequestHandler<GetYieldReportQuery, YieldReportDto>
 {
@@ -314,7 +318,7 @@ internal sealed class GetYieldReportHandler(IAppDbContext db, IndexRates indices
       var (start, end) = DateConvention.Months(request.From, request.To);
       var accounts = await db.Accounts.AsNoTracking().Where(x => x.Type == (short)AccountType.Investment).OrderBy(x => x.Text).ToListAsync(ct);
       var ids = accounts.Select(x => x.AccountID).ToArray();
-      var interbank = await indices.SeriesAsync(IndexRate.Cdi, ct);
+      var reference = await indices.SeriesAsync(IndexKind.Reference, ct);
 
       var earned = (await db.Entries.WithoutTransfers().Between(start, end)
             .Where(x => x.AccountID != null && ids.Contains(x.AccountID.Value))
@@ -339,10 +343,12 @@ internal sealed class GetYieldReportHandler(IAppDbContext db, IndexRates indices
          }
          var average = Math.Round(held / months.Count(), 2);
          decimal? rate = average > 0 ? Math.Round(yield / average, 4) : null;
-         var cdi = interbank?.Accumulated(months);
-         years.Add(new YieldYearDto(months.Key, months.Count(), yield, average, rate, cdi, rate.HasValue && cdi is > 0 ? Math.Round(rate.Value / cdi.Value, 4) : null));
+         var accumulated = reference?.Accumulated(months);
+         years.Add(new YieldYearDto(
+            months.Key, months.Count(), yield, average, rate, accumulated,
+            rate.HasValue && accumulated is > 0 ? Math.Round(rate.Value / accumulated.Value, 4) : null));
       }
-      return new YieldReportDto(interbank is not null, [.. accounts.Select(x => new AccountReferenceDto(x.AccountID, x.Text))], years);
+      return new YieldReportDto(reference is not null, reference?.Code, [.. accounts.Select(x => new AccountReferenceDto(x.AccountID, x.Text))], years);
    }
 }
 

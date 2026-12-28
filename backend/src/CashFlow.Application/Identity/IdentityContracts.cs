@@ -2,7 +2,8 @@ using CashFlow.Domain;
 
 namespace CashFlow.Application.Identity;
 
-public sealed record WorkspaceDto(string Id, string Name, WorkspaceRole Role, bool Current);
+/// <param name="Currency">ISO 4217 code of the money the workspace is kept in.</param>
+public sealed record WorkspaceDto(string Id, string Name, WorkspaceRole Role, bool Current, string Currency);
 
 /// <param name="Actor"><c>user</c> for a person, <c>apiToken</c> for an integration or AI agent.</param>
 /// <param name="CanWrite">Whether the caller may create or change data in the current workspace.</param>

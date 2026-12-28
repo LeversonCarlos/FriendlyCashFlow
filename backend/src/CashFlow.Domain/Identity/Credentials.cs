@@ -1,6 +1,6 @@
 namespace CashFlow.Domain.Identity;
 
-// The types in this file live in v8_* tables: additive, invisible to the legacy application.
+// The types in this file live in tables of their own: additive, invisible to the legacy application.
 
 /// <summary>Strong password hash and lockout state of a user.</summary>
 public class UserCredential
@@ -13,7 +13,7 @@ public class UserCredential
    public DateTime? LockoutEnd { get; private set; }
    public DateTime UpdatedAt { get; private set; }
 
-   /// <summary>False for users of the previous version that have not signed in to v8 yet.</summary>
+   /// <summary>False for users of the previous version that have not signed in here yet.</summary>
    public bool HasPassword => PasswordHash.Length > 0;
 
    public static UserCredential For(string userId, string passwordHash, DateTime now) =>

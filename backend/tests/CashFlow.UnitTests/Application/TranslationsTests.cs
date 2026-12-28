@@ -17,8 +17,19 @@ public partial class TranslationsTests
    [Fact]
    public void Arguments_are_formatted_for_the_language_of_the_reader()
    {
-      Assert.Equal("R$ 1.234,50", In("pt-BR", () => Loc.Money(1234.5m)));
-      Assert.Equal("R$ 1,234.50", In("en-US", () => Loc.Money(1234.5m)));
+      Assert.Equal("1.234,50", In("pt-BR", () => Loc.Money(1234.5m)));
+      Assert.Equal("1,234.50", In("en-US", () => Loc.Money(1234.5m)));
+   }
+
+   [Fact]
+   public void A_new_workspace_starts_in_the_currency_of_the_readers_language()
+   {
+      Assert.Equal("BRL", In("pt-BR", () => Loc.Currency));
+      Assert.Equal("USD", In("en-US", () => Loc.Currency));
+      Assert.Equal("BRL", In("pt-PT", () => Loc.Currency));
+      Assert.Equal("USD", In("en-GB", () => Loc.Currency));
+      // A language the application does not speak reads Portuguese, and starts in its currency.
+      Assert.Equal("BRL", In("fr-FR", () => Loc.Currency));
    }
 
    [Fact]

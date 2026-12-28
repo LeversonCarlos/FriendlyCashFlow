@@ -41,11 +41,11 @@ public sealed class Sessions(
    {
       var memberships = await db.WorkspaceMembers.AsNoTracking()
          .Where(x => x.UserID == user.UserID)
-         .Join(db.Workspaces, m => m.ResourceID, w => w.ResourceID, (m, w) => new { w.ResourceID, w.Name, m.Role })
+         .Join(db.Workspaces, m => m.ResourceID, w => w.ResourceID, (m, w) => new { w.ResourceID, w.Name, w.Currency, m.Role })
          .OrderBy(x => x.Name)
          .ToListAsync(ct);
       var all = memberships
-         .Select(x => new WorkspaceDto(x.ResourceID, x.Name, (WorkspaceRole)x.Role, x.ResourceID == session.ResourceId))
+         .Select(x => new WorkspaceDto(x.ResourceID, x.Name, (WorkspaceRole)x.Role, x.ResourceID == session.ResourceId, x.Currency))
          .ToList();
       var current = all.FirstOrDefault(x => x.Current) ?? throw Errors.Forbidden("Você não participa mais deste espaço.");
 

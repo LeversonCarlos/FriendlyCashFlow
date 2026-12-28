@@ -70,7 +70,8 @@ internal static class InsightEndpoints
 
       reports.MapGet("/yield", (DateOnly from, DateOnly to, IDispatcher dispatcher, CancellationToken ct) =>
             dispatcher.Send(new GetYieldReportQuery(from, to), ct))
-         .WithSummary("What the investment accounts paid each year, against the interbank rate (CDI)");
+         .WithSummary("What the investment accounts paid each year, against the reference rate of the workspace's currency")
+         .WithDescription("The reference rate is the usual yardstick of that currency (CDI for BRL, Treasury bills for USD); a currency without one gets the yield alone.");
 
       reports.MapGet("/commitments", (IDispatcher dispatcher, CancellationToken ct, int months = 12) =>
             dispatcher.Send(new GetCommitmentsQuery(months), ct))

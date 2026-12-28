@@ -111,6 +111,7 @@ internal static class Translations
       ["Minhas finanças"] = "My finances",
       ["Finanças de {0}"] = "{0}'s finances",
       ["Papel inválido."] = "Invalid role.",
+      ["Moeda inválida."] = "Invalid currency.",
       ["Não há conta com este e-mail. Peça para a pessoa se cadastrar primeiro."] = "No account uses this e-mail. Ask the person to sign up first.",
       ["Esta pessoa já participa do espaço."] = "This person is already a member of the workspace.",
       ["O espaço precisa de ao menos um proprietário."] = "The workspace needs at least one owner.",

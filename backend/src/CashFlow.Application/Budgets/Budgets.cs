@@ -11,7 +11,7 @@ namespace CashFlow.Application.Budgets;
 /// <param name="Spent">Realised in the month, subcategories included.</param>
 /// <param name="Ratio">Spent ÷ budget; zero when there is no budget.</param>
 /// <param name="Average">Monthly average of the six previous months.</param>
-/// <param name="Source"><c>category</c> (set in v8), <c>legacy</c> (inherited from the previous version) or <c>none</c>.</param>
+/// <param name="Source"><c>category</c> (a ceiling set on the category), <c>legacy</c> (inherited from the previous version) or <c>none</c>.</param>
 public sealed record BudgetLineDto(
    long CategoryId, string CategoryText, EntryType Type, int Level,
    decimal Budget, decimal Spent, decimal Remaining, decimal Ratio, decimal Average, string Source);
@@ -151,7 +151,7 @@ public sealed class BudgetCalculator(IAppDbContext db, LedgerStatistics statisti
          spent.Count > 0 ? Math.Round(spent.Average(), 2) : 0, spent.Count(x => x > total), spent.Sum(x => Math.Max(0, x - total)), lines);
    }
 
-   /// <summary>Budgets set in v8; while there are none, the per-pattern budgets of the previous version, summed by category.</summary>
+   /// <summary>Budgets set per category; while there are none, the per-pattern budgets of the previous version, summed by category.</summary>
    private async Task<(Dictionary<long, decimal> Budgets, string Source)> BudgetsAsync(CancellationToken ct)
    {
       var current = await db.CategoryBudgets.AsNoTracking().ToDictionaryAsync(x => x.CategoryID, x => x.Value, ct);

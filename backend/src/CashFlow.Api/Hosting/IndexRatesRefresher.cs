@@ -3,7 +3,7 @@ using CashFlow.Application.Insights;
 namespace CashFlow.Api.Hosting;
 
 /// <summary>
-/// Keeps the public economic indices (inflation, interbank rate) up to date: shortly after the start and then
+/// Keeps the public economic indices (inflation, reference rate) of the currencies in use up to date: shortly after the start and then
 /// a few times a day. The updater itself refuses to go to the source more than once a day, and a failure
 /// only means the reports come without the corrected amounts.
 /// </summary>
@@ -20,7 +20,7 @@ internal sealed class IndexRatesRefresher(IndexRateUpdater updater) : Background
          using var timer = new PeriodicTimer(Interval);
          do
          {
-            await updater.EnsureAsync(stoppingToken);
+            await updater.EnsureInUseAsync(stoppingToken);
          } while (await timer.WaitForNextTickAsync(stoppingToken));
       }
       catch (OperationCanceledException)

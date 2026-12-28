@@ -13,7 +13,7 @@ public class User : LegacyEntity
    /// <summary>The e-mail address, lower-cased. It is the sign-in name.</summary>
    public string UserName { get; private set; } = default!;
 
-   /// <summary>MD5 hash of the previous versions. v8 authenticates against <see cref="UserCredential"/>; this column only serves a rollback.</summary>
+   /// <summary>MD5 hash of the previous versions. The application authenticates against <see cref="UserCredential"/>; this column only serves a rollback.</summary>
    public string PasswordHash { get; private set; } = default!;
 
    /// <summary>Display name.</summary>
@@ -65,7 +65,7 @@ public class UserResource : LegacyEntity
 
 /// <summary>
 /// Legacy role row. Its key is (user, role), so a user holds roles on a single resource at a time:
-/// the one currently selected. v8 keeps the real memberships in <see cref="WorkspaceMember"/>.
+/// the one currently selected. The real memberships are kept in <see cref="WorkspaceMember"/>.
 /// </summary>
 public class UserRole : LegacyEntity
 {
@@ -86,7 +86,7 @@ public class UserRole : LegacyEntity
    public void MoveTo(string resourceId) => ResourceID = resourceId;
 }
 
-/// <summary>Refresh tokens of the previous versions. Unused by v8, mapped only to keep the schema whole.</summary>
+/// <summary>Refresh tokens of the previous versions. Unused here, mapped only to keep the schema whole.</summary>
 public class LegacyUserToken
 {
    private LegacyUserToken() { }

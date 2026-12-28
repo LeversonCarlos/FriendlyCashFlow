@@ -54,7 +54,7 @@ public class AssistantTests(ApiFactory api)
 
       // The key is in the database, but not as something that can be read there, and it is never given back.
       var workspace = new SqlParameter("@id", ana.User.Workspace.Id);
-      var stored = await api.QueryScalarAsync<string>("SELECT KeyCipher FROM v8_AssistantSettings WHERE ResourceID = @id", workspace);
+      var stored = await api.QueryScalarAsync<string>("SELECT KeyCipher FROM AssistantSettings WHERE ResourceID = @id", workspace);
       Assert.DoesNotContain("chave-de-teste", stored);
       Assert.DoesNotContain(Key, JsonSerializer.Serialize(await ana.Get<AssistantDto>("assistant")));
 
@@ -78,7 +78,7 @@ public class AssistantTests(ApiFactory api)
       // Removing takes the key with it.
       await ana.Call(HttpMethod.Delete, "assistant");
       Assert.False((await ana.Get<AssistantDto>("assistant")).Available);
-      Assert.Equal(0, await api.QueryScalarAsync<int>("SELECT COUNT(*) FROM v8_AssistantSettings WHERE ResourceID = @id", new SqlParameter("@id", ana.User.Workspace.Id)));
+      Assert.Equal(0, await api.QueryScalarAsync<int>("SELECT COUNT(*) FROM AssistantSettings WHERE ResourceID = @id", new SqlParameter("@id", ana.User.Workspace.Id)));
    }
 
    [Fact]

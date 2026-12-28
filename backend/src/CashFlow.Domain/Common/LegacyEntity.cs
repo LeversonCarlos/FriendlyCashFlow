@@ -2,7 +2,7 @@ namespace CashFlow.Domain.Common;
 
 /// <summary>
 /// Base of every table inherited from the previous versions (v6_*).
-/// The physical schema of these tables is frozen: v8 reads and writes them exactly like the
+/// The physical schema of these tables is frozen: the application reads and writes them exactly like the
 /// legacy application does, so a rollback remains possible.
 /// </summary>
 public abstract class LegacyEntity

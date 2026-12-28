@@ -11,8 +11,8 @@ namespace CashFlow.Infrastructure.Persistence.Migrations
     /// already has them this migration is recorded as applied without running (see DatabaseInitializer).
     /// </summary>
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261227000000_V6Baseline")]
-    public partial class V6Baseline : Migration
+    [Migration("20261227000000_LegacyBaseline")]
+    public partial class LegacyBaseline : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)

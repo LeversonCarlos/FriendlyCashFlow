@@ -6,9 +6,9 @@ using Microsoft.Extensions.Logging;
 namespace CashFlow.Infrastructure.Persistence;
 
 /// <summary>
-/// Brings a database to the v8 schema whatever its starting point:
+/// Brings a database to the current schema whatever its starting point:
 /// <list type="bullet">
-/// <item>a database of the previous version — its tables are adopted as they are and only the v8 tables are created;</item>
+/// <item>a database of the previous version — its tables are adopted as they are and only the new tables are created;</item>
 /// <item>an empty or missing database — everything is created, and the legacy migration history is written too,
 /// so the previous version also accepts the database.</item>
 /// </list>
@@ -16,7 +16,7 @@ namespace CashFlow.Infrastructure.Persistence;
 public sealed class DatabaseInitializer(AppDbContext db, ILogger<DatabaseInitializer> logger)
 {
    /// <summary>Migration that creates the tables of the previous versions.</summary>
-   public const string BaselineMigration = "20261227000000_V6Baseline";
+   public const string BaselineMigration = "20261227000000_LegacyBaseline";
 
    /// <summary>Every migration of the previous version, which checks this list on start-up.</summary>
    private static readonly string[] LegacyMigrations =

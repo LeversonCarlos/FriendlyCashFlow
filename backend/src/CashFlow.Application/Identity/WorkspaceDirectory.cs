@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace CashFlow.Application.Identity;
 
 /// <summary>
-/// Knows which workspaces a user belongs to. Also bridges the two models of tenancy: v8 keeps
+/// Knows which workspaces a user belongs to. Also bridges the two models of tenancy: the application keeps
 /// memberships in its own tables and mirrors the selected one into the legacy tables, so the
 /// previous version keeps working on the same database.
 /// </summary>
@@ -28,9 +28,9 @@ public sealed class WorkspaceDirectory(IAppDbContext db, CurrentUser session)
    }
 
    /// <summary>Creates a workspace owned by the user, with a starter set of accounts and categories.</summary>
-   public async Task<WorkspaceMember> CreateAsync(User user, string name, CancellationToken ct)
+   public async Task<WorkspaceMember> CreateAsync(User user, string name, CancellationToken ct, string? currency = null)
    {
-      var workspace = Workspace.Create(name);
+      var workspace = Workspace.Create(name, currency ?? Loc.Currency);
       var member = WorkspaceMember.Join(workspace.ResourceID, user.UserID, WorkspaceRole.Owner);
       db.Workspaces.Add(workspace);
       db.WorkspaceMembers.Add(member);
@@ -41,7 +41,7 @@ public sealed class WorkspaceDirectory(IAppDbContext db, CurrentUser session)
       return member;
    }
 
-   /// <summary>Makes the workspace the selected one, in v8 and in the tables the previous version reads.</summary>
+   /// <summary>Makes the workspace the selected one, here and in the tables the previous version reads.</summary>
    public async Task SelectAsync(User user, WorkspaceMember member, CancellationToken ct)
    {
       user.SelectWorkspace(member.ResourceID);
@@ -75,7 +75,7 @@ public sealed class WorkspaceDirectory(IAppDbContext db, CurrentUser session)
       var known = await db.Workspaces.Where(x => resourceIds.Contains(x.ResourceID)).Select(x => x.ResourceID).ToListAsync(ct);
       foreach (var resourceId in resourceIds)
       {
-         if (!known.Contains(resourceId)) db.Workspaces.Add(Workspace.Create(Loc.T("Finanças de {0}", user.Text), resourceId));
+         if (!known.Contains(resourceId)) db.Workspaces.Add(Workspace.Create(Loc.T("Finanças de {0}", user.Text), Loc.Currency, resourceId));
          var role = roles.Where(x => x.ResourceID == resourceId && Enum.TryParse<WorkspaceRole>(x.RoleID, out _))
             .Select(x => Enum.Parse<WorkspaceRole>(x.RoleID)).DefaultIfEmpty(WorkspaceRole.Owner).Max();
          db.WorkspaceMembers.Add(WorkspaceMember.Join(resourceId, user.UserID, role));

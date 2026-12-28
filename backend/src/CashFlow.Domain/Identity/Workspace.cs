@@ -14,17 +14,29 @@ public class Workspace
 
    public string ResourceID { get; private set; } = default!;
    public string Name { get; private set; } = default!;
-   public string Currency { get; private set; } = "BRL";
+
+   /// <summary>ISO 4217 code of the money the workspace is kept in. It decides how amounts are written and which economic indices apply.</summary>
+   public string Currency { get; private set; } = default!;
    public DateTime CreatedAt { get; private set; }
 
-   public static Workspace Create(string name, string? resourceId = null) => new()
+   public static Workspace Create(string name, string currency, string? resourceId = null) => new()
    {
       ResourceID = resourceId ?? Guid.NewGuid().ToString(),
       Name = Require.Text(name, "name", NameMaxLength),
+      Currency = CurrencyCode(currency),
       CreatedAt = DateTime.UtcNow
    };
 
    public void Rename(string name) => Name = Require.Text(name, "name", NameMaxLength);
+
+   public void ChangeCurrency(string currency) => Currency = CurrencyCode(currency);
+
+   private static string CurrencyCode(string? value)
+   {
+      var code = (value ?? string.Empty).Trim().ToUpperInvariant();
+      if (code.Length != 3 || !code.All(char.IsAsciiLetterUpper)) throw new DomainException("Moeda inválida.") { Field = "currency" };
+      return code;
+   }
 }
 
 public class WorkspaceMember

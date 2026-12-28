@@ -11,22 +11,22 @@ namespace CashFlow.Infrastructure.Persistence.Migrations
     /// price indices. Additive only: nothing the previous versions use is touched.
     /// </summary>
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261227000002_V8Operations")]
-    public partial class V8Operations : Migration
+    [Migration("20261227000002_Operations")]
+    public partial class Operations : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.AddColumn<int>(
                 name: "ChangeCount",
-                table: "v8_AuditLog",
+                table: "AuditLog",
                 type: "int",
                 nullable: false,
                 defaultValue: 0);
 
             migrationBuilder.AddColumn<string>(
                 name: "OperationID",
-                table: "v8_AuditLog",
+                table: "AuditLog",
                 type: "varchar(64)",
                 unicode: false,
                 maxLength: 64,
@@ -35,20 +35,20 @@ namespace CashFlow.Infrastructure.Persistence.Migrations
 
             migrationBuilder.AddColumn<string>(
                 name: "OperationNote",
-                table: "v8_AuditLog",
+                table: "AuditLog",
                 type: "nvarchar(200)",
                 maxLength: 200,
                 nullable: true);
 
             migrationBuilder.AddColumn<DateTime>(
                 name: "UndoneAt",
-                table: "v8_AuditLog",
+                table: "AuditLog",
                 type: "datetime2",
                 nullable: true);
 
             migrationBuilder.AddColumn<string>(
                 name: "UndoneByOperationID",
-                table: "v8_AuditLog",
+                table: "AuditLog",
                 type: "varchar(64)",
                 unicode: false,
                 maxLength: 64,
@@ -56,16 +56,16 @@ namespace CashFlow.Infrastructure.Persistence.Migrations
 
             migrationBuilder.AddColumn<int>(
                 name: "UndoneCount",
-                table: "v8_AuditLog",
+                table: "AuditLog",
                 type: "int",
                 nullable: false,
                 defaultValue: 0);
 
             // Records written before operations existed: each one is a round of its own.
-            migrationBuilder.Sql("UPDATE v8_AuditLog SET OperationID = CONCAT('pre-', AuditLogID) WHERE OperationID = ''");
+            migrationBuilder.Sql("UPDATE AuditLog SET OperationID = CONCAT('pre-', AuditLogID) WHERE OperationID = ''");
 
             migrationBuilder.CreateTable(
-                name: "v8_AuditChanges",
+                name: "AuditChanges",
                 columns: table => new
                 {
                     AuditChangeID = table.Column<long>(type: "bigint", nullable: false)
@@ -82,17 +82,17 @@ namespace CashFlow.Infrastructure.Persistence.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_v8_AuditChanges", x => x.AuditChangeID);
+                    table.PrimaryKey("PK_AuditChanges", x => x.AuditChangeID);
                     table.ForeignKey(
-                        name: "FK_v8_AuditChanges_v8_AuditLog_AuditLogID",
+                        name: "FK_AuditChanges_AuditLog_AuditLogID",
                         column: x => x.AuditLogID,
-                        principalTable: "v8_AuditLog",
+                        principalTable: "AuditLog",
                         principalColumn: "AuditLogID",
                         onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
-                name: "v8_IndexRates",
+                name: "IndexRates",
                 columns: table => new
                 {
                     IndexCode = table.Column<string>(type: "varchar(10)", unicode: false, maxLength: 10, nullable: false),
@@ -102,11 +102,11 @@ namespace CashFlow.Infrastructure.Persistence.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_v8_IndexRates", x => new { x.IndexCode, x.Year, x.Month });
+                    table.PrimaryKey("PK_IndexRates", x => new { x.IndexCode, x.Year, x.Month });
                 });
 
             migrationBuilder.CreateTable(
-                name: "v8_StatementAliases",
+                name: "StatementAliases",
                 columns: table => new
                 {
                     StatementAliasID = table.Column<long>(type: "bigint", nullable: false)
@@ -121,32 +121,32 @@ namespace CashFlow.Infrastructure.Persistence.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_v8_StatementAliases", x => x.StatementAliasID);
+                    table.PrimaryKey("PK_StatementAliases", x => x.StatementAliasID);
                 });
 
             migrationBuilder.CreateIndex(
-                name: "IX_v8_AuditLog_ResourceID_At",
-                table: "v8_AuditLog",
+                name: "IX_AuditLog_ResourceID_At",
+                table: "AuditLog",
                 columns: new[] { "ResourceID", "At" });
 
             migrationBuilder.CreateIndex(
-                name: "IX_v8_AuditLog_ResourceID_OperationID",
-                table: "v8_AuditLog",
+                name: "IX_AuditLog_ResourceID_OperationID",
+                table: "AuditLog",
                 columns: new[] { "ResourceID", "OperationID" });
 
             migrationBuilder.CreateIndex(
-                name: "IX_v8_AuditChanges_AuditLogID",
-                table: "v8_AuditChanges",
+                name: "IX_AuditChanges_AuditLogID",
+                table: "AuditChanges",
                 column: "AuditLogID");
 
             migrationBuilder.CreateIndex(
-                name: "IX_v8_AuditChanges_ResourceID_EntityType_EntityID",
-                table: "v8_AuditChanges",
+                name: "IX_AuditChanges_ResourceID_EntityType_EntityID",
+                table: "AuditChanges",
                 columns: new[] { "ResourceID", "EntityType", "EntityID" });
 
             migrationBuilder.CreateIndex(
-                name: "IX_v8_StatementAliases_ResourceID_Type_Key",
-                table: "v8_StatementAliases",
+                name: "IX_StatementAliases_ResourceID_Type_Key",
+                table: "StatementAliases",
                 columns: new[] { "ResourceID", "Type", "Key" },
                 unique: true);
         }
@@ -155,45 +155,45 @@ namespace CashFlow.Infrastructure.Persistence.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(
-                name: "v8_AuditChanges");
+                name: "AuditChanges");
 
             migrationBuilder.DropTable(
-                name: "v8_IndexRates");
+                name: "IndexRates");
 
             migrationBuilder.DropTable(
-                name: "v8_StatementAliases");
+                name: "StatementAliases");
 
             migrationBuilder.DropIndex(
-                name: "IX_v8_AuditLog_ResourceID_At",
-                table: "v8_AuditLog");
+                name: "IX_AuditLog_ResourceID_At",
+                table: "AuditLog");
 
             migrationBuilder.DropIndex(
-                name: "IX_v8_AuditLog_ResourceID_OperationID",
-                table: "v8_AuditLog");
+                name: "IX_AuditLog_ResourceID_OperationID",
+                table: "AuditLog");
 
             migrationBuilder.DropColumn(
                 name: "ChangeCount",
-                table: "v8_AuditLog");
+                table: "AuditLog");
 
             migrationBuilder.DropColumn(
                 name: "OperationID",
-                table: "v8_AuditLog");
+                table: "AuditLog");
 
             migrationBuilder.DropColumn(
                 name: "OperationNote",
-                table: "v8_AuditLog");
+                table: "AuditLog");
 
             migrationBuilder.DropColumn(
                 name: "UndoneAt",
-                table: "v8_AuditLog");
+                table: "AuditLog");
 
             migrationBuilder.DropColumn(
                 name: "UndoneByOperationID",
-                table: "v8_AuditLog");
+                table: "AuditLog");
 
             migrationBuilder.DropColumn(
                 name: "UndoneCount",
-                table: "v8_AuditLog");
+                table: "AuditLog");
         }
     }
 }

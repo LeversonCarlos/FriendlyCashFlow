@@ -7,17 +7,17 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace CashFlow.Infrastructure.Persistence.Migrations
 {
     /// <summary>
-    /// Tables introduced by v8. Additive only: nothing the previous versions use is touched.
+    /// Tables the application adds beside the inherited ones. Additive only: nothing the previous versions use is touched.
     /// </summary>
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261227000001_V8Initial")]
-    public partial class V8Initial : Migration
+    [Migration("20261227000001_Initial")]
+    public partial class Initial : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.CreateTable(
-                name: "v8_ApiTokens",
+                name: "ApiTokens",
                 columns: table => new
                 {
                     ApiTokenID = table.Column<long>(type: "bigint", nullable: false)
@@ -35,11 +35,11 @@ namespace CashFlow.Infrastructure.Persistence.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_v8_ApiTokens", x => x.ApiTokenID);
+                    table.PrimaryKey("PK_ApiTokens", x => x.ApiTokenID);
                 });
 
             migrationBuilder.CreateTable(
-                name: "v8_AuditLog",
+                name: "AuditLog",
                 columns: table => new
                 {
                     AuditLogID = table.Column<long>(type: "bigint", nullable: false)
@@ -55,11 +55,11 @@ namespace CashFlow.Infrastructure.Persistence.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_v8_AuditLog", x => x.AuditLogID);
+                    table.PrimaryKey("PK_AuditLog", x => x.AuditLogID);
                 });
 
             migrationBuilder.CreateTable(
-                name: "v8_CategoryBudgets",
+                name: "CategoryBudgets",
                 columns: table => new
                 {
                     ResourceID = table.Column<string>(type: "varchar(128)", unicode: false, maxLength: 128, nullable: false),
@@ -69,11 +69,11 @@ namespace CashFlow.Infrastructure.Persistence.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_v8_CategoryBudgets", x => new { x.ResourceID, x.CategoryID });
+                    table.PrimaryKey("PK_CategoryBudgets", x => new { x.ResourceID, x.CategoryID });
                 });
 
             migrationBuilder.CreateTable(
-                name: "v8_RefreshTokens",
+                name: "RefreshTokens",
                 columns: table => new
                 {
                     RefreshTokenID = table.Column<long>(type: "bigint", nullable: false)
@@ -87,11 +87,11 @@ namespace CashFlow.Infrastructure.Persistence.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_v8_RefreshTokens", x => x.RefreshTokenID);
+                    table.PrimaryKey("PK_RefreshTokens", x => x.RefreshTokenID);
                 });
 
             migrationBuilder.CreateTable(
-                name: "v8_UserCredentials",
+                name: "UserCredentials",
                 columns: table => new
                 {
                     UserID = table.Column<string>(type: "varchar(128)", unicode: false, maxLength: 128, nullable: false),
@@ -102,11 +102,11 @@ namespace CashFlow.Infrastructure.Persistence.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_v8_UserCredentials", x => x.UserID);
+                    table.PrimaryKey("PK_UserCredentials", x => x.UserID);
                 });
 
             migrationBuilder.CreateTable(
-                name: "v8_WorkspaceMembers",
+                name: "WorkspaceMembers",
                 columns: table => new
                 {
                     ResourceID = table.Column<string>(type: "varchar(128)", unicode: false, maxLength: 128, nullable: false),
@@ -116,11 +116,11 @@ namespace CashFlow.Infrastructure.Persistence.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_v8_WorkspaceMembers", x => new { x.ResourceID, x.UserID });
+                    table.PrimaryKey("PK_WorkspaceMembers", x => new { x.ResourceID, x.UserID });
                 });
 
             migrationBuilder.CreateTable(
-                name: "v8_Workspaces",
+                name: "Workspaces",
                 columns: table => new
                 {
                     ResourceID = table.Column<string>(type: "varchar(128)", unicode: false, maxLength: 128, nullable: false),
@@ -130,44 +130,44 @@ namespace CashFlow.Infrastructure.Persistence.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_v8_Workspaces", x => x.ResourceID);
+                    table.PrimaryKey("PK_Workspaces", x => x.ResourceID);
                 });
 
             migrationBuilder.CreateIndex(
-                name: "IX_v8_ApiTokens_ResourceID_UserID",
-                table: "v8_ApiTokens",
+                name: "IX_ApiTokens_ResourceID_UserID",
+                table: "ApiTokens",
                 columns: new[] { "ResourceID", "UserID" });
 
             migrationBuilder.CreateIndex(
-                name: "IX_v8_ApiTokens_TokenHash",
-                table: "v8_ApiTokens",
+                name: "IX_ApiTokens_TokenHash",
+                table: "ApiTokens",
                 column: "TokenHash",
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_v8_AuditLog_ResourceID_AuditLogID",
-                table: "v8_AuditLog",
+                name: "IX_AuditLog_ResourceID_AuditLogID",
+                table: "AuditLog",
                 columns: new[] { "ResourceID", "AuditLogID" });
 
             migrationBuilder.CreateIndex(
-                name: "IX_v8_RefreshTokens_FamilyID",
-                table: "v8_RefreshTokens",
+                name: "IX_RefreshTokens_FamilyID",
+                table: "RefreshTokens",
                 column: "FamilyID");
 
             migrationBuilder.CreateIndex(
-                name: "IX_v8_RefreshTokens_TokenHash",
-                table: "v8_RefreshTokens",
+                name: "IX_RefreshTokens_TokenHash",
+                table: "RefreshTokens",
                 column: "TokenHash",
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_v8_RefreshTokens_UserID",
-                table: "v8_RefreshTokens",
+                name: "IX_RefreshTokens_UserID",
+                table: "RefreshTokens",
                 column: "UserID");
 
             migrationBuilder.CreateIndex(
-                name: "IX_v8_WorkspaceMembers_UserID",
-                table: "v8_WorkspaceMembers",
+                name: "IX_WorkspaceMembers_UserID",
+                table: "WorkspaceMembers",
                 column: "UserID");
         }
 
@@ -175,25 +175,25 @@ namespace CashFlow.Infrastructure.Persistence.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(
-                name: "v8_ApiTokens");
+                name: "ApiTokens");
 
             migrationBuilder.DropTable(
-                name: "v8_AuditLog");
+                name: "AuditLog");
 
             migrationBuilder.DropTable(
-                name: "v8_CategoryBudgets");
+                name: "CategoryBudgets");
 
             migrationBuilder.DropTable(
-                name: "v8_RefreshTokens");
+                name: "RefreshTokens");
 
             migrationBuilder.DropTable(
-                name: "v8_UserCredentials");
+                name: "UserCredentials");
 
             migrationBuilder.DropTable(
-                name: "v8_WorkspaceMembers");
+                name: "WorkspaceMembers");
 
             migrationBuilder.DropTable(
-                name: "v8_Workspaces");
+                name: "Workspaces");
         }
     }
 }

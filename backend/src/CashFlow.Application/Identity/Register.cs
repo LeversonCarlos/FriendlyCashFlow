@@ -52,15 +52,15 @@ public sealed class PasswordPolicy(IOptions<AuthOptions> options)
    }
 }
 
-/// <summary>Stores passwords: a strong hash for v8 and, while a rollback must stay possible, the hash the previous version expects.</summary>
+/// <summary>Stores passwords: a strong hash of its own and, while a rollback must stay possible, the hash the previous version expects.</summary>
 public sealed class PasswordKeeper(
    IPasswordHasher hasher, ILegacyPasswordHasher legacyHasher, IOptions<CompatibilityOptions> compatibility, DateConvention dates)
 {
    /// <summary>Written to the legacy column when it is no longer kept in sync; never matches a legacy hash.</summary>
-   private const string ManagedByV8 = "v8";
+   private const string NotKept = "-";
 
    public string LegacyHashOf(string password) =>
-      compatibility.Value.SyncLegacyPasswordHash ? legacyHasher.Hash(password) : ManagedByV8;
+      compatibility.Value.SyncLegacyPasswordHash ? legacyHasher.Hash(password) : NotKept;
 
    public UserCredential NewCredential(string userId, string password) => UserCredential.For(userId, hasher.Hash(password), dates.UtcNow);
 

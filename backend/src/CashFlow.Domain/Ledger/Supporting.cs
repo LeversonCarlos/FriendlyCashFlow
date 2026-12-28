@@ -139,7 +139,7 @@ public class Balance : LegacyEntity, ITenantOwned
    }
 }
 
-/// <summary>Budget of the previous versions, defined per pattern. v8 budgets by category and reads this as a fallback.</summary>
+/// <summary>Budget of the previous versions, defined per pattern. The application budgets by category and reads this as a fallback.</summary>
 public class LegacyBudget : LegacyEntity, ITenantOwned
 {
    private LegacyBudget() { }
@@ -151,7 +151,7 @@ public class LegacyBudget : LegacyEntity, ITenantOwned
    public decimal Value { get; private set; }
 }
 
-/// <summary>Monthly spending ceiling (or income target) of a category. Lives in a v8 table.</summary>
+/// <summary>Monthly spending ceiling (or income target) of a category. Lives in a table of its own.</summary>
 public class CategoryBudget : ITenantOwned
 {
    private CategoryBudget() { }

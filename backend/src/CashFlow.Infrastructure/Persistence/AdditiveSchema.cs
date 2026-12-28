@@ -9,14 +9,14 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace CashFlow.Infrastructure.Persistence;
 
-// Tables introduced by v8. They are additive: the previous versions do not know them and are not
+// Tables the application added to the ones it inherited. The previous versions do not know them and are not
 // affected by them. Keys that point to legacy rows use the legacy types (varchar(128), bigint).
 
 internal sealed class WorkspaceMap : IEntityTypeConfiguration<Workspace>
 {
    public void Configure(EntityTypeBuilder<Workspace> builder)
    {
-      builder.ToTable("v8_Workspaces");
+      builder.ToTable("Workspaces");
       builder.HasKey(x => x.ResourceID);
       builder.Property(x => x.ResourceID).KeyColumn();
       builder.Property(x => x.Name).HasMaxLength(Workspace.NameMaxLength).IsRequired();
@@ -28,7 +28,7 @@ internal sealed class WorkspaceMemberMap : IEntityTypeConfiguration<WorkspaceMem
 {
    public void Configure(EntityTypeBuilder<WorkspaceMember> builder)
    {
-      builder.ToTable("v8_WorkspaceMembers");
+      builder.ToTable("WorkspaceMembers");
       builder.HasKey(x => new { x.ResourceID, x.UserID });
       builder.Property(x => x.ResourceID).KeyColumn();
       builder.Property(x => x.UserID).KeyColumn();
@@ -40,7 +40,7 @@ internal sealed class UserCredentialMap : IEntityTypeConfiguration<UserCredentia
 {
    public void Configure(EntityTypeBuilder<UserCredential> builder)
    {
-      builder.ToTable("v8_UserCredentials");
+      builder.ToTable("UserCredentials");
       builder.HasKey(x => x.UserID);
       builder.Property(x => x.UserID).KeyColumn();
       builder.Property(x => x.PasswordHash).HasMaxLength(256).IsUnicode(false).IsRequired();
@@ -51,7 +51,7 @@ internal sealed class RefreshTokenMap : IEntityTypeConfiguration<RefreshToken>
 {
    public void Configure(EntityTypeBuilder<RefreshToken> builder)
    {
-      builder.ToTable("v8_RefreshTokens");
+      builder.ToTable("RefreshTokens");
       builder.HasKey(x => x.RefreshTokenID);
       builder.Property(x => x.UserID).KeyColumn().IsRequired();
       builder.Property(x => x.TokenHash).HasMaxLength(64).IsUnicode(false).IsRequired();
@@ -66,7 +66,7 @@ internal sealed class ApiTokenMap : IEntityTypeConfiguration<ApiToken>
 {
    public void Configure(EntityTypeBuilder<ApiToken> builder)
    {
-      builder.ToTable("v8_ApiTokens");
+      builder.ToTable("ApiTokens");
       builder.HasKey(x => x.ApiTokenID);
       builder.Property(x => x.ResourceID).KeyColumn().IsRequired();
       builder.Property(x => x.UserID).KeyColumn().IsRequired();
@@ -83,7 +83,7 @@ internal sealed class CategoryBudgetMap : IEntityTypeConfiguration<CategoryBudge
 {
    public void Configure(EntityTypeBuilder<CategoryBudget> builder)
    {
-      builder.ToTable("v8_CategoryBudgets");
+      builder.ToTable("CategoryBudgets");
       builder.HasKey(x => new { x.ResourceID, x.CategoryID });
       builder.Property(x => x.ResourceID).KeyColumn();
       builder.Property(x => x.Value).HasColumnType(LegacyColumns.Money);
@@ -94,7 +94,7 @@ internal sealed class AssistantSettingMap : IEntityTypeConfiguration<AssistantSe
 {
    public void Configure(EntityTypeBuilder<AssistantSetting> builder)
    {
-      builder.ToTable("v8_AssistantSettings");
+      builder.ToTable("AssistantSettings");
       builder.HasKey(x => x.ResourceID);
       builder.Property(x => x.ResourceID).KeyColumn();
       builder.Property(x => x.Provider).HasMaxLength(30).IsUnicode(false).IsRequired();
@@ -110,7 +110,7 @@ internal sealed class AuditLogMap : IEntityTypeConfiguration<AuditLog>
 {
    public void Configure(EntityTypeBuilder<AuditLog> builder)
    {
-      builder.ToTable("v8_AuditLog");
+      builder.ToTable("AuditLog");
       builder.HasKey(x => x.AuditLogID);
       builder.Property(x => x.ResourceID).KeyColumn().IsRequired();
       builder.Property(x => x.ActorID).KeyColumn().IsRequired();
@@ -134,7 +134,7 @@ internal sealed class AuditChangeMap : IEntityTypeConfiguration<AuditChange>
 {
    public void Configure(EntityTypeBuilder<AuditChange> builder)
    {
-      builder.ToTable("v8_AuditChanges");
+      builder.ToTable("AuditChanges");
       builder.HasKey(x => x.AuditChangeID);
       builder.Property(x => x.ResourceID).KeyColumn().IsRequired();
       builder.Property(x => x.EntityType).HasMaxLength(20).IsUnicode(false).IsRequired();
@@ -150,7 +150,7 @@ internal sealed class StatementAliasMap : IEntityTypeConfiguration<StatementAlia
 {
    public void Configure(EntityTypeBuilder<StatementAlias> builder)
    {
-      builder.ToTable("v8_StatementAliases");
+      builder.ToTable("StatementAliases");
       builder.HasKey(x => x.StatementAliasID);
       builder.Property(x => x.ResourceID).KeyColumn().IsRequired();
       builder.Property(x => x.Key).HasMaxLength(StatementAlias.KeyMaxLength).IsUnicode(false).IsRequired();
@@ -163,9 +163,9 @@ internal sealed class IndexRateMap : IEntityTypeConfiguration<IndexRate>
 {
    public void Configure(EntityTypeBuilder<IndexRate> builder)
    {
-      builder.ToTable("v8_IndexRates");
+      builder.ToTable("IndexRates");
       builder.HasKey(x => new { x.IndexCode, x.Year, x.Month });
-      builder.Property(x => x.IndexCode).HasMaxLength(10).IsUnicode(false);
+      builder.Property(x => x.IndexCode).HasMaxLength(IndexRate.CodeMaxLength).IsUnicode(false);
       builder.Property(x => x.Rate).HasColumnType("decimal(9,4)");
    }
 }

@@ -1,3 +1,4 @@
+using CashFlow.Api.Endpoints;
 using System.Net;
 using CashFlow.Application.Accounts;
 using CashFlow.Application.Categories;
@@ -45,7 +46,7 @@ public class ComparativeReportTests(ApiFactory api)
       var report = await home.Session.Get<YearsReportDto>("reports/years?from=2024-01-01&to=2025-12-31");
 
       Assert.True(report.IndexAvailable);
-      Assert.Equal(new IndexReferenceDto(2025, 12), report.Reference);
+      Assert.Equal(new IndexReferenceDto("IPCA", 2025, 12), report.Reference);
       // 1% a month for twelve months is 12.68%; what happened in December 2024 is corrected by all of 2025.
       Assert.Equal(
       [
@@ -67,7 +68,7 @@ public class ComparativeReportTests(ApiFactory api)
 
       var report = await home.Session.Get<CategoryShareReportDto>("reports/category-share?from=2024-01-01&to=2025-12-31");
 
-      Assert.Equal((EntryType.Expense, true, new IndexReferenceDto(2025, 12)), (report.Type, report.IndexAvailable, report.Reference));
+      Assert.Equal((EntryType.Expense, true, new IndexReferenceDto("IPCA", 2025, 12)), (report.Type, report.IndexAvailable, report.Reference));
       Assert.Equal([new YearIncomeExpenseDto(2024, 10_000m, 2_500m), new YearIncomeExpenseDto(2025, 20_000m, 4_300m)], report.Years);
       Assert.Equal(["Casa própria", "Lazer da família"], report.Categories.Select(x => x.Text));
 
@@ -201,7 +202,7 @@ public class ComparativeReportTests(ApiFactory api)
 
       var report = await ana.Get<YieldReportDto>("reports/yield?from=2024-12-01&to=2025-03-31");
 
-      Assert.True(report.IndexAvailable);
+      Assert.Equal((true, "CDI"), (report.IndexAvailable, report.Index));
       Assert.Equal([new AccountReferenceDto(bonds.Id, "Tesouro")], report.Accounts);
       Assert.Equal(
       [
@@ -213,7 +214,7 @@ public class ComparativeReportTests(ApiFactory api)
 
       // Before there was any money, there is no rate to speak of.
       var before = await ana.Get<YieldReportDto>("reports/yield?from=2024-01-01&to=2024-06-30");
-      Assert.Equal((0m, 0m, (decimal?)null, (decimal?)0.0304m, (decimal?)null), (before.Years[0].Yield, before.Years[0].AverageBalance, before.Years[0].Rate, before.Years[0].Cdi, before.Years[0].PercentOfCdi));
+      Assert.Equal((0m, 0m, (decimal?)null, (decimal?)0.0304m, (decimal?)null), (before.Years[0].Yield, before.Years[0].AverageBalance, before.Years[0].Rate, before.Years[0].Reference, before.Years[0].PercentOfReference));
    }
 
    [Fact]
@@ -237,7 +238,7 @@ public class ComparativeReportTests(ApiFactory api)
 
          var yields = await home.Session.Get<YieldReportDto>("reports/yield?from=2025-01-01&to=2025-12-31");
          Assert.False(yields.IndexAvailable);
-         Assert.Null(yields.Years[0].Cdi);
+         Assert.Null(yields.Years[0].Reference);
 
          // The source is back, but it is not asked again right after a failure.
          api.Indices.Unreachable = false;
@@ -254,7 +255,35 @@ public class ComparativeReportTests(ApiFactory api)
       // Once it is time to try again, the indices are fetched and kept.
       var again = await home.Session.Get<YearsReportDto>("reports/years?from=2024-01-01&to=2025-12-31");
       Assert.True(again.IndexAvailable);
-      Assert.Equal(144, await api.QueryScalarAsync<int>("SELECT COUNT(*) FROM v8_IndexRates"));
+      // Each index is fetched when a report first needs it: the prices now, the reference rate with the yields.
+      Assert.Equal(72, await api.QueryScalarAsync<int>("SELECT COUNT(*) FROM IndexRates"));
+      Assert.True((await home.Session.Get<YieldReportDto>("reports/yield?from=2025-01-01&to=2025-12-31")).IndexAvailable);
+      Assert.Equal(144, await api.QueryScalarAsync<int>("SELECT COUNT(*) FROM IndexRates"));
+   }
+
+   [Fact]
+   public async Task The_indices_are_those_of_the_currency_the_workspace_is_kept_in()
+   {
+      var home = await TwoYearsAsync();
+      const string years = "reports/years?from=2024-01-01&to=2025-12-31";
+      Assert.Equal("IPCA", (await home.Session.Get<YearsReportDto>(years)).Reference?.Index);
+
+      // Nothing here knows the indices of the euro: the report answers without the corrected amounts,
+      // instead of correcting euros by the inflation of another country. No source is asked.
+      var calls = api.Indices.Calls;
+      await home.Session.Call(HttpMethod.Put, "workspace", new WorkspaceRequest(home.Session.User.Workspace.Name, "EUR"));
+      var inEuros = await home.Session.Get<YearsReportDto>(years);
+      Assert.Equal((false, (IndexReferenceDto?)null), (inEuros.IndexAvailable, inEuros.Reference));
+      Assert.All(inEuros.Years, x => Assert.Equal(((decimal?)null, (RealAmountsDto?)null), (x.Inflation, x.Real)));
+      Assert.Equal([(10_000m, 2_500m), (20_000m, 4_300m)], inEuros.Years.Select(x => (x.Income, x.Expense)));
+      var yields = await home.Session.Get<YieldReportDto>("reports/yield?from=2025-01-01&to=2025-12-31");
+      Assert.Equal((false, (string?)null), (yields.IndexAvailable, yields.Index));
+      Assert.Null((await home.Session.Get<NetWorthReportDto>("reports/net-worth?from=2024-12-01&to=2025-12-31")).PriceIndex);
+      Assert.Equal(calls, api.Indices.Calls);
+
+      await home.Session.Call(HttpMethod.Put, "workspace", new WorkspaceRequest(home.Session.User.Workspace.Name, "brl"));
+      Assert.True((await home.Session.Get<YearsReportDto>(years)).IndexAvailable);
+      Assert.Equal("IPCA", (await home.Session.Get<NetWorthReportDto>("reports/net-worth?from=2024-12-01&to=2025-12-31")).PriceIndex);
    }
 
    [Fact]

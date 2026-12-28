@@ -11,14 +11,14 @@ namespace CashFlow.Infrastructure.Persistence.Migrations
     /// nothing the previous versions use is touched.
     /// </summary>
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261228000000_V8Assistant")]
-    public partial class V8Assistant : Migration
+    [Migration("20261228000000_Assistant")]
+    public partial class Assistant : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.CreateTable(
-                name: "v8_AssistantSettings",
+                name: "AssistantSettings",
                 columns: table => new
                 {
                     ResourceID = table.Column<string>(type: "varchar(128)", unicode: false, maxLength: 128, nullable: false),
@@ -32,7 +32,7 @@ namespace CashFlow.Infrastructure.Persistence.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_v8_AssistantSettings", x => x.ResourceID);
+                    table.PrimaryKey("PK_AssistantSettings", x => x.ResourceID);
                 });
         }
 
@@ -40,7 +40,7 @@ namespace CashFlow.Infrastructure.Persistence.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(
-                name: "v8_AssistantSettings");
+                name: "AssistantSettings");
         }
     }
 }

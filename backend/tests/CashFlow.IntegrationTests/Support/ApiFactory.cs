@@ -22,7 +22,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
    public string ConnectionString { get; } = new SqlConnectionStringBuilder(
       Environment.GetEnvironmentVariable("FCF_TEST_SQLSERVER") ?? @"Server=(localdb)\MSSQLLocalDB;Trusted_Connection=True;TrustServerCertificate=True")
    {
-      InitialCatalog = $"Tests_FriendlyCashFlowV8_{Guid.NewGuid():N}"
+      InitialCatalog = $"Tests_FriendlyCashFlow_{Guid.NewGuid():N}"
    }.ConnectionString;
 
    protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -36,8 +36,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
       // Nothing outside is ever called from the tests: neither the public index API nor a language model.
       builder.ConfigureTestServices(services =>
       {
-         services.RemoveAll<IIndexRateSource>();
-         services.AddSingleton<IIndexRateSource>(Indices);
+         services.RemoveAll<IEconomicIndexSource>();
+         services.AddSingleton<IEconomicIndexSource>(Indices);
          services.RemoveAll<ILanguageModel>();
          services.AddSingleton<ILanguageModel>(Model);
       });
@@ -52,7 +52,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
    /// <summary>Empties the table of index rates and makes the next report go to the (fake) source again.</summary>
    public async Task ForgetIndicesAsync()
    {
-      await ExecuteAsync("DELETE FROM v8_IndexRates");
+      await ExecuteAsync("DELETE FROM IndexRates");
       Services.GetRequiredService<IndexRateUpdater>().Expire();
    }
 
@@ -99,19 +99,23 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 }
 
 /// <summary>
-/// Made-up index rates: 1% of inflation and 0.5% of interbank rate every month of 2020 to 2025, so the
-/// expected numbers of a test can be worked out by hand.
+/// Made-up index rates for the real, the only currency the tests have indices for: 1% of inflation and 0.5%
+/// of reference rate every month of 2020 to 2025, so the expected numbers of a test can be worked out by hand.
 /// </summary>
-public sealed class FakeIndexSource : IIndexRateSource
+public sealed class FakeIndexSource : IEconomicIndexSource
 {
    public bool Unreachable { get; set; }
    public int Calls { get; private set; }
 
-   public Task<IReadOnlyList<IndexReading>> FetchAsync(string indexCode, CancellationToken ct)
+   public string Currency => "BRL";
+
+   public EconomicIndex? Of(IndexKind kind) => kind == IndexKind.Prices ? new("IPCA", "Tests") : new("CDI", "Tests");
+
+   public Task<IReadOnlyList<IndexReading>> FetchAsync(IndexKind kind, CancellationToken ct)
    {
       Calls++;
       if (Unreachable) throw new HttpRequestException("The index source is down.");
-      var rate = indexCode == IndexRate.Ipca ? 1m : 0.5m;
+      var rate = kind == IndexKind.Prices ? 1m : 0.5m;
       IReadOnlyList<IndexReading> readings =
          [.. from year in Enumerable.Range(2020, 6) from month in Enumerable.Range(1, 12) select new IndexReading(year, month, rate)];
       return Task.FromResult(readings);

@@ -162,8 +162,9 @@ public sealed record NetWorthMonthDto(
 
 public sealed record AccountTypeBalanceDto(AccountType Type, decimal Balance);
 
-/// <param name="Inflation">Consumer price index accumulated from the first month to the last, as a fraction; null when not available.</param>
-public sealed record NetWorthReportDto(IReadOnlyList<NetWorthMonthDto> Months, decimal Change, decimal? Inflation = null);
+/// <param name="Inflation">Price index accumulated from the first month to the last, as a fraction; null when not available.</param>
+/// <param name="PriceIndex">The short name of that index, the one of the workspace's currency: IPCA, CPI-U.</param>
+public sealed record NetWorthReportDto(IReadOnlyList<NetWorthMonthDto> Months, decimal Change, decimal? Inflation = null, string? PriceIndex = null);
 
 internal sealed class GetNetWorthReportHandler(IAppDbContext db, Lookups lookups, IndexRates indices) : IRequestHandler<GetNetWorthReportQuery, NetWorthReportDto>
 {
@@ -215,7 +216,7 @@ internal sealed class GetNetWorthReportHandler(IAppDbContext db, Lookups lookups
             .Select(g => new { g.Key.Year, g.Key.Month, g.Key.Type, Total = g.Sum(x => x.EntryValue) })
             .ToListAsync(ct))
          .ToDictionary(x => (x.Year, x.Month, x.Type), x => x.Total);
-      var prices = months[0].Balance > 0 ? await indices.SeriesAsync(IndexRate.Ipca, ct) : null;
+      var prices = months[0].Balance > 0 ? await indices.SeriesAsync(IndexKind.Prices, ct) : null;
       var since = new List<DateTime>();
 
       for (var i = 0; i < months.Count; i++)
@@ -230,7 +231,7 @@ internal sealed class GetNetWorthReportHandler(IAppDbContext db, Lookups lookups
             KeepingUp = prices is null || inflation is null ? null : Math.Round(months[0].Balance * (1 + inflation.Value), 2)
          };
       }
-      return new NetWorthReportDto(months, months[^1].Balance - months[0].Balance, months.Count > 1 ? prices?.Accumulated(since) : null);
+      return new NetWorthReportDto(months, months[^1].Balance - months[0].Balance, months.Count > 1 ? prices?.Accumulated(since) : null, prices?.Code);
    }
 }
 

@@ -26,7 +26,7 @@ public class PasswordHasherTests
 
    [Theory]
    [InlineData("")]
-   [InlineData("v8")]
+   [InlineData("-")]
    [InlineData("pbkdf2-sha256$x$y$z")]
    [InlineData("pbkdf2-sha256$600000$not-base64$not-base64")]
    [InlineData("UTOVSdZoxCKYSRIjUno6qA==")]
