@@ -1,6 +1,6 @@
 name: Release
 
-# A version tag such as v8.0.0 builds the API with the frontend inside (wwwroot) and attaches the
+# A version tag such as v7.0.0 builds the API with the frontend inside (wwwroot) and attaches the
 # package to a GitHub release. Nothing is deployed from here.
 on:
   push:

@@ -5,7 +5,7 @@
 # docker-compose.yml, beside this file, brings one along; docs/installation.md has the settings.
 #
 # The files it copies are those of the whole repository, so it is built from the root:
-#   docker build -f .devops/Dockerfile -t friendly-cash-flow .
+#   docker build -f .docker/Dockerfile -t friendly-cash-flow .
 
 FROM node:22-alpine AS frontend
 WORKDIR /src/frontend
@@ -24,7 +24,7 @@ COPY backend/src/CashFlow.Infrastructure/CashFlow.Infrastructure.csproj src/Cash
 COPY backend/src/CashFlow.Api/CashFlow.Api.csproj src/CashFlow.Api/
 RUN dotnet restore src/CashFlow.Api
 COPY backend/src/ src/
-ARG VERSION=8.0.0
+ARG VERSION=7.0.0
 RUN dotnet publish src/CashFlow.Api --configuration Release --no-restore --output /app -p:Version=$VERSION
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0

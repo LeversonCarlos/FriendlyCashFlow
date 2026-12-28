@@ -1,6 +1,6 @@
 # Friendly Cash Flow with a SQL Server of its own, for a machine that has neither.
 #
-#   cd .devops
+#   cd .docker
 #   cp .env.example .env        then choose the database password in it
 #   docker compose up -d
 #
@@ -13,7 +13,7 @@ services:
   app:
     build:
       context: ..
-      dockerfile: .devops/Dockerfile
+      dockerfile: .docker/Dockerfile
     image: friendly-cash-flow
     restart: unless-stopped
     depends_on:

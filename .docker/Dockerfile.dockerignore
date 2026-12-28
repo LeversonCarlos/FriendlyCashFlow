@@ -12,7 +12,7 @@ resources
 srcs
 backend/tests
 *.md
-.devops
+.docker
 
 **/bin
 **/obj
