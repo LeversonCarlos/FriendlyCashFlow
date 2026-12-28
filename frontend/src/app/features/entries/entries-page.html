@@ -2,7 +2,8 @@
   <header class="screen-head">
     <h1>{{ t('entries.title') }}</h1>
     <div class="tools">
-      <fcf-account-filter [(value)]="accountIds" />
+      <!-- On a wide window the filters live in the head of the columns they filter. -->
+      <fcf-account-filter class="narrow-only" [(value)]="accountIds" [facets]="facets()" />
       <fcf-month-picker [(month)]="month" />
     </div>
   </header>
@@ -54,11 +55,28 @@
     @if (entries().length > 0) {
       <fcf-entry-rows
         showBalance
-        [entries]="entries()"
+        filters
+        [entries]="shown()"
+        [facets]="facets()"
+        [dayBalances]="dayBalances()"
+        [(accountIds)]="accountIds"
+        [(categoryIds)]="categoryIds"
+        [(texts)]="texts"
         [readOnly]="!session.canEdit()"
         (opened)="open($event)"
         (settled)="settle($event)"
       />
+      @if (shown().length === 0) {
+        <div class="empty">
+          <fcf-icon name="filter" [size]="30" />
+          <h3>{{ t('entries.emptySearchTitle') }}</h3>
+          <div class="actions">
+            <button matButton="outlined" type="button" (click)="clearColumnFilters()">
+              {{ t('entries.clearFilters') }}
+            </button>
+          </div>
+        </div>
+      }
     } @else if (flow.value()) {
       <div class="empty">
         <fcf-icon name="receipt" [size]="30" />
@@ -84,7 +102,17 @@
         <span class="muted">{{ t('entries.opening') }}</span>
         <span class="num"> {{ fmt.money(statement.openingBalance) }}</span>
       </span>
-      <span class="muted">{{ t('entries.count', { count: entries().length }) }}</span>
+      @if (narrowed()) {
+        <span class="filtered">
+          {{ t('entries.countOf', { count: shown().length, total: entries().length }) }}
+          <span class="num">{{ fmt.signed(shownSum()) }}</span>
+          <button matButton type="button" (click)="clearColumnFilters()">
+            {{ t('entries.clearFilters') }}
+          </button>
+        </span>
+      } @else {
+        <span class="muted">{{ t('entries.count', { count: entries().length }) }}</span>
+      }
       @if (openCount()) {
         <span class="muted">{{ t('entries.openCount', { count: openCount() }) }}</span>
       }

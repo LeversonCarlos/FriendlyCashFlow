@@ -25,9 +25,15 @@
       <span class="date" role="columnheader" mat-sort-header="date" start="desc">{{
         t('entries.date')
       }}</span>
-      <span class="text" role="columnheader" mat-sort-header="text">{{
-        t('entries.description')
-      }}</span>
+      <span class="text" role="columnheader">
+        <span mat-sort-header="text">{{ t('entries.description') }}</span>
+        <fcf-description-filter
+          nameless
+          [column]="t('entries.description')"
+          [facets]="facets()"
+          [(value)]="texts"
+        />
+      </span>
       <span class="category" role="columnheader">
         <fcf-category-filter
           [column]="t('entries.category')"
@@ -55,10 +61,44 @@
   } @else {
     <div class="head" role="row">
       <span class="day" role="columnheader">{{ t('entries.day') }}</span>
-      <span class="box" role="columnheader"></span>
-      <span class="text" role="columnheader">{{ t('entries.description') }}</span>
-      <span class="category" role="columnheader">{{ t('entries.category') }}</span>
-      <span class="account" role="columnheader">{{ t('entries.account') }}</span>
+      <span class="box" role="columnheader">
+        @if (checking()) {
+          <fcf-icon
+            name="check"
+            [size]="16"
+            [matTooltip]="t('cards.checkedColumn')"
+            [attr.aria-label]="t('cards.checkedColumn')"
+          />
+        }
+      </span>
+      @if (filters()) {
+        <!-- The three columns that say what a line is filter the list, as in a spreadsheet. -->
+        <span class="text" role="columnheader">
+          <fcf-description-filter
+            [column]="t('entries.description')"
+            [facets]="facets()"
+            [(value)]="texts"
+          />
+        </span>
+        <span class="category" role="columnheader">
+          <fcf-category-filter
+            [column]="t('entries.category')"
+            [facets]="facets()"
+            [(value)]="categoryIds"
+          />
+        </span>
+        <span class="account" role="columnheader">
+          <fcf-account-filter
+            [column]="t('entries.account')"
+            [facets]="facets()"
+            [(value)]="accountIds"
+          />
+        </span>
+      } @else {
+        <span class="text" role="columnheader">{{ t('entries.description') }}</span>
+        <span class="category" role="columnheader">{{ t('entries.category') }}</span>
+        <span class="account" role="columnheader">{{ t('entries.account') }}</span>
+      }
       <span class="value" role="columnheader">{{ t('entries.value') }}</span>
       @if (showBalance()) {
         <span class="balance" role="columnheader">{{ t('entries.balance') }}</span>
@@ -98,13 +138,12 @@
           @if (entry.transferId) {
             <fcf-icon name="transfer" [size]="16" [matTooltip]="t('entries.kinds.transfer')" />
           } @else {
-            <input
-              type="checkbox"
-              [checked]="entry.paid"
+            <fcf-state-switch
+              [on]="entry.paid"
               [disabled]="readOnly()"
-              [matTooltip]="t(settleLabel(entry))"
-              [attr.aria-label]="t(settleLabel(entry)) + ': ' + entry.text"
-              (click)="$event.preventDefault(); settled.emit(entry)"
+              [label]="t(settleLabel(entry))"
+              [about]="entry.text"
+              (toggled)="settled.emit(entry)"
             />
           }
         </span>
@@ -118,9 +157,17 @@
         } @else {
           <span class="words">{{ entry.text }}</span>
         }
-        @if (entry.recurrenceItem) {
+        @if (entry.recurrenceItem && entry.recurrenceTotal) {
           <span class="part num" [matTooltip]="t('entries.seriesTooltip')">
             {{ entry.recurrenceItem }}/{{ entry.recurrenceTotal }}
+          </span>
+        } @else if (entry.recurrenceId) {
+          <span
+            class="part"
+            [matTooltip]="t('entries.openSeriesTooltip')"
+            [attr.aria-label]="t('entries.openSeriesTooltip')"
+          >
+            <fcf-icon name="recurrence" [size]="14" />
           </span>
         }
         @if (entry.overdue) {
@@ -150,7 +197,7 @@
       @if (showBalance()) {
         <span class="balance num" role="cell" [class.critical]="(line.balance ?? 0) < 0">
           @if (line.closesDay) {
-            {{ fmt.money(line.balance) }}
+            {{ fmt.money(dayBalances()?.get(entry.date) ?? line.balance) }}
           }
         </span>
       }

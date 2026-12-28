@@ -2,8 +2,8 @@
   <h2 mat-dialog-title>
     <fcf-icon class="kind" [name]="income ? 'arrow-up-right' : 'arrow-down-right'" />
     {{ t('entries.titles.' + (editing ? 'edit' : 'new') + '.' + type) }}
-    @if (editing?.recurrenceItem; as item) {
-      <span class="series muted">{{ item }}/{{ editing?.recurrenceTotal }}</span>
+    @if (editing?.recurrenceTotal; as total) {
+      <span class="series muted">{{ editing?.recurrenceItem }}/{{ total }}</span>
     }
   </h2>
 

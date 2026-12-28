@@ -111,6 +111,8 @@ export class SearchPage {
       ? customRange(this.params.get('from')!, this.params.get('to')!)
       : presetRange('everything'),
   );
+  /** Whole descriptions ticked in the list of the column, besides the words typed. */
+  protected readonly texts = signal<string[]>([]);
   protected readonly minValue = signal<number | null>(null);
   protected readonly maxValue = signal<number | null>(null);
   protected readonly sort = signal<EntrySort>('-date');
@@ -122,6 +124,7 @@ export class SearchPage {
       text: this.text().trim() || undefined,
       type: this.type() ?? undefined,
       paid: status === 'all' ? undefined : status === 'paid',
+      texts: this.texts(),
       accountIds: this.accountIds(),
       categoryIds: this.categoryIds(),
       from: range.preset === 'everything' ? undefined : range.from,
@@ -236,6 +239,7 @@ export class SearchPage {
     this.text.set('');
     this.kind.set('any');
     this.status.set('all');
+    this.texts.set([]);
     this.accountIds.set([]);
     this.categoryIds.set([]);
     this.range.set(presetRange('everything'));

@@ -7,11 +7,11 @@
 }
 
 :host(.statement) {
-  --columns: 52px 22px minmax(180px, 1fr) minmax(120px, 0.6fr) minmax(120px, 0.5fr) 118px;
+  --columns: 52px 32px minmax(180px, 1fr) minmax(120px, 0.6fr) minmax(120px, 0.5fr) 118px;
 }
 
 :host(.statement.with-balance) {
-  --columns: 52px 22px minmax(180px, 1fr) minmax(120px, 0.6fr) minmax(120px, 0.5fr) 118px 128px;
+  --columns: 52px 32px minmax(180px, 1fr) minmax(120px, 0.6fr) minmax(120px, 0.5fr) 118px 128px;
 }
 
 .head,
@@ -33,6 +33,14 @@
   color: var(--fcf-ink-soft);
   font-size: 0.8rem;
   font-weight: 500;
+}
+
+// The description sorts by its name and filters by the funnel beside it.
+.head .text {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
 }
 
 // A heading that sorts is Material's: it takes the type of the head and keeps its arrow close.
@@ -198,7 +206,6 @@
 .route fcf-icon {
   margin: 0 2px;
   color: var(--fcf-ink-faint);
-  vertical-align: -2px;
 }
 
 .balance {
@@ -214,7 +221,7 @@
   :host,
   :host(.statement),
   :host(.statement.with-balance) {
-    --columns: 44px 26px minmax(0, 1fr) auto;
+    --columns: 44px 32px minmax(0, 1fr) auto;
   }
 
   :host(:not(.statement)) {

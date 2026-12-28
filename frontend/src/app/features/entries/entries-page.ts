@@ -12,7 +12,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { EntriesApi } from '../../core/api/ledger.api';
-import { Entry, MonthFlow } from '../../core/api/models';
+import { Entry, EntryFacets, EntryFilter, MonthFlow, NO_CATEGORY } from '../../core/api/models';
 import { Session } from '../../core/auth/session';
 import {
   YearMonth,
@@ -37,8 +37,9 @@ import { EntryRows } from './entry-rows';
 
 /**
  * The statement of a month: what came in and went out, day by day, with the balance each day
- * ended on. The box of a line says whether it was paid; ticking it settles the entry. Finding
- * entries across months and changing many at once is the job of the search screen.
+ * ended on. The switch of a line says whether it was paid. The headings of description,
+ * category and account filter the lines the way a spreadsheet does. Finding entries across
+ * months and changing many at once is the job of the search screen.
  */
 @Component({
   selector: 'fcf-entries-page',
@@ -70,15 +71,52 @@ export class EntriesPage {
   protected readonly month = signal<YearMonth>(
     parseMonthKey(this.params.get('m')) ?? currentMonth(),
   );
-  protected readonly accountIds = signal<number[]>(
-    (this.params.get('accounts') ?? '').split(',').map(Number).filter(Boolean),
-  );
+  protected readonly accountIds = signal<number[]>(this.numbers('accounts'));
+  // Category and description leave lines out of what the month has; they do not change the month.
+  protected readonly categoryIds = signal<number[]>(this.numbers('categories', true));
+  protected readonly texts = signal<string[]>([]);
   protected readonly flow = new Loadable<MonthFlow>();
+  /**
+   * How the lines of the month on screen are spread over accounts, categories and descriptions.
+   * The filters offer what the month has, whatever is active today: in a month of years ago the
+   * accounts in use were others.
+   */
+  protected readonly facets = signal<EntryFacets | null>(null);
+  private facetsAsked = 0;
 
   protected readonly entries = computed(() => this.flow.value()?.entries ?? []);
-  protected readonly openCount = computed(
-    () => this.entries().filter((entry) => !entry.paid).length,
+  protected readonly narrowed = computed(
+    () => this.categoryIds().length > 0 || this.texts().length > 0,
   );
+  /** The lines the filters of the columns keep. */
+  protected readonly shown = computed(() => {
+    if (!this.narrowed()) return this.entries();
+    const texts = new Set(this.texts());
+    const categories = new Set(this.categoryIds());
+    return this.entries().filter(
+      (entry) =>
+        (texts.size === 0 || texts.has(entry.text)) &&
+        (categories.size === 0 || this.inCategories(entry, categories)),
+    );
+  });
+  protected readonly shownSum = computed(() =>
+    roundCents(this.shown().reduce((sum, entry) => sum + entry.signedValue, 0)),
+  );
+  /**
+   * With lines left out, the balance of a day is still the one the account ended it with: the
+   * balance after the last line of that day, listed or not.
+   */
+  protected readonly dayBalances = computed(() => {
+    if (!this.narrowed()) return null;
+    const balances = new Map<string, number>();
+    for (const entry of this.entries()) {
+      if (entry.balance !== null && entry.balance !== undefined) {
+        balances.set(entry.date, entry.balance);
+      }
+    }
+    return balances;
+  });
+  protected readonly openCount = computed(() => this.shown().filter((entry) => !entry.paid).length);
   protected readonly result = computed(() => {
     const statement = this.flow.value();
     return statement ? roundCents(statement.income - statement.expense) : 0;
@@ -92,16 +130,64 @@ export class EntriesPage {
       untracked(() => void this.flow.load(() => this.api.month(month, accountIds)));
     });
 
-    // Month and accounts stay in the address, so a reload or a shared link lands in the same place.
+    // Each list is counted with the other filters on and without its own, as in a spreadsheet.
+    effect(() => {
+      this.catalog.ledgerRevision();
+      const filter = this.filter();
+      untracked(() => void this.countFacets(filter));
+    });
+
+    // Month, accounts and categories stay in the address, so a reload or a shared link lands in
+    // the same place.
     effect(() => {
       void this.router.navigate([], {
         replaceUrl: true,
         queryParams: {
           m: monthKey(this.month()),
           accounts: this.accountIds().join(',') || null,
+          categories: this.categoryIds().join(',') || null,
         },
       });
     });
+  }
+
+  /** What is on screen, in the terms of the search: the month and the filters of the columns. */
+  private readonly filter = computed<EntryFilter>(() => ({
+    from: firstDay(this.month()),
+    to: lastDay(this.month()),
+    accountIds: this.accountIds(),
+    categoryIds: this.categoryIds(),
+    texts: this.texts(),
+  }));
+
+  private numbers(name: string, zeroCounts = false): number[] {
+    return (this.params.get(name) ?? '')
+      .split(',')
+      .filter((part) => part !== '')
+      .map(Number)
+      .filter((id) => Number.isInteger(id) && (id > 0 || (zeroCounts && id === NO_CATEGORY)));
+  }
+
+  /** A category answers for its subcategories; "no category" is a thing to tick like the others. */
+  private inCategories(entry: Entry, wanted: ReadonlySet<number>): boolean {
+    if (!entry.categoryId) return wanted.has(NO_CATEGORY) && !entry.transferId;
+    for (let id: number | null | undefined = entry.categoryId; id;) {
+      if (wanted.has(id)) return true;
+      id = this.catalog.category(id)?.parentId;
+    }
+    return false;
+  }
+
+  /** Without the counts the filters still work: they list every account and category. */
+  private async countFacets(filter: EntryFilter): Promise<void> {
+    const asked = ++this.facetsAsked;
+    const facets = await this.api.facets(filter).catch(() => null);
+    if (asked === this.facetsAsked) this.facets.set(facets);
+  }
+
+  protected clearColumnFilters(): void {
+    this.categoryIds.set([]);
+    this.texts.set([]);
   }
 
   protected reload(): void {
@@ -117,24 +203,14 @@ export class EntriesPage {
     if (this.session.canEdit()) void this.editor.edit(entry);
   }
 
-  /** Ticking the box of a line settles it; unticking takes the payment back. */
-  protected async settle(entry: Entry): Promise<void> {
-    try {
-      if (entry.paid) await this.api.unpay(entry.id);
-      else await this.api.pay(entry.id);
-      this.catalog.ledgerChanged();
-    } catch (error) {
-      this.notifier.failed(error);
-    }
+  /** The switch of a line settles it; switched back, it takes the payment back. */
+  protected settle(entry: Entry): void {
+    void this.editor.settle(entry);
   }
 
   protected async exportCsv(): Promise<void> {
     try {
-      const file = await this.api.export({
-        from: firstDay(this.month()),
-        to: lastDay(this.month()),
-        accountIds: this.accountIds(),
-      });
+      const file = await this.api.export(this.filter());
       saveFile(file, `friendly-cash-flow-${monthKey(this.month())}.csv`);
     } catch (error) {
       this.notifier.failed(error);

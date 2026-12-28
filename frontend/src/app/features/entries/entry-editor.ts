@@ -1,8 +1,10 @@
 import { Injectable, inject } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { firstValueFrom } from 'rxjs';
+import { EntriesApi } from '../../core/api/ledger.api';
 import { Entry, EntryType, IsoDate } from '../../core/api/models';
 import { Catalog } from '../../core/ledger/catalog';
+import { Notifier } from '../../core/notifier';
 
 export type EntryKind = EntryType | 'transfer';
 
@@ -25,12 +27,42 @@ export interface TransferDraft {
 
 /**
  * Opens the form that fits what is being recorded, from anywhere in the application: one for
- * an expense or an income, another for money that only moves between two accounts.
+ * an expense or an income, another for money that only moves between two accounts. It also
+ * settles an entry straight from the line that shows it.
  */
 @Injectable({ providedIn: 'root' })
 export class EntryEditor {
   private readonly dialog = inject(MatDialog);
   private readonly catalog = inject(Catalog);
+  private readonly api = inject(EntriesApi);
+  private readonly notifier = inject(Notifier);
+
+  /**
+   * Settles an open entry, or takes the payment of a settled one back. A settled entry moves to
+   * the day it was paid and leaves the lists of what is open, so the switch that did it is no
+   * longer under the hand: the message that says what happened offers to revert it.
+   */
+  async settle(entry: Entry): Promise<void> {
+    try {
+      await this.setPaid(entry.id, !entry.paid);
+      const done = entry.paid
+        ? 'entries.markedPendingNamed'
+        : entry.type === 'income'
+          ? 'entries.markedReceivedNamed'
+          : 'entries.markedPaidNamed';
+      if (await this.notifier.undoable(done, { text: entry.text })) {
+        await this.setPaid(entry.id, entry.paid);
+      }
+    } catch (error) {
+      this.notifier.failed(error);
+    }
+  }
+
+  private async setPaid(id: number, paid: boolean): Promise<void> {
+    if (paid) await this.api.pay(id);
+    else await this.api.unpay(id);
+    this.catalog.ledgerChanged();
+  }
 
   create(kind: EntryKind, draft: Omit<EntryDraft, 'type' | 'entry'> = {}): Promise<boolean> {
     return kind === 'transfer'

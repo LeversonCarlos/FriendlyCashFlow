@@ -17,7 +17,12 @@ import { Formatter } from '../../core/format/formatter';
 import { Catalog } from '../../core/ledger/catalog';
 import { ACCOUNT_ICON } from '../../shared/account-types';
 import { Icon, IconName } from '../../shared/icon';
-import { AccountFilter, CategoryFilter } from '../../shared/pickers/ledger-pickers';
+import {
+  AccountFilter,
+  CategoryFilter,
+  DescriptionFilter,
+} from '../../shared/pickers/ledger-pickers';
+import { StateSwitch } from '../../shared/state-switch';
 
 interface Line {
   entry: Entry;
@@ -37,8 +42,8 @@ const NO_SELECTION: ReadonlySet<number> = new Set();
 
 /**
  * Entries as the lines of a ledger: one line each, the same columns on every line. In a
- * statement the lines of a day share its number at the left and the box says whether the entry
- * is settled; in a search the box picks lines to change together (Shift takes those in between).
+ * statement the lines of a day share its number at the left and a switch says whether the entry
+ * is settled; in a search a box picks lines to change together (Shift takes those in between).
  */
 @Component({
   selector: 'fcf-entry-rows',
@@ -49,7 +54,9 @@ const NO_SELECTION: ReadonlySet<number> = new Set();
     TranslocoDirective,
     AccountFilter,
     CategoryFilter,
+    DescriptionFilter,
     Icon,
+    StateSwitch,
   ],
   templateUrl: './entry-rows.html',
   styleUrl: './entry-rows.scss',
@@ -66,13 +73,27 @@ export class EntryRows {
   readonly selection = model<ReadonlySet<number>>(NO_SELECTION);
   readonly showBalance = input(false, { transform: booleanAttribute });
   readonly readOnly = input(false);
+  /**
+   * On the invoice of a card nothing is paid line by line: the box says the purchase was
+   * checked against the statement of the bank, and the column says so.
+   */
+  readonly checking = input(false, { transform: booleanAttribute });
 
-  // What the head of a search holds: the order of the list and the two filters that live in
-  // the columns they filter.
+  // What the head holds: the order of the list (in a search) and the filters that live in the
+  // columns they filter.
   readonly sort = model<EntrySort>('-date');
   readonly accountIds = model<number[]>([]);
   readonly categoryIds = model<number[]>([]);
-  /** How the matches are spread over accounts and categories; the filters list what has lines. */
+  /** Whole descriptions ticked in the list of the column. */
+  readonly texts = model<string[]>([]);
+  /** In a statement: turns the description, category and account headings into filters. */
+  readonly filters = input(false, { transform: booleanAttribute });
+  /**
+   * In a statement with lines left out by a filter: the balance each day ended with, by date,
+   * so that the column keeps saying the balance of the account and not of what is listed.
+   */
+  readonly dayBalances = input<ReadonlyMap<string, number> | null>(null);
+  /** How the lines are spread over accounts, categories and descriptions; the filters list what has lines. */
   readonly facets = input<EntryFacets | null>(null);
   /** Narrows the categories offered to those of income or of expense. */
   readonly type = input<EntryType | null>(null);
@@ -198,6 +219,7 @@ export class EntryRows {
   }
 
   protected settleLabel(entry: Entry): string {
+    if (this.checking()) return entry.paid ? 'cards.markUnchecked' : 'cards.markChecked';
     if (entry.paid) return 'entries.markPending';
     return entry.type === 'income' ? 'entries.markReceived' : 'entries.markPaid';
   }
