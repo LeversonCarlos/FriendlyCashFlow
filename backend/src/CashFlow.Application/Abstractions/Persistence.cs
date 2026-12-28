@@ -1,4 +1,6 @@
 using CashFlow.Domain.Auditing;
+using CashFlow.Domain.Insights;
+using CashFlow.Domain.Statements;
 using CashFlow.Domain.Identity;
 using CashFlow.Domain.Ledger;
 using Microsoft.EntityFrameworkCore;
@@ -30,6 +32,9 @@ public interface IAppDbContext
    DbSet<LegacyBudget> LegacyBudgets { get; }
    DbSet<CategoryBudget> CategoryBudgets { get; }
    DbSet<AuditLog> AuditLogs { get; }
+   DbSet<AuditChange> AuditChanges { get; }
+   DbSet<StatementAlias> StatementAliases { get; }
+   DbSet<IndexRate> IndexRates { get; }
 
    DatabaseFacade Database { get; }
    Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);

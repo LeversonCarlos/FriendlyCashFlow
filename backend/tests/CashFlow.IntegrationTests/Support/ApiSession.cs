@@ -51,6 +51,15 @@ public sealed class ApiSession(HttpClient http)
       http.DefaultRequestHeaders.AcceptLanguage.ParseAdd(language);
    }
 
+   /// <summary>Groups the following calls into one round of work (<c>X-Operation-Id</c>); null goes back to one round per call.</summary>
+   public void Operation(string? id, string? note = null)
+   {
+      http.DefaultRequestHeaders.Remove("X-Operation-Id");
+      http.DefaultRequestHeaders.Remove("X-Operation-Note");
+      if (id is not null) http.DefaultRequestHeaders.TryAddWithoutValidation("X-Operation-Id", id);
+      if (note is not null) http.DefaultRequestHeaders.TryAddWithoutValidation("X-Operation-Note", Uri.EscapeDataString(note));
+   }
+
    // ---- raw calls -----------------------------------------------------------------------------
 
    public Task<HttpResponseMessage> Send(HttpMethod method, string url, object? body = null)

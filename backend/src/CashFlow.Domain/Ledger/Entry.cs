@@ -87,6 +87,40 @@ public class Entry : LegacyEntity, ITenantOwned
       return entry;
    }
 
+   /// <summary>What defines the entry, without the columns derived from it.</summary>
+   public EntryState Snapshot() =>
+      new(Type, AccountID, Text, CategoryID, RecurrencyID, IsTransfer ? TransferID : null, DueDate, EntryValue, Paid, PayDate);
+
+   /// <summary>Brings back an entry that was removed, exactly as it was.</summary>
+   public static Entry FromState(string resourceId, EntryState state, long? patternId, long? recurrencyId)
+   {
+      var entry = new Entry { ResourceID = resourceId };
+      entry.RevertTo(state, patternId, recurrencyId);
+      return entry;
+   }
+
+   /// <summary>Returns the entry to a previous state. Pattern and series are passed in because their ids may have changed since.</summary>
+   public void RevertTo(EntryState state, long? patternId, long? recurrencyId)
+   {
+      Type = state.Type;
+      AccountID = state.AccountId;
+      Text = state.Text;
+      CategoryID = state.CategoryId;
+      PatternID = state.CategoryId is null ? null : patternId;
+      TransferID = string.IsNullOrEmpty(state.TransferId) ? null : state.TransferId;
+      DueDate = state.DueDate;
+      EntryValue = state.Value;
+      Paid = state.Paid;
+      PayDate = state.Paid ? state.PayDate ?? state.DueDate : null;
+      if (RecurrencyID != recurrencyId)
+      {
+         RecurrencyID = recurrencyId;
+         RecurrencyItem = null;
+         RecurrencyTotal = null;
+      }
+      Reposition();
+   }
+
    /// <summary>Sets what the entry is about. The pattern is the remembered description/category pair, if any.</summary>
    public void Describe(string text, Category? category, long? patternId)
    {
@@ -146,4 +180,16 @@ public class Entry : LegacyEntity, ITenantOwned
       SearchDate = LedgerRules.SearchDate(DueDate, Paid, PayDate);
       PlaceInOrder();
    }
+}
+
+/// <summary>
+/// Memento of an <see cref="Entry"/>: enough to tell whether it changed and to put it back.
+/// Derived columns (ordering key, effective date, numbering in the series, pattern) are left out.
+/// </summary>
+public sealed record EntryState(
+   short Type, long? AccountId, string Text, long? CategoryId, long? RecurrencyId, string? TransferId,
+   DateTime DueDate, decimal Value, bool Paid, DateTime? PayDate)
+{
+   /// <summary>Same entry from the user's point of view. Series ids are ignored: a restored series gets a new one.</summary>
+   public bool Matches(EntryState other) => this with { RecurrencyId = null } == other with { RecurrencyId = null };
 }

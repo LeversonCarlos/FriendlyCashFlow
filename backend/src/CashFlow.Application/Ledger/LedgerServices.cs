@@ -1,4 +1,5 @@
 using CashFlow.Application.Abstractions;
+using CashFlow.Application.Auditing;
 using CashFlow.Domain;
 using CashFlow.Domain.Auditing;
 using CashFlow.Domain.Ledger;
@@ -6,11 +7,33 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CashFlow.Application.Ledger;
 
-/// <summary>Appends business events to the audit trail of the workspace. Saved with the unit of work.</summary>
-public sealed class AuditTrail(IAppDbContext db, ICurrentUser user)
+/// <summary>
+/// Appends business events to the audit trail of the workspace. Saved with the unit of work, which
+/// also hands over what the command changed so it can be reverted later.
+/// </summary>
+public sealed class AuditTrail(IAppDbContext db, ICurrentUser user, OperationContext operation)
 {
-   public void Record(string action, object? entityId = null, string? summary = null) =>
-      db.AuditLogs.Add(AuditLog.Record(user.ResourceId, user.ActorType, user.ActorId, user.ActorName, action, entityId?.ToString(), summary));
+   private AuditLog? _last;
+
+   public void Record(string action, object? entityId = null, string? summary = null)
+   {
+      _last = AuditLog.Record(
+         user.ResourceId, user.ActorType, user.ActorId, user.ActorName, action, entityId?.ToString(), summary, operation.Id, operation.Note);
+      db.AuditLogs.Add(_last);
+   }
+
+   /// <summary>Keeps the before/after mementos under the event the command recorded. Work nobody recorded leaves no mementos.</summary>
+   internal async Task KeepAsync(IReadOnlyList<RecordedChange> changes, CancellationToken ct)
+   {
+      var record = _last;
+      _last = null;
+      if (record is null || changes.Count == 0) return;
+
+      record.Carries(changes.Count);
+      foreach (var change in changes)
+         db.AuditChanges.Add(AuditChange.Of(record.ResourceID, record.AuditLogID, change.EntityType, change.EntityId, change.Before, change.After));
+      await db.SaveChangesAsync(ct);
+   }
 }
 
 /// <summary>

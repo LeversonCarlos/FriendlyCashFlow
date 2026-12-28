@@ -77,6 +77,33 @@ public class Recurrency : LegacyEntity, ITenantOwned
    {
       if (IsOpenEnded) Count = Math.Max(1, occurrences);
    }
+
+   public RecurrencyState Snapshot() => new(PatternID, AccountID, EntryValue, Type, Count, InitialDate);
+
+   /// <summary>Brings back a series that was removed. The date of its last entry is recalculated by the ledger.</summary>
+   public static Recurrency FromState(string resourceId, RecurrencyState state, long patternId)
+   {
+      var series = new Recurrency { ResourceID = resourceId, EntryDate = state.InitialDate };
+      series.RevertTo(state, patternId);
+      return series;
+   }
+
+   public void RevertTo(RecurrencyState state, long patternId)
+   {
+      PatternID = patternId;
+      AccountID = state.AccountId;
+      EntryValue = state.Value;
+      Type = state.Type;
+      Count = state.Count;
+      InitialDate = state.InitialDate;
+   }
+}
+
+/// <summary>Memento of a <see cref="Recurrency"/>, without the date of its last entry, which is derived.</summary>
+public sealed record RecurrencyState(long PatternId, long AccountId, decimal Value, short Type, int Count, DateTime InitialDate)
+{
+   /// <summary>Pattern ids are ignored: a pattern is forgotten and remembered again as entries come and go.</summary>
+   public bool Matches(RecurrencyState other) => this with { PatternId = 0 } == other with { PatternId = 0 };
 }
 
 /// <summary>Monthly aggregate of an account. <see cref="Date"/> holds the first day of the month.</summary>
@@ -138,4 +165,9 @@ public class CategoryBudget : ITenantOwned
       Value = Require.Amount(value, "value");
       UpdatedAt = DateTime.UtcNow;
    }
+
+   public BudgetState Snapshot() => new(Value);
 }
+
+/// <summary>Memento of a <see cref="CategoryBudget"/>.</summary>
+public sealed record BudgetState(decimal Value);

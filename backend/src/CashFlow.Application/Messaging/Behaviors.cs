@@ -1,7 +1,6 @@
 using System.Reflection;
 using CashFlow.Application.Abstractions;
 using CashFlow.Application.Common;
-using CashFlow.Application.Ledger;
 using CashFlow.Domain;
 
 namespace CashFlow.Application.Messaging;
@@ -42,10 +41,10 @@ internal sealed class ValidationBehavior<TRequest, TResult>(IEnumerable<IValidat
 }
 
 /// <summary>
-/// Unit of work of a command: one transaction that covers the handler, the pending changes and the
-/// reconciliation of balances, pattern counters and series numbering. Queries pass straight through.
+/// Every command runs inside a <see cref="UnitOfWork"/>. Queries pass straight through, and so does a
+/// command dispatched by another one, which joins the transaction already open.
 /// </summary>
-internal sealed class UnitOfWorkBehavior<TRequest, TResult>(IAppDbContext db, LedgerReconciler reconciler)
+internal sealed class UnitOfWorkBehavior<TRequest, TResult>(IAppDbContext db, UnitOfWork unitOfWork)
    : IPipelineBehavior<TRequest, TResult> where TRequest : IRequest<TResult>
 {
    private static readonly bool Transactional = typeof(ICommand<TResult>).IsAssignableFrom(typeof(TRequest))
@@ -54,12 +53,6 @@ internal sealed class UnitOfWorkBehavior<TRequest, TResult>(IAppDbContext db, Le
    public async Task<TResult> Handle(TRequest request, RequestHandlerDelegate<TResult> next, CancellationToken ct)
    {
       if (!Transactional || db.Database.CurrentTransaction is not null) return await next();
-
-      await using var transaction = await db.Database.BeginTransactionAsync(ct);
-      var result = await next();
-      await db.SaveChangesAsync(ct);
-      await reconciler.ReconcileAsync(ct);
-      await transaction.CommitAsync(ct);
-      return result;
+      return await unitOfWork.RunAsync(() => next(), ct);
    }
 }

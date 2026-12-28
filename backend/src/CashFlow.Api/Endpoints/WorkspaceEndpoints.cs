@@ -1,7 +1,9 @@
 using CashFlow.Application.Abstractions;
 using CashFlow.Application.ApiTokens;
+using CashFlow.Application.Auditing;
 using CashFlow.Application.Workspaces;
 using CashFlow.Domain;
+using Microsoft.AspNetCore.Mvc;
 
 namespace CashFlow.Api.Endpoints;
 
@@ -9,6 +11,27 @@ public sealed record WorkspaceRequest(string Name);
 public sealed record AddMemberRequest(string Email, WorkspaceRole Role);
 public sealed record ChangeRoleRequest(WorkspaceRole Role);
 public sealed record CreateApiTokenRequest(string Name, bool CanWrite = false, int? ExpiresInDays = null);
+public sealed record UndoRequest(long[]? Ids = null, string? OperationId = null, bool DryRun = false);
+
+/// <summary>Query string of the audit trail.</summary>
+public sealed class AuditParameters
+{
+   [FromQuery] public DateOnly? From { get; init; }
+   [FromQuery] public DateOnly? To { get; init; }
+   [FromQuery] public string? Actor { get; init; }
+   [FromQuery] public long? TokenId { get; init; }
+   [FromQuery] public string? OperationId { get; init; }
+   [FromQuery] public string? Entity { get; init; }
+   [FromQuery] public string? EntityId { get; init; }
+   [FromQuery] public bool? Undoable { get; init; }
+   [FromQuery] public int? Page { get; init; }
+   [FromQuery] public int? PageSize { get; init; }
+
+   public AuditFilter ToFilter() => new()
+   {
+      From = From, To = To, Actor = Actor, TokenId = TokenId, OperationId = OperationId, Entity = Entity, EntityId = EntityId, Undoable = Undoable
+   };
+}
 
 internal static class WorkspaceEndpoints
 {
@@ -39,9 +62,24 @@ internal static class WorkspaceEndpoints
             dispatcher.NoContent(new RemoveMemberCommand(userId), ct))
          .WithSummary("Remove a member from the workspace");
 
-      workspace.MapGet("/audit", (IDispatcher dispatcher, CancellationToken ct, int page = 1, int pageSize = 50) =>
-            dispatcher.Send(new ListAuditQuery(page, pageSize), ct))
-         .WithSummary("Who changed what, people and API tokens alike");
+      workspace.MapGet("/audit", ([AsParameters] AuditParameters parameters, IDispatcher dispatcher, CancellationToken ct) =>
+            dispatcher.Send(new ListAuditQuery(parameters.ToFilter(), parameters.Page ?? 1, parameters.PageSize ?? 50), ct))
+         .WithSummary("Who changed what, people and API tokens alike")
+         .WithDescription("Filter by period, by who did it (`actor` = person | token | system, `tokenId`), by round of work (`operationId`), by kind of record (`entity`) or by one record (`entityId`).");
+
+      workspace.MapGet("/audit/operations", ([AsParameters] AuditParameters parameters, IDispatcher dispatcher, CancellationToken ct) =>
+            dispatcher.Send(new ListOperationsQuery(parameters.ToFilter(), parameters.Page ?? 1, parameters.PageSize ?? 50), ct))
+         .WithSummary("The rounds of work of a period")
+         .WithDescription("Calls that carried the same `X-Operation-Id` header form one round; a call without the header is a round of its own.");
+
+      workspace.MapGet("/audit/{id:long}", (long id, IDispatcher dispatcher, CancellationToken ct) =>
+            dispatcher.Send(new GetAuditRecordQuery(id), ct))
+         .WithSummary("One audit record with the before/after of everything it changed");
+
+      workspace.MapPost("/audit/undo", (UndoRequest body, IDispatcher dispatcher, CancellationToken ct) =>
+            dispatcher.Send(new UndoAuditCommand(body.Ids, body.OperationId, body.DryRun), ct))
+         .WithSummary("Revert audit records, or a whole round of work")
+         .WithDescription("`dryRun` answers what would happen without writing. A record changed again after the selected ones is reported as a conflict and left alone.");
    }
 
    public static void MapApiTokens(this RouteGroupBuilder api)

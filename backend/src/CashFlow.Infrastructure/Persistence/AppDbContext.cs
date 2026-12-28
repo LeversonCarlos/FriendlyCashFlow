@@ -1,10 +1,13 @@
 using CashFlow.Application.Abstractions;
+using CashFlow.Application.Auditing;
 using CashFlow.Application.Ledger;
 using CashFlow.Domain;
 using CashFlow.Domain.Auditing;
 using CashFlow.Domain.Common;
 using CashFlow.Domain.Identity;
+using CashFlow.Domain.Insights;
 using CashFlow.Domain.Ledger;
+using CashFlow.Domain.Statements;
 using Microsoft.EntityFrameworkCore;
 using LedgerEntry = CashFlow.Domain.Ledger.Entry;
 
@@ -15,7 +18,7 @@ namespace CashFlow.Infrastructure.Persistence;
 /// versions and the additive <c>v8_*</c> tables. Multitenancy is enforced here, not in the use cases:
 /// tenant-owned sets are filtered by the current workspace on read and guarded on write.
 /// </summary>
-public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser user, LedgerChanges ledger)
+public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser user, LedgerChanges ledger, ChangeJournal journal)
    : DbContext(options), IAppDbContext
 {
    public const string MigrationsHistoryTable = "v8_MigrationsHistory";
@@ -41,6 +44,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
    public DbSet<LegacyBudget> LegacyBudgets => Set<LegacyBudget>();
    public DbSet<CategoryBudget> CategoryBudgets => Set<CategoryBudget>();
    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+   public DbSet<AuditChange> AuditChanges => Set<AuditChange>();
+   public DbSet<StatementAlias> StatementAliases => Set<StatementAlias>();
+   public DbSet<IndexRate> IndexRates => Set<IndexRate>();
 
    protected override void OnModelCreating(ModelBuilder modelBuilder)
    {
@@ -55,16 +61,21 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
       OwnedByTenant<LegacyBudget>(modelBuilder);
       modelBuilder.Entity<CategoryBudget>().HasQueryFilter(x => x.ResourceID == TenantId);
       modelBuilder.Entity<AuditLog>().HasQueryFilter(x => x.ResourceID == TenantId);
+      modelBuilder.Entity<AuditChange>().HasQueryFilter(x => x.ResourceID == TenantId);
+      modelBuilder.Entity<StatementAlias>().HasQueryFilter(x => x.ResourceID == TenantId);
    }
 
    private void OwnedByTenant<T>(ModelBuilder modelBuilder) where T : LegacyEntity, ITenantOwned =>
       modelBuilder.Entity<T>().HasQueryFilter(x => x.ResourceID == TenantId && x.RowStatus == (short)RowStatus.Active);
 
-   public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+   public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
    {
       GuardTenant();
       if (!ledger.Paused) NoticeLedgerChanges();
-      return base.SaveChangesAsync(cancellationToken);
+      NoticeRevertibleChanges();
+      var written = await base.SaveChangesAsync(cancellationToken);
+      journal.Saved();
+      return written;
    }
 
    public override int SaveChanges() => throw new NotSupportedException("Use SaveChangesAsync.");
@@ -77,6 +88,16 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
          if (entry.State is not (EntityState.Added or EntityState.Modified or EntityState.Deleted)) continue;
          if (!user.IsAuthenticated || entry.Entity.ResourceID != user.ResourceId)
             throw new InvalidOperationException($"Attempt to write a {entry.Metadata.ClrType.Name} outside the current workspace.");
+      }
+   }
+
+   /// <summary>Hands the audit trail the records being written, with their state in the database, so the change can be reverted later.</summary>
+   private void NoticeRevertibleChanges()
+   {
+      foreach (var entry in ChangeTracker.Entries())
+      {
+         if (entry.State is not (EntityState.Added or EntityState.Modified or EntityState.Deleted) || !ChangeJournal.Follows(entry.Entity)) continue;
+         journal.Notice(entry.Entity, entry.State == EntityState.Added ? null : () => entry.OriginalValues.ToObject(), entry.State == EntityState.Deleted);
       }
    }
 

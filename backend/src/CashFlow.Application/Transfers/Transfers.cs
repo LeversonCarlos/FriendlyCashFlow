@@ -34,22 +34,12 @@ internal sealed class GetTransferHandler(TransferLegs legs) : IRequestHandler<Ge
    }
 }
 
-internal sealed class CreateTransferHandler(IAppDbContext db, ICurrentUser user, TransferLegs legs, AuditTrail audit, DateConvention dates)
-   : IRequestHandler<CreateTransferCommand, TransferDto>
+internal sealed class CreateTransferHandler(TransferLegs legs, AuditTrail audit) : IRequestHandler<CreateTransferCommand, TransferDto>
 {
    public async Task<TransferDto> Handle(CreateTransferCommand request, CancellationToken ct)
    {
-      var input = request.Transfer;
-      var (from, to) = await legs.AccountsAsync(input, ct);
-      var transferId = Guid.NewGuid().ToString("N");
-      var date = dates.ToStored(input.Date);
-
-      var expense = Entry.TransferLeg(user.ResourceId, EntryType.Expense, transferId, TransferLegs.OutgoingText(to), input.Value, date, from.AccountID);
-      var income = Entry.TransferLeg(user.ResourceId, EntryType.Income, transferId, TransferLegs.IncomingText(from), input.Value, date, to.AccountID);
-      db.Entries.AddRange(expense, income);
-      await db.SaveChangesAsync(ct);
-
-      audit.Record("transfer.create", transferId, $"{from.Text} → {to.Text} · {Loc.Money(expense.EntryValue)}");
+      var (expense, income, from, to) = await legs.OpenAsync(request.Transfer, ct);
+      audit.Record("transfer.create", expense.TransferID, $"{from.Text} → {to.Text} · {Loc.Money(expense.EntryValue)}");
       return await legs.DescribeAsync(expense, income, ct);
    }
 }
@@ -91,11 +81,25 @@ internal sealed class DeleteTransferHandler(IAppDbContext db, TransferLegs legs,
 }
 
 /// <summary>What the transfer use cases share: finding the two legs and wording them.</summary>
-public sealed class TransferLegs(IAppDbContext db, Lookups lookups)
+public sealed class TransferLegs(IAppDbContext db, Lookups lookups, ICurrentUser user, DateConvention dates)
 {
    // Stored texts follow the previous versions, which write them in Portuguese.
    public static string OutgoingText(Account destination) => $"Transferência para {destination.Text}";
    public static string IncomingText(Account origin) => $"Transferência de {origin.Text}";
+
+   /// <summary>Records the two legs of a new transfer.</summary>
+   public async Task<(Entry Expense, Entry Income, Account From, Account To)> OpenAsync(TransferInput input, CancellationToken ct)
+   {
+      var (from, to) = await AccountsAsync(input, ct);
+      var transferId = Guid.NewGuid().ToString("N");
+      var date = dates.ToStored(input.Date);
+
+      var expense = Entry.TransferLeg(user.ResourceId, EntryType.Expense, transferId, OutgoingText(to), input.Value, date, from.AccountID);
+      var income = Entry.TransferLeg(user.ResourceId, EntryType.Income, transferId, IncomingText(from), input.Value, date, to.AccountID);
+      db.Entries.AddRange(expense, income);
+      await db.SaveChangesAsync(ct);
+      return (expense, income, from, to);
+   }
 
    public async Task<(Entry Expense, Entry Income)> FindAsync(string transferId, CancellationToken ct)
    {

@@ -22,6 +22,58 @@ namespace CashFlow.Infrastructure.Persistence.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("CashFlow.Domain.Auditing.AuditChange", b =>
+                {
+                    b.Property<long>("AuditChangeID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("AuditChangeID"));
+
+                    b.Property<string>("After")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<long>("AuditLogID")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Before")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<long>("EntityID")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("EntityType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("ResourceID")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(128)");
+
+                    b.Property<long?>("RestoredAs")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("UndoneAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UndoneByOperationID")
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)");
+
+                    b.HasKey("AuditChangeID");
+
+                    b.HasIndex("AuditLogID");
+
+                    b.HasIndex("ResourceID", "EntityType", "EntityID");
+
+                    b.ToTable("v8_AuditChanges", (string)null);
+                });
+
             modelBuilder.Entity("CashFlow.Domain.Auditing.AuditLog", b =>
                 {
                     b.Property<long>("AuditLogID")
@@ -53,10 +105,27 @@ namespace CashFlow.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("At")
                         .HasColumnType("datetime2");
 
+                    b.Property<int>("ChangeCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
                     b.Property<string>("EntityID")
                         .HasMaxLength(128)
                         .IsUnicode(false)
                         .HasColumnType("varchar(128)");
+
+                    b.Property<string>("OperationID")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)")
+                        .HasDefaultValue("");
+
+                    b.Property<string>("OperationNote")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<string>("ResourceID")
                         .IsRequired()
@@ -68,9 +137,26 @@ namespace CashFlow.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<DateTime?>("UndoneAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UndoneByOperationID")
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<int>("UndoneCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
                     b.HasKey("AuditLogID");
 
+                    b.HasIndex("ResourceID", "At");
+
                     b.HasIndex("ResourceID", "AuditLogID");
+
+                    b.HasIndex("ResourceID", "OperationID");
 
                     b.ToTable("v8_AuditLog", (string)null);
                 });
@@ -394,6 +480,27 @@ namespace CashFlow.Infrastructure.Persistence.Migrations
                     b.HasIndex("UserID");
 
                     b.ToTable("v8_WorkspaceMembers", (string)null);
+                });
+
+            modelBuilder.Entity("CashFlow.Domain.Insights.IndexRate", b =>
+                {
+                    b.Property<string>("IndexCode")
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)");
+
+                    b.Property<short>("Year")
+                        .HasColumnType("smallint");
+
+                    b.Property<short>("Month")
+                        .HasColumnType("smallint");
+
+                    b.Property<decimal>("Rate")
+                        .HasColumnType("decimal(9,4)");
+
+                    b.HasKey("IndexCode", "Year", "Month");
+
+                    b.ToTable("v8_IndexRates", (string)null);
                 });
 
             modelBuilder.Entity("CashFlow.Domain.Ledger.Account", b =>
@@ -767,6 +874,61 @@ namespace CashFlow.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("v6_dataRecurrencies_index_Search");
 
                     b.ToTable("v6_dataRecurrencies", (string)null);
+                });
+
+            modelBuilder.Entity("CashFlow.Domain.Statements.StatementAlias", b =>
+                {
+                    b.Property<long>("StatementAliasID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("StatementAliasID"));
+
+                    b.Property<long?>("CategoryID")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<string>("ResourceID")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(128)");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<short>("Type")
+                        .HasColumnType("smallint");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Uses")
+                        .HasColumnType("int");
+
+                    b.HasKey("StatementAliasID");
+
+                    b.HasIndex("ResourceID", "Type", "Key")
+                        .IsUnique();
+
+                    b.ToTable("v8_StatementAliases", (string)null);
+                });
+
+            modelBuilder.Entity("CashFlow.Domain.Auditing.AuditChange", b =>
+                {
+                    b.HasOne("CashFlow.Domain.Auditing.AuditLog", null)
+                        .WithMany()
+                        .HasForeignKey("AuditLogID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("CashFlow.Domain.Ledger.LegacyBudget", b =>
