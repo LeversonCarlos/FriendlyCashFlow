@@ -34,7 +34,16 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   projects: [
-    { name: 'journey', testMatch: 'tests/**/*.spec.ts', use: { viewport: { width: 1280, height: 800 } } },
-    { name: 'evidence', testMatch: 'guide/capture.spec.ts', use: { viewport: { width: 1440, height: 900 } } },
+    {
+      name: 'journey',
+      testMatch: 'tests/**/*.spec.ts',
+      use: { viewport: { width: 1280, height: 800 } },
+    },
+    {
+      name: 'evidence',
+      testMatch: 'guide/capture.spec.ts',
+      // One long test: a step that cannot find its target fails on its own, not after the whole budget.
+      use: { viewport: { width: 1440, height: 900 }, actionTimeout: 20_000 },
+    },
   ],
 });

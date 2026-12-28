@@ -1,11 +1,12 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
  * Walks an account that already has data and saves a picture of every screen, under the names
- * the guide (guide.pt-BR.json) refers to. Nothing is saved or changed in the account: dialogs are
- * opened, filled and cancelled.
+ * the guide (guide.pt-BR.json) refers to. Nothing is saved or changed in the account: forms are
+ * opened, filled and cancelled, and the two flows that end in a recording (checking a card
+ * statement, undoing a round) are taken only as far as their preview.
  */
 const email = process.env.FCF_EVIDENCE_EMAIL;
 const password = process.env.FCF_EVIDENCE_PASSWORD;
@@ -23,7 +24,10 @@ async function settle() {
 
 async function shot(name: string) {
   await settle();
-  await page.screenshot({ path: join(folder, `${name}.png`), animations: 'disabled' });
+  await page.screenshot({
+    path: join(folder, `${name}.png`),
+    animations: 'disabled',
+  });
 }
 
 async function open(path: string) {
@@ -31,80 +35,219 @@ async function open(path: string) {
   await settle();
 }
 
-async function prefer(preferences: { language?: string; theme?: string }) {
+async function useTheme(theme: 'light' | 'dark') {
   await page.evaluate((chosen) => {
     const stored = JSON.parse(localStorage.getItem('fcf.preferences') ?? '{}');
-    localStorage.setItem('fcf.preferences', JSON.stringify({ ...stored, ...chosen }));
-  }, preferences);
+    localStorage.setItem('fcf.preferences', JSON.stringify({ ...stored, theme: chosen }));
+  }, theme);
+}
+
+async function signIn(tab: Page, button: string) {
+  await tab.getByLabel(/^E-?mail$/i).fill(email!);
+  await tab.getByLabel(/^(Senha|Password)$/).fill(password!);
+  await tab.getByRole('button', { name: button, exact: true }).click();
+  await tab.waitForURL((url) => !url.pathname.startsWith('/sign-in'));
+}
+
+/** Closes whatever is open on top of the screen without saving it. */
+async function dismiss() {
+  const dialogs = page.getByRole('dialog');
+  await page.keyboard.press('Escape');
+  // Esc closes a form unless a list inside it took the key; only then is the button needed.
+  const closed = await expect(dialogs)
+    .toHaveCount(0, { timeout: 2000 })
+    .then(() => true)
+    .catch(() => false);
+  if (!closed) {
+    await dialogs
+      .last()
+      .getByRole('button', { name: /^(Cancelar|Fechar)$/ })
+      .click({ timeout: 3000 })
+      .catch(() => undefined);
+  }
+  await expect(dialogs).toHaveCount(0);
 }
 
 test('every screen of the guide', async ({ browser }) => {
-  test.setTimeout(600_000);
+  test.setTimeout(900_000);
   mkdirSync(folder, { recursive: true });
   page = await browser.newPage();
 
   await test.step('signing in', async () => {
     await open('/sign-in');
-    await prefer({ language: 'pt-BR', theme: 'light' });
+    await useTheme('light');
     await open('/sign-in');
     await shot('entrar');
-
-    await page.getByLabel('E-mail').fill(email!);
-    await page.getByLabel('Senha', { exact: true }).fill(password!);
-    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Olá');
+    await signIn(page, 'Entrar');
   });
 
-  await test.step('dashboard', async () => {
-    await shot('painel');
-    await page.getByRole('heading', { name: 'Contas', exact: true }).scrollIntoViewIfNeeded();
-    await shot('painel-detalhes');
+  await test.step('home', async () => {
+    await open('/');
+    await shot('inicio');
+
+    // The menu folded to its icons, with the tip that names one of them.
+    await page.getByRole('button', { name: 'Recolher o menu' }).click();
+    await page.getByRole('button', { name: 'Nova receita' }).hover();
+    await page
+      .getByRole('tooltip')
+      .waitFor({ timeout: 3000 })
+      .catch(() => undefined);
+    await shot('menu-recolhido');
+    await page.getByRole('button', { name: 'Expandir o menu' }).click();
   });
 
-  await test.step('entries', async () => {
+  await test.step('statement of the month', async () => {
     await open('/entries');
-    await shot('extrato');
+    await shot('lancamentos');
 
-    await page.keyboard.press('n');
-    const entry = page.getByRole('dialog');
-    await entry.getByLabel('Descrição').pressSequentially('Merc', { delay: 60 });
-    await page.getByRole('option').first().waitFor({ timeout: 5000 }).catch(() => undefined);
-    await shot('novo-lancamento');
+    await page.locator('fcf-month-picker .name').click();
+    await shot('seletor-de-mes');
     await page.keyboard.press('Escape');
-    if (await entry.isVisible()) await entry.getByRole('button', { name: 'Cancelar' }).click();
-    await expect(entry).toBeHidden();
+
+    await page.locator('fcf-account-filter button').first().click();
+    await shot('filtro-de-contas');
+    await page.keyboard.press('Escape');
+  });
+
+  await test.step('the three forms', async () => {
+    await page.keyboard.press('d');
+    const entry = page.getByRole('dialog');
+    await shot('nova-despesa-vazia');
+    await entry
+      .getByRole('combobox', { name: 'Descrição' })
+      .pressSequentially('Merc', { delay: 60 });
+    await page
+      .getByRole('option')
+      .first()
+      .waitFor({ timeout: 5000 })
+      .catch(() => undefined);
+    await shot('nova-despesa');
+    await page.keyboard.press('Escape');
+    await dismiss();
+
+    // Everything the form can show at once: paid, and repeating.
+    await page.keyboard.press('d');
+    const full = page.getByRole('dialog');
+    await full.getByRole('combobox', { name: 'Descrição' }).fill('Seguro do carro');
+    await full.getByLabel('Valor').fill('1.800,00');
+    await full.getByRole('checkbox', { name: 'Já paguei' }).click();
+    await full.getByRole('checkbox', { name: 'Repete ou é parcelado' }).click();
+    await full.getByRole('heading').click();
+    await shot('nova-despesa-completa');
+    await page.keyboard.press('Escape');
+    await dismiss();
+
+    await page.keyboard.press('d');
+    await page.getByRole('dialog').getByRole('combobox', { name: 'Conta' }).click();
+    await shot('seletor-de-conta');
+    await page.keyboard.press('Escape');
+    await dismiss();
+
+    await page.keyboard.press('t');
+    await shot('nova-transferencia');
+    await dismiss();
+  });
+
+  await test.step('search and changing many at once', async () => {
+    await open('/search?text=Mercado');
+    await shot('busca');
+
+    // The head of a column filters like a spreadsheet: what has a match, and how many.
+    await page.getByRole('button', { name: /^Categorias:/ }).click();
+    await shot('busca-filtro-de-coluna');
+    await page.keyboard.press('Escape');
 
     await page.getByRole('checkbox', { name: 'Selecionar todos da lista' }).check();
-    await shot('selecao');
-    await page.getByRole('button', { name: 'Editar em massa' }).click();
+    await shot('busca-selecao');
+    await page.getByRole('button', { name: 'Alterar' }).click();
     const bulk = page.getByRole('dialog');
     await bulk.getByRole('checkbox', { name: 'Valor' }).check();
     await bulk.getByLabel('Reajuste em %').fill('10');
     await shot('edicao-em-massa');
-    await bulk.getByRole('button', { name: 'Cancelar' }).click();
-    await expect(bulk).toBeHidden();
-
-    await open('/entries?view=search&text=Mercado');
-    await shot('busca');
+    await dismiss();
   });
 
-  await test.step('budget, reports and what repeats', async () => {
+  await test.step('cards', async () => {
+    await open('/cards');
+    // The picture is of an invoice with something to pay: the latest one that has it.
+    const pay = page.getByRole('button', { name: 'Pagar fatura' });
+    for (let back = 0; back < 6 && !(await pay.isEnabled().catch(() => false)); back++) {
+      await page.getByRole('button', { name: 'Mês anterior' }).click();
+      await page.waitForLoadState('networkidle');
+      await page.waitForTimeout(400);
+    }
+    await shot('cartoes');
+
+    if (await pay.isEnabled().catch(() => false)) {
+      await pay.click();
+      await shot('pagar-fatura');
+      await dismiss();
+    }
+
+    await page.getByRole('button', { name: 'Conferir fatura' }).click();
+    const check = page.getByRole('dialog');
+    await shot('conferir-fatura');
+    // A made-up statement: reading it only proposes, and the proposal is thrown away.
+    const now = new Date();
+    const day = (date: number) =>
+      `${String(date).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
+    await check
+      .getByRole('textbox', { name: 'Ou cole aqui o texto da fatura' })
+      .fill(
+        [
+          `${day(3)} SUPERMERCADO EXEMPLO 234,90`,
+          `${day(5)} POSTO EXEMPLO 180,00`,
+          `${day(8)} FARMACIA EXEMPLO 2/3 59,90`,
+          `${day(12)} PAGAMENTO RECEBIDO -500,00`,
+        ].join('\n'),
+      );
+    await check.getByRole('button', { name: 'Ler fatura' }).click();
+    await check
+      .getByText('Total do extrato')
+      .waitFor({ timeout: 15_000 })
+      .catch(() => undefined);
+    await shot('conferir-fatura-revisao');
+    await check.getByRole('button', { name: /^(Cancelar|Fechar)$/ }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
+  await test.step('budget and what repeats', async () => {
     await open('/budget');
     await shot('orcamento');
+    await open('/recurrences');
+    await shot('recorrencias');
+  });
 
+  await test.step('reports', async () => {
     await open('/reports');
     await shot('relatorio-fluxo');
-    for (const [tab, name] of [
-      ['Categorias', 'relatorio-categorias'],
-      ['Patrimônio', 'relatorio-patrimonio'],
-      ['Compromissos', 'relatorio-compromissos'],
+    await page.getByRole('button', { name: 'Período' }).click();
+    await shot('relatorio-periodo');
+    await page.keyboard.press('Escape');
+
+    for (const [report, name] of [
+      ['years', 'relatorio-ano-a-ano'],
+      ['categories', 'relatorio-categorias'],
+      ['compare', 'relatorio-comparar'],
+      ['seasonality', 'relatorio-sazonalidade'],
+      ['recurring', 'relatorio-custos-fixos'],
+      ['netWorth', 'relatorio-patrimonio'],
+      ['commitments', 'relatorio-compromissos'],
     ]) {
-      await page.getByRole('tab', { name: tab }).click();
+      await open(`/reports?report=${report}`);
       await shot(name);
     }
 
-    await open('/recurrences');
-    await shot('recorrencias');
+    await open('/reports?report=years');
+    const real = page.getByRole('button', { name: 'Em dinheiro de hoje' });
+    if (await real.isEnabled()) {
+      await real.click();
+      await shot('relatorio-ano-a-ano-real');
+    }
+
+    await open('/reports?report=categories');
+    await page.getByRole('button', { name: 'Ano a ano', exact: true }).last().click();
+    await shot('relatorio-peso-na-renda');
   });
 
   await test.step('registers and import', async () => {
@@ -116,17 +259,27 @@ test('every screen of the guide', async ({ browser }) => {
     await shot('importar');
   });
 
-  await test.step('settings', async () => {
-    await open('/settings');
-    await shot('preferencias');
-    for (const [tab, name] of [
-      ['Espaço e pessoas', 'espaco'],
-      ['Tokens de API', 'tokens'],
-      ['Auditoria', 'auditoria'],
+  await test.step('settings and the audit trail', async () => {
+    for (const [section, name] of [
+      ['preferences', 'preferencias'],
+      ['workspace', 'espaco'],
+      ['tokens', 'tokens'],
+      ['audit', 'auditoria-rodadas'],
     ]) {
-      await page.getByRole('tab', { name: tab }).click();
+      await open(`/settings?section=${section}`);
       await shot(name);
     }
+
+    const undo = page.getByRole('button', { name: 'Desfazer', exact: true }).first();
+    if (await undo.isVisible().catch(() => false)) {
+      await undo.click();
+      await page.getByRole('dialog').getByText('Serão desfeitas').waitFor({ timeout: 15_000 });
+      await shot('auditoria-desfazer');
+      await dismiss();
+    }
+
+    await page.getByRole('button', { name: 'Registros', exact: true }).click();
+    await shot('auditoria-registros');
   });
 
   await test.step('the API reference', async () => {
@@ -135,23 +288,40 @@ test('every screen of the guide', async ({ browser }) => {
     await shot('api');
   });
 
-  await test.step('dark appearance, English and a phone', async () => {
-    await open('/');
-    await prefer({ theme: 'dark' });
+  await test.step('dark appearance and a phone', async () => {
+    await useTheme('dark');
     await open('/');
     await shot('escuro');
-
-    await prefer({ theme: 'light', language: 'en-US' });
     await open('/entries');
-    await shot('ingles');
+    await shot('escuro-lancamentos');
 
-    await prefer({ language: 'pt-BR' });
+    await useTheme('light');
     await page.setViewportSize({ width: 390, height: 844 });
     await open('/');
-    await shot('celular-painel');
+    await shot('celular-inicio');
     await open('/entries');
-    await shot('celular-extrato');
+    await shot('celular-lancamentos');
   });
 
   await page.close();
+  await inEnglish(browser);
 });
+
+/** The language follows the browser, so English is taken with a browser set to it. */
+async function inEnglish(browser: Browser) {
+  const context = await browser.newContext({
+    locale: 'en-US',
+    viewport: { width: 1440, height: 900 },
+  });
+  const tab = await context.newPage();
+  await tab.goto('/sign-in');
+  await signIn(tab, 'Sign in');
+  await tab.goto('/entries');
+  await tab.waitForLoadState('networkidle');
+  await tab.waitForTimeout(1200);
+  await tab.screenshot({
+    path: join(folder, 'ingles.png'),
+    animations: 'disabled',
+  });
+  await context.close();
+}
