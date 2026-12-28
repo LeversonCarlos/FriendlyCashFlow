@@ -48,7 +48,8 @@ export interface PayInvoiceRequest {
   date?: IsoDate;
 }
 
-export type StatementFormat = 'csv' | 'ofx' | 'text' | 'pdf';
+/** How the statement was read: by the rules, from one of these formats, or by the language model. */
+export type StatementFormat = 'csv' | 'ofx' | 'text' | 'pdf' | 'assistant';
 
 /** One movement read from the statement the bank issued. */
 export interface StatementLine {
@@ -193,19 +194,24 @@ export class CardsApi {
     );
   }
 
-  /** Reads a statement file. The invoice month gives the year to dates written without one. */
-  parseFile(file: File, year: number, month: number): Promise<ParsedStatement> {
+  /**
+   * Reads a statement file. The invoice month gives the year to dates written without one.
+   * `assisted` hands the text to the language model of the workspace in place of the rules:
+   * only when the person asks, because the text then leaves the installation.
+   */
+  parseFile(file: File, year: number, month: number, assisted = false): Promise<ParsedStatement> {
     const form = new FormData();
     form.append('file', file);
     form.append('year', String(year));
     form.append('month', String(month));
+    if (assisted) form.append('assisted', 'true');
     return firstValueFrom(this.http.post<ParsedStatement>(`${API}/statements/parse`, form));
   }
 
   /** Reads a statement pasted as text, e.g. copied from the PDF of the bank. */
-  parseText(text: string, year: number, month: number): Promise<ParsedStatement> {
+  parseText(text: string, year: number, month: number, assisted = false): Promise<ParsedStatement> {
     return firstValueFrom(
-      this.http.post<ParsedStatement>(`${API}/statements/parse`, { text, year, month }),
+      this.http.post<ParsedStatement>(`${API}/statements/parse`, { text, year, month, assisted }),
     );
   }
 

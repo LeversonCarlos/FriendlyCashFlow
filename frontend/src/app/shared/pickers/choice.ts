@@ -35,7 +35,6 @@ export function injectChoices(): <T>(pairs: readonly (readonly [T, string])[]) =
   imports: [MatMenuModule, Icon],
   styles: `
     .tick {
-      margin-right: 10px;
       color: var(--fcf-brand);
 
       &.off {

@@ -179,7 +179,9 @@ const UNDER_COLUMN: ConnectedPosition[] = [
           [attr.aria-label]="label() + ': ' + summary()"
           (click)="open.set(!open())"
         >
-          <span>{{ heading }}</span>
+          @if (!nameless()) {
+            <span>{{ heading }}</span>
+          }
           <fcf-icon name="filter" [size]="13" />
           @if (value().length > 0) {
             <span class="several">{{ value().length }}</span>
@@ -276,6 +278,8 @@ export class OptionFilter {
   readonly icon = input.required<IconName>();
   /** When given, the filter is the heading of a column, with this as its name. */
   readonly column = input<string | null>(null);
+  /** Only the funnel, for a column whose name is already there doing something else (sorting). */
+  readonly nameless = input(false);
   /**
    * How many lines each option has in what is being filtered. When given, the options with none
    * leave the list (unless ticked, so that they can be unticked) and the others show their number.

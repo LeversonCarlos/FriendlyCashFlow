@@ -32,6 +32,11 @@ export class Session {
     return ROLE_LEVEL[this.workspace()?.role ?? 'none'] >= ROLE_LEVEL[role];
   }
 
+  /** What the sign-in screen needs before anyone is in: whether this installation takes new accounts. */
+  options(): Promise<{ allowRegistration: boolean }> {
+    return firstValueFrom(this.http.get<{ allowRegistration: boolean }>(`${AUTH}/options`));
+  }
+
   async signIn(email: string, password: string): Promise<void> {
     this.open(await this.post(`${AUTH}/login`, { email, password }));
   }

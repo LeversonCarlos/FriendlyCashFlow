@@ -202,6 +202,14 @@ export class RecurrencesApi {
   end(id: number): Promise<void> {
     return firstValueFrom(this.http.post<void>(`${API}/recurrences/${id}/end`, null));
   }
+
+  /**
+   * Reviews a series. `count` is its total of occurrences, settled ones included, and 0 makes
+   * it open-ended; `value` reaches the occurrences still open. What was settled is never touched.
+   */
+  change(id: number, change: { count?: number; value?: number }): Promise<void> {
+    return firstValueFrom(this.http.put<void>(`${API}/recurrences/${id}`, change));
+  }
 }
 
 @Injectable({ providedIn: 'root' })

@@ -128,6 +128,8 @@ export interface MonthFlow {
 
 export interface EntryFilter {
   text?: string;
+  /** Whole descriptions to keep, as ticked in the list of the column. */
+  texts?: string[];
   accountIds?: number[];
   categoryIds?: number[];
   type?: EntryType;
@@ -150,12 +152,19 @@ export interface FacetCount {
   count: number;
 }
 
-/** How the entries a search finds are spread over accounts and over categories. */
+export interface TextCount {
+  text: string;
+  count: number;
+}
+
+/** How the entries a search finds are spread over accounts, categories and descriptions. */
 export interface EntryFacets {
   accounts: FacetCount[];
   /** Each category with its own entries, not those of its subcategories. */
   categories: FacetCount[];
   uncategorized: number;
+  /** The descriptions with the most entries; a long history has more than the list holds. */
+  texts: TextCount[];
 }
 
 export interface EntrySearchResult {
@@ -277,7 +286,15 @@ export interface DashboardAccount {
   forecast: number;
 }
 
-/** The month on one screen. */
+/** A category that went past its ceiling in the month. */
+export interface BudgetOver {
+  categoryId: number;
+  text: string;
+  budget: number;
+  spent: number;
+}
+
+/** Today on one screen. */
 export interface Dashboard {
   year: number;
   month: number;
@@ -289,20 +306,56 @@ export interface Dashboard {
   accounts: DashboardAccount[];
   /** Open entries that fell due before today, oldest first. */
   overdue: Entry[];
-  /** Open entries that fall due from today to the end of the month, soonest first. */
+  /** Open entries that fall due from today through the next thirty days, soonest first. */
   upcoming: Entry[];
   /** The twelve months that end on this one. */
   history: MonthTotals[];
+  /**
+   * The balance of the active accounts day by day, from today through the next thirty days, if
+   * everything open is settled on the day it is due. What is overdue weighs on the first day.
+   */
+  ahead: { date: IsoDate; balance: number }[];
+  /** The ceilings of the month against what was spent; absent while no ceiling is set. */
+  budget?: { budget: number; spent: number; ratio: number; over: BudgetOver[] } | null;
 }
 
 export interface CashflowReport {
-  months: (MonthTotals & { accumulated: number })[];
+  /** `accumulated` sums the results since the first month; `balance` adds what there was before it. */
+  months: (MonthTotals & { accumulated: number; balance: number })[];
   income: number;
   expense: number;
   net: number;
   averageIncome: number;
   averageExpense: number;
   savingsRate?: number | null;
+  /** What every account held together before the first month of the report. */
+  openingBalance: number;
+}
+
+/** A budgeted category against the months of a period. */
+export interface BudgetReportLine {
+  categoryId: number;
+  categoryText: string;
+  level: number;
+  budget: number;
+  /** What was spent in each month of the report, subcategories included. */
+  monthly: number[];
+  average: number;
+  monthsOver: number;
+  excess: number;
+  /** False for a ceiling inside another budgeted category: a detail of it, left out of the totals. */
+  counted: boolean;
+}
+
+/** The ceilings against what was spent, month by month. Ceilings have no history: the current ones. */
+export interface BudgetReport {
+  months: { year: number; month: number }[];
+  budget: number;
+  monthly: number[];
+  average: number;
+  monthsOver: number;
+  excess: number;
+  lines: BudgetReportLine[];
 }
 
 export interface CategoryReportItem {

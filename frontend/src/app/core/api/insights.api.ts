@@ -1,9 +1,9 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { YearMonth } from '../format/dates';
 import { API, query } from './ledger.api';
 import {
+  BudgetReport,
   CashflowReport,
   CategoryReport,
   Commitments,
@@ -17,9 +17,14 @@ import {
 export class InsightsApi {
   private readonly http = inject(HttpClient);
 
-  dashboard({ year, month }: YearMonth): Promise<Dashboard> {
+  /** The home screen is always about now: the current month, and the thirty days ahead. */
+  dashboard(): Promise<Dashboard> {
+    return firstValueFrom(this.http.get<Dashboard>(`${API}/dashboard`));
+  }
+
+  budget(from: IsoDate, to: IsoDate): Promise<BudgetReport> {
     return firstValueFrom(
-      this.http.get<Dashboard>(`${API}/dashboard`, { params: query({ year, month }) }),
+      this.http.get<BudgetReport>(`${API}/reports/budget`, { params: query({ from, to }) }),
     );
   }
 

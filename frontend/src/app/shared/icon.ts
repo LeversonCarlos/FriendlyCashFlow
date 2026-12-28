@@ -5,6 +5,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   Banknote,
+  BookOpen,
   Building2,
   CalendarClock,
   CalendarDays,
@@ -17,11 +18,13 @@ import {
   Circle,
   CircleAlert,
   CircleCheck,
+  CodeXml,
   Copy,
   CreditCard,
   Download,
   Ellipsis,
   EllipsisVertical,
+  ExternalLink,
   Eye,
   EyeOff,
   FileSpreadsheet,
@@ -75,6 +78,7 @@ const ICONS = {
   alert: TriangleAlert,
   audit: History,
   bank: Landmark,
+  book: BookOpen,
   budget: Target,
   calendar: CalendarDays,
   card: CreditCard,
@@ -86,6 +90,7 @@ const ICONS = {
   'chevron-left': ChevronLeft,
   'chevron-right': ChevronRight,
   close: X,
+  code: CodeXml,
   company: Building2,
   copy: Copy,
   critical: CircleAlert,
@@ -93,6 +98,7 @@ const ICONS = {
   download: Download,
   edit: Pencil,
   entries: ListChecks,
+  external: ExternalLink,
   filter: Filter,
   hide: EyeOff,
   home: House,
@@ -147,6 +153,9 @@ export type IconName = keyof typeof ICONS;
       flex: none;
       width: var(--icon-size, 20px);
       height: var(--icon-size, 20px);
+      /* In a line of text the icon is centred on the height of the capitals, whatever the size
+         of either: no screen has to nudge it. In a row laid out by flex this does not apply. */
+      vertical-align: calc((1cap - var(--icon-size, 20px)) / 2);
     }
     svg {
       width: 100%;

@@ -184,6 +184,65 @@ export class AccountFilter {
     this.i18n.translate('pickers.accountsCount', { count });
 }
 
+/**
+ * The filter of the description column: the descriptions the lines have, to tick. People write
+ * the same thing every month ("Mercado", "Aluguel"), so the list is short where it matters.
+ */
+@Component({
+  selector: 'fcf-description-filter',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [OptionFilter],
+  template: `
+    <fcf-option-filter
+      icon="search"
+      [options]="options()"
+      [value]="ids()"
+      (valueChange)="pick($event)"
+      [column]="column()"
+      [nameless]="nameless()"
+      [counts]="counts()"
+      [label]="i18n.translate('pickers.descriptions')"
+      [allLabel]="i18n.translate('pickers.allDescriptions')"
+      [manyLabel]="many"
+    />
+  `,
+})
+export class DescriptionFilter {
+  protected readonly i18n = inject(TranslocoService);
+
+  readonly value = model<string[]>([]);
+  readonly column = input<string | null>(null);
+  readonly nameless = input(false, { transform: booleanAttribute });
+  readonly facets = input<EntryFacets | null>(null);
+
+  /** What the lines have, in alphabetical order, and what is ticked even if no line has it now. */
+  private readonly texts = computed(() => {
+    const listed = this.facets()?.texts ?? [];
+    const known = new Set(listed.map((item) => item.text));
+    const ticked = this.value().filter((text) => !known.has(text));
+    return [...listed, ...ticked.map((text) => ({ text, count: 0 }))].sort((a, b) =>
+      a.text.localeCompare(b.text),
+    );
+  });
+  // The list of options works with numbers: here a description is its place on the list.
+  protected readonly options = computed<PickerOption[]>(() =>
+    this.texts().map((item, index) => ({ id: index + 1, text: item.text })),
+  );
+  protected readonly counts = computed(
+    () => new Map(this.texts().map((item, index) => [index + 1, item.count])),
+  );
+  protected readonly ids = computed(() =>
+    this.texts().flatMap((item, index) => (this.value().includes(item.text) ? [index + 1] : [])),
+  );
+  protected readonly many = (count: number) =>
+    this.i18n.translate('pickers.descriptionsCount', { count });
+
+  protected pick(ids: number[]): void {
+    const texts = this.texts();
+    this.value.set(ids.map((id) => texts[id - 1].text));
+  }
+}
+
 /** The filter of a bar that takes any number of categories. */
 @Component({
   selector: 'fcf-category-filter',
