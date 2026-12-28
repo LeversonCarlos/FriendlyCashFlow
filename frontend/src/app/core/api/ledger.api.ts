@@ -11,6 +11,7 @@ import {
   Category,
   CategoryInput,
   Entry,
+  EntryFacets,
   EntryFilter,
   EntryInput,
   EntrySearchResult,
@@ -86,10 +87,11 @@ export class CategoriesApi {
 export class EntriesApi {
   private readonly http = inject(HttpClient);
 
-  month({ year, month }: YearMonth, accountId?: number | null): Promise<MonthFlow> {
+  /** The statement of a month. With no accounts given it is the one of all of them together. */
+  month({ year, month }: YearMonth, accountIds: number[] = []): Promise<MonthFlow> {
     return firstValueFrom(
       this.http.get<MonthFlow>(`${API}/entries/month`, {
-        params: query({ year, month, accountId }),
+        params: query({ year, month, accountIds }),
       }),
     );
   }
@@ -104,6 +106,13 @@ export class EntriesApi {
       this.http.get<EntrySearchResult>(`${API}/entries`, {
         params: query({ ...filter, page, pageSize, sort }),
       }),
+    );
+  }
+
+  /** For the same filters as the search: how many matches each account and category has. */
+  facets(filter: EntryFilter): Promise<EntryFacets> {
+    return firstValueFrom(
+      this.http.get<EntryFacets>(`${API}/entries/facets`, { params: query(filter) }),
     );
   }
 

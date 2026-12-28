@@ -140,7 +140,23 @@ export interface EntryFilter {
   uncategorized?: boolean;
 }
 
-export type EntrySort = '-date' | 'date' | 'value' | '-value' | 'text';
+export type EntrySort = '-date' | 'date' | 'value' | '-value' | 'text' | '-text';
+
+/** Stands among the ids of categories for "entries without a category". */
+export const NO_CATEGORY = 0;
+
+export interface FacetCount {
+  id: number;
+  count: number;
+}
+
+/** How the entries a search finds are spread over accounts and over categories. */
+export interface EntryFacets {
+  accounts: FacetCount[];
+  /** Each category with its own entries, not those of its subcategories. */
+  categories: FacetCount[];
+  uncategorized: number;
+}
 
 export interface EntrySearchResult {
   items: Entry[];
@@ -252,62 +268,31 @@ export interface MonthTotals {
   net: number;
 }
 
-export interface MonthKpis {
-  income: number;
-  expense: number;
-  net: number;
-  savingsRate?: number | null;
-  pendingIncome: number;
-  pendingExpense: number;
-  previousIncome: number;
-  previousExpense: number;
-  averageIncome: number;
-  averageExpense: number;
-  balance: number;
-  projectedBalance: number;
-}
-
-export interface AccountBalance {
+/** An account on the home screen: what it has today and what it will have when the month ends. */
+export interface DashboardAccount {
   id: number;
   text: string;
   type: AccountType;
   balance: number;
-  pending: number;
+  forecast: number;
 }
 
-export interface CategoryShare {
-  categoryId?: number | null;
-  text: string;
-  total: number;
-  share: number;
-  average: number;
-}
-
-export type InsightSeverity = 'positive' | 'info' | 'warning' | 'critical';
-
-export interface Insight {
-  kind: string;
-  severity: InsightSeverity;
-  title: string;
-  message: string;
-}
-
+/** The month on one screen. */
 export interface Dashboard {
   year: number;
   month: number;
-  kpis: MonthKpis;
-  accounts: AccountBalance[];
-  bills: {
-    overdueCount: number;
-    overdueTotal: number;
-    upcomingExpense: number;
-    upcomingIncome: number;
-    items: Entry[];
-  };
-  topExpenses: CategoryShare[];
-  cashflow: MonthTotals[];
-  budget?: { budget: number; spent: number; ratio: number; overBudget: number } | null;
-  insights: Insight[];
+  /** Everything of the month, settled or not; `pending*` is the part still open. */
+  figures: { income: number; expense: number; pendingIncome: number; pendingExpense: number };
+  /** What the active accounts hold today, and what they will hold at the end of the month. */
+  balance: number;
+  forecast: number;
+  accounts: DashboardAccount[];
+  /** Open entries that fell due before today, oldest first. */
+  overdue: Entry[];
+  /** Open entries that fall due from today to the end of the month, soonest first. */
+  upcoming: Entry[];
+  /** The twelve months that end on this one. */
+  history: MonthTotals[];
 }
 
 export interface CashflowReport {
@@ -347,8 +332,15 @@ export interface NetWorthReport {
     balance: number;
     projected: number;
     byType: { type: AccountType; balance: number }[];
+    /** What came in and what went out in the month, settled, transfers left out. */
+    income: number;
+    expense: number;
+    /** The balance of the first month corrected by the price index; absent when not available. */
+    keepingUp?: number | null;
   }[];
   change: number;
+  /** The price index accumulated over the period, as a fraction. */
+  inflation?: number | null;
 }
 
 export interface Commitments {
@@ -404,16 +396,6 @@ export interface ApiToken {
 export interface ApiTokenCreated {
   token: ApiToken;
   secret: string;
-}
-
-export interface AuditRecord {
-  id: number;
-  at: string;
-  actor: 'user' | 'apiToken';
-  actorName: string;
-  action: string;
-  entityId?: string | null;
-  summary?: string | null;
 }
 
 export interface Paged<T> {

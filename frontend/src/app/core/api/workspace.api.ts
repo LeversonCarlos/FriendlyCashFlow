@@ -5,11 +5,9 @@ import { API, query } from './ledger.api';
 import {
   ApiToken,
   ApiTokenCreated,
-  AuditRecord,
   ImportResult,
   Me,
   Member,
-  Paged,
   SessionResponse,
   WorkspaceRole,
 } from './models';
@@ -70,14 +68,6 @@ export class WorkspaceApi {
 
   removeMember(userId: string): Promise<void> {
     return firstValueFrom(this.http.delete<void>(`${API}/workspace/members/${userId}`));
-  }
-
-  audit(page: number, pageSize = 50): Promise<Paged<AuditRecord>> {
-    return firstValueFrom(
-      this.http.get<Paged<AuditRecord>>(`${API}/workspace/audit`, {
-        params: query({ page, pageSize }),
-      }),
-    );
   }
 }
 
