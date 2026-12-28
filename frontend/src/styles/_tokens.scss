@@ -59,7 +59,15 @@
   --fcf-head-height: 56px;
   --fcf-control-height: 36px;
   --fcf-gutter: 24px;
-  --fcf-shadow-float: 0 12px 32px -12px light-dark(rgb(19 32 42 / 28%), rgb(0 0 0 / 70%));
+  // What floats over the page (dialogs, menus, lists of options, calendars) is told apart from
+  // what is under it by an edge and by a shadow in two layers: a tight one that draws the
+  // outline and a wide one that lifts it. On a dark page the shadow barely shows, so the edge
+  // is lighter there.
+  --fcf-float-edge: light-dark(#aab6c1, #4d6070);
+  --fcf-shadow-float:
+    0 2px 6px -1px light-dark(rgb(19 32 42 / 16%), rgb(0 0 0 / 55%)),
+    0 18px 44px -10px light-dark(rgb(19 32 42 / 34%), rgb(0 0 0 / 85%));
+  --fcf-scrim: light-dark(rgb(19 32 42 / 42%), rgb(2 6 9 / 66%));
 }
 
 :root[data-theme='light'] {

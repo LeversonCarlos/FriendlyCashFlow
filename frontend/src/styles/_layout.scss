@@ -137,6 +137,30 @@ main > :not(router-outlet, .offline) {
       text-align: right;
     }
   }
+
+  // On a phone the figures do not fit a line. Two columns, without the rules between them: a
+  // line that wraps leaves a rule standing at the end of each row, next to nothing.
+  @media (max-width: 599px) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 22px;
+
+    > .figure {
+      margin-right: 0;
+      padding-right: 0;
+      border-right: 0;
+
+      // The one at the end closes the strip: beside the last figure when there is room for it
+      // there, on a row of its own when there is not.
+      &.end {
+        margin-left: 0;
+      }
+
+      &.end:nth-child(odd) {
+        grid-column: 1 / -1;
+      }
+    }
+  }
 }
 
 // A control that sits on the bar of a screen: the same height and shape whatever it opens.
@@ -188,7 +212,7 @@ main > :not(router-outlet, .offline) {
   flex-direction: column;
   min-width: 260px;
   max-height: min(70dvh, 520px);
-  border: 1px solid var(--fcf-line-strong);
+  border: 1px solid var(--fcf-float-edge);
   border-radius: var(--fcf-radius-panel);
   background: var(--fcf-surface-raised);
   box-shadow: var(--fcf-shadow-float);
@@ -511,6 +535,25 @@ table.data {
 
   @media (max-width: 519px) {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+// Fields and the button that sends them, on one line. They hang from the same top edge: a field
+// with a message under it is taller than one without, and centring would push it out of line.
+// The button takes the height of the box of a field. On a phone they stack.
+.field-row {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  align-items: start;
+  gap: 12px;
+
+  > .mat-mdc-button-base {
+    height: 48px;
+  }
+
+  @media (max-width: 719px) {
+    grid-auto-flow: row;
   }
 }
 

@@ -61,6 +61,93 @@ html {
   );
 }
 
+// A button with an icon beside its words is one centred row, in every button there is.
+.mat-mdc-button-base > .mdc-button__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+// A button that is only an icon centres the glyph it holds, whatever its size. Material pads
+// the button for a glyph of 24px and leaves a smaller one off centre.
+.mat-mdc-icon-button.mat-mdc-button-base {
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+}
+
+// Every line of a menu is one row: an icon, its words and, sometimes, something that closes the
+// line. Laid out here, once, so that no menu centres its icons by hand.
+.mat-mdc-menu-item .mat-mdc-menu-item-text {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+// Everything Material floats over the page gets the same edge and the same shadow as the sheets
+// of the bar controls (`.popover`), and a dialog dims the page behind it: without them a form
+// opened over a dark list has nothing that says where it ends.
+html {
+  --mat-dialog-container-color: var(--fcf-surface-raised);
+  --mat-dialog-container-elevation-shadow: var(--fcf-shadow-float);
+  --mat-menu-container-elevation-shadow: var(--fcf-shadow-float);
+  --mat-select-container-elevation-shadow: var(--fcf-shadow-float);
+  --mat-autocomplete-container-elevation-shadow: var(--fcf-shadow-float);
+  --mat-datepicker-calendar-container-elevation-shadow: var(--fcf-shadow-float);
+}
+
+.mat-mdc-dialog-container .mat-mdc-dialog-surface,
+.mat-mdc-menu-panel,
+div.mat-mdc-select-panel,
+div.mat-mdc-autocomplete-panel,
+.mat-datepicker-content {
+  border: 1px solid var(--fcf-float-edge);
+}
+
+.cdk-overlay-dark-backdrop {
+  background: var(--fcf-scrim);
+}
+
+// The small switch of a line of a list (see `StateSwitch`): Material's switch at the height of
+// the line. The handle is placed by its margins alone, so they are given for every state.
+.mat-mdc-slide-toggle.compact {
+  --mat-slide-toggle-track-width: 30px;
+  --mat-slide-toggle-track-height: 18px;
+  --mat-slide-toggle-handle-width: 30px;
+  --mat-slide-toggle-track-outline-width: 1.5px;
+  --mat-slide-toggle-selected-track-outline-width: 1.5px;
+  --mat-slide-toggle-unselected-handle-size: 10px;
+  --mat-slide-toggle-unselected-handle-horizontal-margin: 0 4px;
+  --mat-slide-toggle-selected-handle-size: 12px;
+  --mat-slide-toggle-selected-handle-horizontal-margin: 0 14px;
+  --mat-slide-toggle-pressed-handle-size: 14px;
+  --mat-slide-toggle-unselected-pressed-handle-horizontal-margin: 0 2px;
+  --mat-slide-toggle-selected-pressed-handle-horizontal-margin: 0 13px;
+  --mat-slide-toggle-state-layer-size: 28px;
+  --mat-slide-toggle-touch-target-display: none;
+
+  --mat-slide-toggle-track-outline-color: var(--fcf-line-strong);
+  --mat-slide-toggle-unselected-track-color: transparent;
+  --mat-slide-toggle-unselected-hover-track-color: transparent;
+  --mat-slide-toggle-unselected-focus-track-color: transparent;
+  --mat-slide-toggle-unselected-pressed-track-color: transparent;
+  --mat-slide-toggle-unselected-handle-color: var(--fcf-ink-faint);
+  --mat-slide-toggle-unselected-hover-handle-color: var(--fcf-ink-soft);
+  --mat-slide-toggle-unselected-focus-handle-color: var(--fcf-ink-soft);
+  --mat-slide-toggle-unselected-pressed-handle-color: var(--fcf-ink-soft);
+  --mat-slide-toggle-selected-track-color: var(--fcf-brand);
+  --mat-slide-toggle-selected-hover-track-color: var(--fcf-brand);
+  --mat-slide-toggle-selected-focus-track-color: var(--fcf-brand);
+  --mat-slide-toggle-selected-pressed-track-color: var(--fcf-brand);
+  --mat-slide-toggle-selected-track-outline-color: var(--fcf-brand);
+  --mat-slide-toggle-selected-handle-color: var(--fcf-on-brand);
+  --mat-slide-toggle-selected-hover-handle-color: var(--fcf-on-brand);
+  --mat-slide-toggle-selected-focus-handle-color: var(--fcf-on-brand);
+  --mat-slide-toggle-selected-pressed-handle-color: var(--fcf-on-brand);
+
+  display: inline-flex;
+}
+
 .fcf-snack-error {
   --mat-snack-bar-container-color: var(--fcf-critical);
   --mat-snack-bar-supporting-text-color: #fff;
@@ -71,6 +158,11 @@ html {
 @media (max-width: 599px) {
   .cdk-overlay-pane.mat-mdc-dialog-panel {
     --mat-dialog-container-shape: 0;
+
+    .mat-mdc-dialog-surface {
+      border: 0;
+    }
+
     max-width: 100vw !important;
     width: 100vw;
     height: 100dvh;

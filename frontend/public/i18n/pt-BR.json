@@ -40,7 +40,11 @@
     "signIn": "Entrar",
     "signUp": "Criar conta",
     "haveAccount": "Já tem conta?",
-    "noAccount": "Ainda não tem conta?"
+    "noAccount": "Ainda não tem conta?",
+    "closed": "Esta instalação não aceita novas contas.",
+    "openSource": "Código aberto: você pode rodar uma cópia só sua.",
+    "sourceCode": "Código no GitHub",
+    "about": "Sobre o projeto"
   },
   "nav": {
     "home": "Início",
@@ -73,6 +77,11 @@
       "expense": "Nova despesa",
       "income": "Nova receita",
       "transfer": "Nova transferência"
+    },
+    "recordAs": {
+      "expense": "Despesa",
+      "income": "Receita",
+      "transfer": "Transferir"
     }
   },
   "roles": {
@@ -229,8 +238,6 @@
     "markPaid": "Marcar como pago",
     "markReceived": "Marcar como recebido",
     "markPending": "Voltar para pendente",
-    "markedPaid": "Marcado como pago",
-    "markedReceived": "Marcado como recebido",
     "statusPaid": "Pagos",
     "statusPending": "Em aberto",
     "seriesTooltip": "Posição na série de parcelas ou repetições",
@@ -296,7 +303,12 @@
     "projectedClosing": "Saldo no fim do mês",
     "settledSoFar": "{{value}} já realizado",
     "openCount": "{{count}} em aberto",
-    "late": "vencido"
+    "late": "vencido",
+    "openSeriesTooltip": "Repete sem data para acabar",
+    "countOf": "{{count}} de {{total}} lançamentos",
+    "markedPaidNamed": "“{{text}}” marcado como pago",
+    "markedReceivedNamed": "“{{text}}” marcado como recebido",
+    "markedPendingNamed": "“{{text}}” voltou para pendente"
   },
   "frequencies": {
     "fixed": "Uma vez",
@@ -386,7 +398,24 @@
       "message": "Os lançamentos futuros ainda não realizados são removidos. O que já foi pago e o que está atrasado continuam no extrato.",
       "confirm": "Encerrar"
     },
-    "overdueSince": "vencido desde {{date}}"
+    "overdueSince": "vencido desde {{date}}",
+    "review": {
+      "action": "Revisar",
+      "tooltip": "Mudar o valor, o número de parcelas ou se tem fim",
+      "title": "Revisar “{{name}}”",
+      "value": "Valor de cada lançamento em aberto",
+      "valueHint": "O que já foi pago fica como está.",
+      "length": "Até quando",
+      "noEnd": "Sem data para acabar",
+      "ends": "Termina depois de um número de lançamentos",
+      "count": "Total de lançamentos",
+      "countHint": "Contando os {{done}} já realizados.",
+      "countRange": "Informe de {{min}} a {{max}}.",
+      "willGoOn": "A série passa a ser lançada todo período, até você encerrar.",
+      "willEnd": "Ficam {{open}} em aberto, somando {{value}}.",
+      "willEndNow": "Os lançamentos em aberto são removidos: a série termina no que já foi realizado.",
+      "saved": "Série atualizada"
+    }
   },
   "reports": {
     "title": "Relatórios",
@@ -398,7 +427,8 @@
       "years": "Ano a ano",
       "compare": "Comparar períodos",
       "seasonality": "Sazonalidade",
-      "recurring": "Custos fixos"
+      "recurring": "Custos fixos",
+      "budget": "Orçamento"
     },
     "questions": {
       "cashflow": "Quanto entrou, quanto saiu e quanto sobrou em cada mês.",
@@ -408,7 +438,8 @@
       "years": "Como cada ano se saiu contra o anterior, em valores da época ou em dinheiro de hoje.",
       "compare": "O que cresceu e o que encolheu entre dois períodos, categoria por categoria.",
       "seasonality": "Quanto cada mês do ano costuma custar, para não ser pego de surpresa.",
-      "recurring": "O que volta quase todo mês, queira você ou não: o piso do seu orçamento."
+      "recurring": "O que volta quase todo mês, queira você ou não: o piso do seu orçamento.",
+      "budget": "Os tetos que defini estão sendo respeitados? Onde e com que frequência eles estouram?"
     },
     "horizon": "Olhar para a frente",
     "nextMonths": "Próximos {{count}} meses",
@@ -505,7 +536,30 @@
     "keepingUp": "Saldo inicial corrigido pela inflação",
     "againstPrices": "Frente à inflação ({{rate}})",
     "netWorthNote": "As colunas mostram o que entrou e o que saiu em cada mês, já pago e sem contar transferências entre as suas contas: é o que move a linha do saldo.",
-    "keepingUpNote": "A linha tracejada é quanto o saldo do primeiro mês precisaria ser em cada mês para comprar o mesmo, pelo IPCA."
+    "keepingUpNote": "A linha tracejada é quanto o saldo do primeiro mês precisaria ser em cada mês para comprar o mesmo, pelo IPCA.",
+    "openingBalance": "Saldo anterior",
+    "budget": {
+      "ceiling": "Teto por mês",
+      "ceilingNote": "Soma dos tetos de hoje",
+      "average": "Gasto médio por mês",
+      "ofCeiling": "{{share}} do teto",
+      "monthsOver": "Meses acima",
+      "outOf": "{{count}} de {{total}}",
+      "excess": "Excedente",
+      "excessNote": "Quanto o total passou do teto nesses meses",
+      "spent": "Gasto nas categorias com teto",
+      "use": "Uso do teto",
+      "monthByMonth": "Mês a mês",
+      "todayCeilings": "Os tetos não guardam histórico: cada mês do período é medido contra os tetos de hoje. Um teto dentro de outro aparece recuado e não entra duas vezes na soma.",
+      "empty": "Defina até quanto quer gastar por categoria para ver aqui, mês a mês, onde o plano segura e onde estoura.",
+      "setCeilings": "Definir tetos"
+    },
+    "series": {
+      "next": "Próximo",
+      "left": "Faltam",
+      "leftOf": "{{left}} de {{total}}",
+      "noEnd": "sem fim"
+    }
   },
   "import": {
     "title": "Importar",
@@ -544,7 +598,8 @@
       "profile": "Perfil",
       "workspace": "Espaço e pessoas",
       "tokens": "Tokens de API",
-      "audit": "Auditoria"
+      "audit": "Auditoria",
+      "assistant": "Inteligência artificial"
     },
     "theme": "Aparência",
     "themes": {
@@ -795,7 +850,10 @@
     "categories": "Categorias",
     "allCategories": "Todas as categorias",
     "categoriesCount": "{{count}} categorias",
-    "noCategory": "(Sem categoria)"
+    "noCategory": "(Sem categoria)",
+    "descriptions": "Descrições",
+    "allDescriptions": "Todas as descrições",
+    "descriptionsCount": "{{count}} descrições"
   },
   "ranges": {
     "label": "Período",
@@ -828,18 +886,25 @@
     "forecast": "{{value}} no fim do mês",
     "open": "A pagar e a receber",
     "seeStatement": "Ver lançamentos",
-    "nothingOpen": "Nada em aberto até o fim do mês.",
+    "nothingOpen": "Nada em aberto nos próximos 30 dias.",
     "overdue": "Vencidos",
-    "upcoming": "A vencer",
+    "upcoming": "A vencer em 30 dias",
     "now": "Hoje",
-    "endOfMonth": "Fim do mês",
-    "history": "Últimos 12 meses",
-    "seeReports": "Ver relatórios",
     "startTitle": "Comece pelo primeiro lançamento",
     "start": "Já existem uma carteira e uma conta corrente para você usar. Lance um gasto, ajuste as contas para as que você tem, ou traga o histórico de uma planilha.",
     "startAccounts": "Ajustar contas",
     "startImport": "Importar planilha",
-    "startEntry": "Lançar uma despesa"
+    "startEntry": "Lançar uma despesa",
+    "endOfMonth": "Fim do mês",
+    "ahead": "Próximos 30 dias",
+    "aheadHint": "Saldo das contas dia a dia nos próximos 30 dias, se tudo o que está em aberto for pago no vencimento",
+    "aheadBalance": "Saldo previsto",
+    "lowest": "Menor saldo",
+    "lowestOn": "Menor saldo: {{value}} em {{date}}",
+    "budget": "Orçamento do mês",
+    "budgetWithin": "dentro do teto de {{value}}",
+    "budgetOverOne": "{{name}} passou do teto",
+    "budgetOverMany": "{{count}} categorias passaram do teto"
   },
   "cards": {
     "title": "Cartões",
@@ -855,7 +920,7 @@
     "open": "Em aberto",
     "status": {
       "empty": "Sem compras",
-      "open": "Aberta",
+      "open": "Ainda não paga",
       "partial": "Paga parcialmente",
       "paid": "Paga",
       "overdue": "Vencida"
@@ -867,7 +932,7 @@
     "empty": "Nenhuma compra deste cartão vence neste mês.",
     "payments": "Pagamentos",
     "paidWith": "Pago com {{account}}",
-    "unconfirmed": "{{count}} sem confirmar",
+    "unconfirmed": "{{count}} sem conferir",
     "checkInvoice": "Conferir fatura",
     "pay": "Pagar fatura",
     "payTitle": "Fatura de {{month}} do {{card}}",
@@ -929,8 +994,17 @@
       "updated": "Alterados: {{count}}",
       "ignoredCount": "Ignorados: {{count}}",
       "undoNote": "Tudo foi gravado como uma única rodada. Ela pode ser desfeita inteira em Configurações, na Auditoria.",
-      "undoAll": "Desfazer tudo"
-    }
+      "undoAll": "Desfazer tudo",
+      "readAssisted": "Ler com IA",
+      "assistedSends": "Envia o texto da fatura para {{host}} ({{model}}).",
+      "assistedOff": "Configure um modelo em Configurações, Inteligência artificial, para ler faturas que as regras não entendem.",
+      "assistedSetUp": "Configurar",
+      "file": "O arquivo que o banco emitiu",
+      "nothingReadTry": "As regras não encontraram lançamentos nesse conteúdo. Se for mesmo a fatura do cartão, tente “Ler com IA”."
+    },
+    "markChecked": "Marcar como conferido com a fatura do banco",
+    "markUnchecked": "Desmarcar: ainda não conferido",
+    "checkedColumn": "Conferido com a fatura do banco"
   },
   "datepicker": {
     "label": "Calendário",
@@ -944,5 +1018,94 @@
     "nextYears": "24 anos depois",
     "pickDay": "Escolher o dia",
     "pickMonthAndYear": "Escolher o mês e o ano"
+  },
+  "assistant": {
+    "title": "Inteligência artificial",
+    "lede": "Um modelo de linguagem, de um provedor que você escolhe e com uma chave sua, lê o que as regras do aplicativo não conseguem.",
+    "ruleAsked": "Só é usado quando você pede, em um botão que diz para onde o texto vai.",
+    "ruleSent": "Vai apenas o texto do documento que você enviou. Seus lançamentos, contas e dados de acesso não vão.",
+    "ruleKey": "A chave fica cifrada no servidor, vale só para este espaço e nunca mais é mostrada.",
+    "inUse": "Em uso neste espaço",
+    "inUseShared": "Em uso, configurado por quem mantém esta instalação",
+    "sentTo": "O texto vai para",
+    "model": "Modelo",
+    "key": "Chave",
+    "keyEnding": "termina em {{hint}}",
+    "keyRegistered": "Chave cadastrada em",
+    "keyAge": "(há {{days}} dias)",
+    "keyUnreadable": "A chave guardada não pôde mais ser lida, o que acontece quando o segredo da instalação muda. Cadastre a chave de novo.",
+    "expiryNote": "Os provedores não informam pela chave até quando ela vale. Se uma leitura for recusada, crie outra chave no provedor e cadastre aqui.",
+    "sharedNote": "Você pode trocar por um provedor e uma chave só deste espaço.",
+    "noneTitle": "Nenhum modelo configurado",
+    "none": "Sem isso o aplicativo funciona inteiro: as faturas continuam sendo lidas pelas regras.",
+    "setUp": "Configurar",
+    "change": "Trocar",
+    "remove": "Remover",
+    "ownerOnly": "Só quem é dono do espaço define o modelo.",
+    "steps": {
+      "provider": "Escolha o provedor",
+      "key": "Crie e cole a chave",
+      "model": "Escolha o modelo e teste"
+    },
+    "providers": {
+      "gemini": {
+        "cost": "Tem uma faixa gratuita, com limite de pedidos por dia.",
+        "data": "Na faixa gratuita, o Google pode usar o que é enviado para melhorar os produtos dele."
+      },
+      "deepseek": {
+        "cost": "Pago por uso, com preço baixo. Precisa de saldo na conta.",
+        "data": "Empresa chinesa: leia a política de privacidade antes de enviar dados sensíveis."
+      },
+      "openai": {
+        "cost": "Pré-pago: é preciso comprar créditos, que expiram em um ano.",
+        "data": "A OpenAI declara não treinar modelos com o que chega pela API, por padrão."
+      },
+      "anthropic": {
+        "cost": "Pré-pago por créditos.",
+        "data": "A Anthropic declara não treinar modelos com o que chega pela API, por padrão. É o provedor menos testado aqui."
+      },
+      "custom": {
+        "name": "Outro endereço",
+        "cost": "Qualquer serviço que fale o protocolo de chat da OpenAI, inclusive um modelo rodando na sua máquina.",
+        "data": "Com um modelo local, o texto não sai da sua rede."
+      }
+    },
+    "providerPage": "Preços, limites e uso dos dados, na página do provedor",
+    "providersNote": "Preços e políticas mudam. Antes de escolher, confira na página do próprio provedor.",
+    "next": "Continuar",
+    "back": "Voltar",
+    "howOpen": "Entre com a sua conta em {{name}}:",
+    "howCreate": "Crie uma chave de API nova. Dê um nome que lembre este aplicativo, para poder revogá-la depois sem afetar outros usos.",
+    "howPaste": "Copie a chave e cole abaixo. O provedor costuma mostrá-la uma vez só.",
+    "customHow": "Informe o endereço base do serviço, o que vem antes de /chat/completions.",
+    "endpoint": "Endereço do serviço",
+    "endpointHint": "Começa por https:// ou http://.",
+    "keyField": "Chave de API",
+    "keyHintField": "É enviada ao provedor agora, só para conferir se ela abre algum modelo.",
+    "keyOptional": "Deixe em branco se o serviço não pede chave.",
+    "keyKept": "Deixe em branco para manter a chave já cadastrada.",
+    "showKey": "Mostrar a chave",
+    "hideKey": "Esconder a chave",
+    "checkKey": "Conferir a chave",
+    "checking": "Conferindo",
+    "modelsFound": "Conferido: {{count}} modelos disponíveis. Para ler uma fatura, um modelo pequeno e barato basta.",
+    "modelsNotListed": "O provedor não listou os modelos. Digite o nome do modelo como aparece na documentação dele.",
+    "modelHint": "Comece a digitar para filtrar.",
+    "testAndSave": "Testar e salvar",
+    "testing": "Testando",
+    "saved": "Modelo configurado e testado",
+    "removed": "Modelo removido, com a chave",
+    "confirmRemove": {
+      "title": "Remover o modelo deste espaço?",
+      "message": "A chave guardada é apagada do servidor. No provedor ela continua valendo: revogue lá se não for mais usar.",
+      "confirm": "Remover"
+    },
+    "usesTitle": "Onde é usado",
+    "uses": {
+      "statement": "Ler a fatura do cartão",
+      "statementNote": "Em Cartões, Conferir fatura. Quando as regras não entendem o arquivo do banco, o botão “Ler com IA” entrega o texto ao modelo e as linhas voltam para você revisar."
+    },
+    "keyToday": "(hoje)",
+    "keyYesterday": "(ontem)"
   }
 }
