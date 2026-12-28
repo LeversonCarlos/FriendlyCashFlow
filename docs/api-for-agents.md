@@ -26,13 +26,15 @@ curl -H "Authorization: Bearer fcf_..." https://your-host/api/v1/dashboard
 | --- | --- | --- |
 | Read accounts, categories, entries, budgets, reports, dashboard | yes | yes |
 | Record, change and delete entries and transfers; bulk changes | no | yes |
-| Change accounts, categories, budgets; end a recurrence | no | yes |
+| Change accounts, categories, budgets; change or end a recurrence | no | yes |
 | Read credit card invoices | yes | yes |
 | Pay an invoice; read, reconcile and apply a statement | no | yes |
-| People of the workspace, passwords, other tokens, import, audit log and undo | never | never |
+| Read which language model the workspace uses (`GET /assistant`: host and model, never the key) | yes | yes |
+| People of the workspace, passwords, other tokens, import, audit log and undo, choosing the language model | never | never |
 
-A refused call answers `403`. Calls are limited per token and per minute (`429` when over), and
-every change is written to the audit log under the name of the token.
+A refused call answers `403`. Calls are limited per token and per minute: over the limit the
+answer is `429` with the code `too_many_requests` and a `Retry-After` header. Every change is
+written to the audit log under the name of the token.
 
 ## Rounds of work: say what you are doing
 
@@ -65,11 +67,11 @@ cannot be undone from the trail.
 | --- | --- |
 | `GET /me` | who the token is and what it may do |
 | `GET /accounts`, `GET /categories` | the ids every entry refers to |
-| `GET /dashboard` | balance today and forecast for the end of the month per account, what is overdue, what is coming, the last twelve months |
+| `GET /dashboard` | balance today and forecast for the end of the month per account, what is overdue, what is coming, the balance day by day for the next 30 days (`ahead`) and how the month stands against the budget (`budget`) |
 | `GET /insights/month` | indicators of a month, top expenses, budget and written insights |
 | `GET /entries/month?year=2026&month=12` | the statement of a month, with the running balance; repeat `accountIds=` to look at some accounts together |
-| `GET /entries?text=...` | search across months |
-| `GET /entries/facets?text=...` | for the same filters, how many matches each account and each category has |
+| `GET /entries?text=...` | search across months. `text` is words the description must contain; repeat `texts=` to keep whole descriptions, `accountIds=` and `categoryIds=` for accounts and categories (`0` is "no category") |
+| `GET /entries/facets?text=...` | for the same filters, how many matches each account, each category and each description has (`texts`: the 200 most repeated). Each list is counted without its own filter, so it says what ticking another one would bring |
 | `GET /patterns?type=expense&text=...` | how the workspace usually records that description: reuse its category and account |
 
 ## Recording
@@ -94,6 +96,13 @@ Content-Type: application/json
 * `POST /entries/batch` records several at once; `POST /entries/bulk-update` and
   `POST /entries/bulk-delete` change or remove many by id, all or nothing.
 * `POST /transfers` moves money between two accounts.
+* `recurrence` on an entry (`{ "type": "monthly", "count": 10, "splitTotal": true }`) records a
+  series; `count: 0` is a series without an end, and needs a category. Entries of a series carry
+  `recurrenceId` and `recurrenceItem`; `recurrenceTotal` is absent when the series has no end.
+* `GET /recurrences` lists the series still running. `PUT /recurrences/{id}` with
+  `{ "count": 12 }` gives it more or fewer entries (`0` removes its end) and `{ "value": 99.90 }`
+  reprices what is still open; what was already paid is never touched. `POST /recurrences/{id}/end`
+  removes what is still open.
 
 ## Credit cards: invoices and statements
 
@@ -115,7 +124,11 @@ Reconciling a statement takes three calls. Only the last one writes.
    `?year=&month=`. The answer is a list of lines: `date`, `description`, `amount` (positive is a
    charge, negative a credit), `kind` (`purchase`, `refund`, `payment`) and `installment` when
    the description says "PARCELA 03/10". `year`/`month` are the invoice: they give the year to
-   dates written as `dd/mm`.
+   dates written as `dd/mm`. Add `"assisted": true` (or `?assisted=true` with a file) to have the
+   language model of the workspace read it instead of the rules: the text of the statement is then
+   sent to the host `GET /assistant` names, the answer says `format: "assistant"`, and the call
+   fails with a validation error on `assisted` when no model is set. Use it when the rules return
+   no lines, and tell the person where the text went.
 2. **Compare**: `POST /statements/reconcile` with `{ accountId, year, month, lines }`. Each line
    comes back as `matched` (with the entry and what applying would change), `new` (with a proposed
    description and category, and how confident the proposal is), `ambiguous` (several entries
@@ -137,6 +150,10 @@ Send `X-Operation-Id` and `X-Operation-Note` on the apply call, and when in doub
 `/reports/commitments` return the numbers behind the screens of the same name, and
 `GET /budgets` the ceiling and the spending of each category in a month.
 
+In the cash flow, `openingBalance` is what the accounts in use held before the period and each
+month has its `balance` at the end, counting what is still to be paid or received, besides
+`accumulated`, which starts from zero at the first month.
+
 To compare over time (all take `from` and `to` and use whole months; transfers never count):
 
 | Call | Answers |
@@ -147,6 +164,7 @@ To compare over time (all take `from` and `to` and use whole months; transfers n
 | `GET /reports/seasonality` | what each month of the year usually looks like (median, average, range) |
 | `GET /reports/recurring?months=12&minMonths=9` | what shows up almost every month: the floor of the budget |
 | `GET /reports/yield` | what the investment accounts paid each year, against the CDI |
+| `GET /reports/budget` | spending against today's ceilings month by month: which categories go over, how often and by how much |
 
 Inflation (IPCA) and the interbank rate (CDI) come from the public API of the Banco Central do
 Brasil, are kept in the database and refreshed once a day; the request to that API carries nothing
