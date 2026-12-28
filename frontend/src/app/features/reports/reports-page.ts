@@ -10,6 +10,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { DateRange, RangePreset, presetRange } from '../../core/format/ranges';
 import { RangePicker } from '../../shared/range-picker';
+import { TabLine } from '../../shared/tab-line';
 import { BudgetReport } from './budget-report';
 import { CashflowReport } from './cashflow-report';
 import { CategoriesReport } from './categories-report';
@@ -51,6 +52,7 @@ const PRESETS: Record<Scale, RangePreset[]> = {
   imports: [
     TranslocoDirective,
     RangePicker,
+    TabLine,
     BudgetReport,
     CashflowReport,
     CategoriesReport,
@@ -76,18 +78,9 @@ const PRESETS: Record<Scale, RangePreset[]> = {
         </div>
       </header>
 
-      <nav class="screen-strip tab-line" role="tablist">
-        @for (option of reports; track option) {
-          <button
-            type="button"
-            role="tab"
-            [attr.aria-selected]="report() === option"
-            (click)="report.set(option)"
-          >
-            {{ t('reports.tabs.' + option) }}
-          </button>
-        }
-      </nav>
+      <fcf-tab-line [options]="reports" [(selected)]="report" [label]="t('reports.title')">
+        <ng-template let-option>{{ t('reports.tabs.' + option) }}</ng-template>
+      </fcf-tab-line>
 
       <div class="screen-body padded">
         <p class="question">{{ t('reports.questions.' + report()) }}</p>
