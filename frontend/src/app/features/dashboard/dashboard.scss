@@ -7,7 +7,7 @@
   grid-template-rows: minmax(0, 1fr) minmax(190px, 0.62fr);
   grid-template-areas:
     'open accounts'
-    'open history';
+    'open ahead';
   gap: 1px;
   min-height: 0;
   background: var(--fcf-line);
@@ -45,13 +45,51 @@
   grid-area: accounts;
 }
 
-.history {
-  grid-area: history;
+.ahead {
+  grid-area: ahead;
+
+  > header {
+    padding-right: var(--fcf-gutter);
+  }
+
+  .lowest {
+    color: var(--fcf-ink-soft);
+    font-size: 0.88rem;
+    white-space: nowrap;
+
+    &.critical {
+      color: var(--fcf-critical-ink);
+    }
+  }
 
   fcf-chart {
     flex: 1;
     min-height: 0;
     padding: 0 12px 8px;
+  }
+}
+
+// The month the figures are about, where the month selector used to be: this screen is always now.
+.today {
+  font-size: 0.92rem;
+}
+
+.figure.budget {
+  color: inherit;
+  text-decoration: none;
+
+  &:hover .label {
+    color: var(--fcf-brand);
+    text-decoration: underline;
+  }
+
+  // The note may be a sentence with the name of a category: it wraps where a number would not.
+  .note {
+    white-space: normal;
+  }
+
+  .note.critical {
+    color: var(--fcf-critical-ink);
   }
 }
 
@@ -77,7 +115,7 @@
   display: grid;
   // A whole date is ten figures wide; its column is never narrower than that.
   // The value has a fixed room too, so that the accounts line up from one row to the next.
-  grid-template-columns: 18px 10ch minmax(0, 1fr) minmax(0, 0.7fr) 14ch;
+  grid-template-columns: 30px 10ch minmax(0, 1fr) minmax(0, 0.7fr) 14ch;
   align-items: center;
   column-gap: 12px;
   height: 36px;
@@ -86,14 +124,6 @@
 
   &:hover {
     background: var(--fcf-surface-sunken);
-  }
-
-  input {
-    width: 17px;
-    height: 17px;
-    margin: 0;
-    accent-color: var(--fcf-brand);
-    cursor: pointer;
   }
 
   .when,
@@ -163,7 +193,6 @@
     fcf-icon {
       margin-right: 6px;
       color: var(--fcf-ink-soft);
-      vertical-align: -3px;
     }
   }
 
@@ -198,12 +227,19 @@
     overflow: visible;
   }
 
-  .history fcf-chart {
+  .ahead fcf-chart {
     height: 220px;
   }
 
+  .ahead > header {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 44px;
+    padding-block: 6px;
+  }
+
   .due {
-    grid-template-columns: 18px 10ch minmax(0, 1fr) auto;
+    grid-template-columns: 30px 10ch minmax(0, 1fr) auto;
 
     .where {
       display: none;

@@ -4,7 +4,6 @@ import {
   computed,
   effect,
   inject,
-  signal,
   untracked,
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
@@ -12,23 +11,21 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { InsightsApi } from '../../core/api/insights.api';
-import { EntriesApi } from '../../core/api/ledger.api';
 import { AccountType, Dashboard, DashboardAccount, Entry } from '../../core/api/models';
 import { Session } from '../../core/auth/session';
-import { YearMonth, currentMonth, monthKey } from '../../core/format/dates';
+import { currentMonth, monthKey } from '../../core/format/dates';
 import { Formatter } from '../../core/format/formatter';
 import { roundCents } from '../../core/format/money';
 import { Catalog } from '../../core/ledger/catalog';
 import { Loadable } from '../../core/loadable';
-import { Notifier } from '../../core/notifier';
 import { Translator } from '../../core/translator';
 import { ACCOUNT_ICON, ACCOUNT_TYPES } from '../../shared/account-types';
-import { Chart, ChartPoint } from '../../shared/charts/chart';
+import { Chart } from '../../shared/charts/chart';
 import { ChartTheme } from '../../shared/charts/chart-theme';
-import { cartesian } from '../../shared/charts/options';
+import { balanceAhead } from '../../shared/charts/options';
 import { Icon } from '../../shared/icon';
+import { StateSwitch } from '../../shared/state-switch';
 import { LoadState } from '../../shared/load-state';
-import { MonthPicker } from '../../shared/month-picker';
 import { EntryEditor, EntryKind } from '../entries/entry-editor';
 
 interface AccountGroup {
@@ -39,9 +36,9 @@ interface AccountGroup {
 }
 
 /**
- * The month on one screen, without scrolling the page: what came in and went out, what is
- * late or about to fall due (settled with one click), and where the money is, account by
- * account, now and at the end of the month.
+ * Today on one screen, without scrolling the page: what came in and went out this month,
+ * what is late or falls due in the next thirty days (settled with one click), where the
+ * money is, account by account, and how the balance walks from here if all of it is paid.
  */
 @Component({
   selector: 'fcf-dashboard',
@@ -54,16 +51,14 @@ interface AccountGroup {
     Chart,
     Icon,
     LoadState,
-    MonthPicker,
+    StateSwitch,
   ],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
 })
 export class DashboardPage {
   private readonly api = inject(InsightsApi);
-  private readonly entries = inject(EntriesApi);
   private readonly router = inject(Router);
-  private readonly notifier = inject(Notifier);
   private readonly editor = inject(EntryEditor);
   private readonly translator = inject(Translator);
   private readonly chartTheme = inject(ChartTheme);
@@ -71,7 +66,7 @@ export class DashboardPage {
   protected readonly session = inject(Session);
   protected readonly fmt = inject(Formatter);
 
-  protected readonly month = signal<YearMonth>(currentMonth());
+  protected readonly month = currentMonth();
   protected readonly data = new Loadable<Dashboard>();
   protected readonly icons = ACCOUNT_ICON;
 
@@ -107,23 +102,24 @@ export class DashboardPage {
   protected readonly overdueTotal = computed(() => this.sum(this.data.value()?.overdue));
   protected readonly upcomingTotal = computed(() => this.sum(this.data.value()?.upcoming));
 
-  protected readonly historyChart = computed(() => {
-    const months = this.data.value()?.history ?? [];
-    return cartesian(
+  /** The day the balance is at its lowest in the next thirty: the one to be ready for. */
+  protected readonly lowest = computed(() => {
+    const days = this.data.value()?.ahead ?? [];
+    return days.reduce<(typeof days)[number] | null>(
+      (lowest, day) => (!lowest || day.balance < lowest.balance ? day : lowest),
+      null,
+    );
+  });
+
+  protected readonly aheadChart = computed(() => {
+    const days = this.data.value()?.ahead ?? [];
+    return balanceAhead(
       {
-        categories: months.map((month) => this.fmt.monthShort(month, month.month === 1)),
-        bars: [
-          {
-            name: this.translator.text('entries.income'),
-            values: months.map((m) => m.income),
-            color: 0,
-          },
-          {
-            name: this.translator.text('entries.expense'),
-            values: months.map((m) => m.expense),
-            color: 1,
-          },
-        ],
+        // Day and month are enough on an axis of thirty days.
+        days: days.map((day) => this.fmt.date(day.date).slice(0, 5)),
+        balances: days.map((day) => day.balance),
+        name: this.translator.text('home.aheadBalance'),
+        lowestName: this.translator.text('home.lowest'),
         money: (value) => this.fmt.money(value),
         compact: (value) => this.fmt.compact(value),
       },
@@ -134,13 +130,12 @@ export class DashboardPage {
   constructor() {
     effect(() => {
       this.catalog.ledgerRevision();
-      const month = this.month();
-      untracked(() => void this.data.load(() => this.api.dashboard(month)));
+      untracked(() => this.reload());
     });
   }
 
   protected reload(): void {
-    void this.data.load(() => this.api.dashboard(this.month()));
+    void this.data.load(() => this.api.dashboard());
   }
 
   protected record(kind: EntryKind): void {
@@ -151,29 +146,19 @@ export class DashboardPage {
     if (this.session.canEdit()) void this.editor.edit(entry);
   }
 
-  protected async settle(entry: Entry): Promise<void> {
-    try {
-      await this.entries.pay(entry.id);
-      this.catalog.ledgerChanged();
-      this.notifier.done(entry.type === 'income' ? 'entries.markedReceived' : 'entries.markedPaid');
-    } catch (error) {
-      this.notifier.failed(error);
-    }
+  /** A settled line leaves this list, which is of what is still open. */
+  protected settle(entry: Entry): void {
+    void this.editor.settle(entry);
   }
 
   /** A card opens on its invoice, which is how it is looked at; any other account, on its statement. */
   protected statementOf(account: DashboardAccount): void {
-    const m = monthKey(this.month());
+    const m = monthKey(this.month);
     if (account.type === 'creditCard') {
       void this.router.navigate(['/cards'], { queryParams: { card: account.id, m } });
     } else {
       void this.router.navigate(['/entries'], { queryParams: { m, accounts: account.id } });
     }
-  }
-
-  protected openMonth(point: ChartPoint): void {
-    const month = this.data.value()?.history[point.dataIndex];
-    if (month) void this.router.navigate(['/entries'], { queryParams: { m: monthKey(month) } });
   }
 
   private sum(entries: Entry[] | undefined): number {

@@ -1,9 +1,7 @@
 <div class="screen" *transloco="let t">
   <header class="screen-head">
     <h1>{{ t('home.title') }}</h1>
-    <div class="tools">
-      <fcf-month-picker [(month)]="month" />
-    </div>
+    <span class="today muted">{{ fmt.month(month) }}</span>
   </header>
 
   @if (data.value(); as d) {
@@ -53,6 +51,23 @@
           <span class="value" [class.critical]="result() < 0">{{ fmt.signed(result()) }}</span>
           <span class="note">{{ t(result() < 0 ? 'entries.spentMore' : 'entries.leftOver') }}</span>
         </div>
+        @if (d.budget; as budget) {
+          <a class="figure budget" routerLink="/budget">
+            <span class="label">{{ t('home.budget') }}</span>
+            <span class="value" [class.critical]="budget.ratio > 1">{{
+              fmt.percent(budget.ratio)
+            }}</span>
+            <span class="note num" [class.critical]="budget.over.length > 0">
+              {{
+                budget.over.length === 0
+                  ? t('home.budgetWithin', { value: fmt.money(budget.budget) })
+                  : budget.over.length === 1
+                    ? t('home.budgetOverOne', { name: budget.over[0].text })
+                    : t('home.budgetOverMany', { count: budget.over.length })
+              }}
+            </span>
+          </a>
+        }
         <div class="figure end">
           <span class="label">{{ t('home.balance') }}</span>
           <span class="value" [class.critical]="d.balance < 0">{{ fmt.money(d.balance) }}</span>
@@ -84,18 +99,14 @@
                 </div>
                 @for (entry of part.items; track entry.id) {
                   <div class="due">
-                    <input
-                      type="checkbox"
+                    <fcf-state-switch
+                      [on]="false"
                       [disabled]="!session.canEdit() || !!entry.transferId"
-                      [matTooltip]="
+                      [label]="
                         t(entry.type === 'income' ? 'entries.markReceived' : 'entries.markPaid')
                       "
-                      [attr.aria-label]="
-                        t(entry.type === 'income' ? 'entries.markReceived' : 'entries.markPaid') +
-                        ': ' +
-                        entry.text
-                      "
-                      (click)="$event.preventDefault(); settle(entry)"
+                      [about]="entry.text"
+                      (toggled)="settle(entry)"
                     />
                     <span class="when num" [class.critical]="part.late">{{
                       fmt.date(entry.dueDate)
@@ -147,16 +158,18 @@
           </div>
         </section>
 
-        <section class="pane history" [attr.aria-label]="t('home.history')">
+        <section class="pane ahead" [attr.aria-label]="t('home.ahead')">
           <header>
-            <h2>{{ t('home.history') }}</h2>
-            <a matButton routerLink="/reports">{{ t('home.seeReports') }}</a>
+            <h2>{{ t('home.ahead') }}</h2>
+            @if (lowest(); as low) {
+              <span class="lowest num" [class.critical]="low.balance < 0">
+                {{
+                  t('home.lowestOn', { value: fmt.money(low.balance), date: fmt.date(low.date) })
+                }}
+              </span>
+            }
           </header>
-          <fcf-chart
-            [options]="historyChart()"
-            [label]="t('home.history')"
-            (pointClick)="openMonth($event)"
-          />
+          <fcf-chart [options]="aheadChart()" [label]="t('home.aheadHint')" />
         </section>
       </div>
     }
