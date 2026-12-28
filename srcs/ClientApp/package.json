@@ -25,7 +25,7 @@
     "@angular/service-worker": "~12.2.16",
     "@microsoft/applicationinsights-web": "~2.6.5",
     "highcharts": "~9.2.2",
-    "moment": "~2.29.3",
+    "moment": "~2.31.0",
     "rxjs": "~6.6.7",
     "tslib": "~2.3.1",
     "zone.js": "~0.11.5"
