@@ -1,4 +1,6 @@
 # The image is built from backend/src and frontend alone: nothing else needs to reach the builder.
+# This file carries the name of the Dockerfile beside it, which is how the builder finds it when
+# the Dockerfile is not at the root of what it is given.
 .git
 .github
 .claude
@@ -10,9 +12,7 @@ resources
 srcs
 backend/tests
 *.md
-.env
-.env.*
-docker-compose.yml
+.devops
 
 **/bin
 **/obj

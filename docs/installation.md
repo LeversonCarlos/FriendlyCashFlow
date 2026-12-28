@@ -6,12 +6,12 @@ Requirements: Docker with Compose. The application and a SQL Server of its own (
 
 ``` shell
 git clone https://github.com/LeversonCarlos/FriendlyCashFlow.git
-cd FriendlyCashFlow
+cd FriendlyCashFlow/.devops
 cp .env.example .env      # then choose the database password in it
 docker compose up -d
 ```
 
-Open http://localhost:8080 and create the first account. What `.env` holds:
+Open http://localhost:8080 and create the first account. The Dockerfile, the compose file and `.env` live in `.devops`, and `docker compose` is run from there. What `.env` holds:
 
 | Variable | What it is |
 | --- | --- |
@@ -26,13 +26,17 @@ Two volumes keep what must survive: `db-data` (the database) and `app-data` (the
 The SQL Server image is built for x86-64 only. On an ARM machine, use a SQL Server you have somewhere else, as below.
 
 ### The image alone, with a SQL Server you already have
+From the root of the repository, because the image is made of `backend` and `frontend`:
+
 ``` shell
-docker build -t friendly-cash-flow .
+docker build -f .devops/Dockerfile -t friendly-cash-flow .
 docker run -d --name friendly-cash-flow -p 8080:8080 -v fcf-data:/data \
   -e ConnectionStrings__Default="Server=your-server;Database=FriendlyCashFlow;User Id=...;Password=...;TrustServerCertificate=True" \
   -e TZ=America/Sao_Paulo \
   friendly-cash-flow
 ```
+
+What stays out of the build is listed in `.devops/Dockerfile.dockerignore`, which BuildKit reads (the builder of Docker since version 23).
 
 The container speaks plain HTTP on 8080. To publish it, put it behind a proxy that terminates TLS and set `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`, so that the application knows the original request was HTTPS.
 
@@ -100,7 +104,7 @@ For the whole installation instead of per workspace:
 Point `ConnectionStrings__Default` at the database of version 6 and set `Compatibility__LegacyPasswordSalt` to the salt that version used. The `v6_*` tables are kept as they are and the new ones (`v8_*`) are created beside them. Each user keeps their password; on the first sign-in their data becomes a workspace.
 
 ## Serving everything from one process
-Publish the API and copy the frontend build (`frontend/dist/friendly-cash-flow/browser`) into its `wwwroot`. The release workflow does exactly that for every `v8.*` tag and attaches the package to a GitHub release.
+Publish the API and copy the frontend build (`frontend/dist/friendly-cash-flow/browser`) into its `wwwroot`. The release workflow does exactly that for every version tag (`v8.0.0`) and attaches the package to a GitHub release.
 
 ## Checking it
 ``` shell
@@ -118,7 +122,9 @@ The integration tests create and drop their own `Tests_*` databases on LocalDB, 
 ## Automation
 | Workflow | When | What |
 | --- | --- | --- |
-| `ci.yml` | pull requests, and pushes to `master` and `v8` | backend build and tests, frontend formatting, dictionaries, tests and build, the container built and started with its database, then the end-to-end journey |
-| `release.yml` | a `v8.*` tag | packages the API with the frontend inside and attaches it to a GitHub release |
+| `ci.yml` | pull requests, and pushes to `main` and to a version branch (`v7`, `v8`) | backend build and tests, frontend formatting, dictionaries, tests and build, the container built and started with its database, then the end-to-end journey |
+| `release.yml` | a version tag (`v8.0.0`) | packages the API with the frontend inside and attaches it to a GitHub release |
 | `codeql.yml` | pushes, pull requests, weekly | security analysis of the C# and TypeScript |
 | `dependabot.yml` | weekly | grouped updates for NuGet, npm and the actions |
+
+GitHub reads workflows only from `.github/workflows`, so they stay there; everything else about building and running lives in `.devops`.

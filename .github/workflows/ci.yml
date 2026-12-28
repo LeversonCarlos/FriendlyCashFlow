@@ -8,22 +8,16 @@ on:
       - 'e2e/**'
       - '.github/workflows/ci.yml'
       - '.github/actions/**'
-      - 'Dockerfile'
-      - 'docker-compose.yml'
-      - '.dockerignore'
-      - '.env.example'
+      - '.devops/**'
   push:
-    branches: [master, v8]
+    branches: [main, 'v[0-9]+']
     paths:
       - 'backend/**'
       - 'frontend/**'
       - 'e2e/**'
       - '.github/workflows/ci.yml'
       - '.github/actions/**'
-      - 'Dockerfile'
-      - 'docker-compose.yml'
-      - '.dockerignore'
-      - '.env.example'
+      - '.devops/**'
 
 permissions:
   contents: read
@@ -97,6 +91,9 @@ jobs:
   container:
     name: Container
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: .devops
     steps:
       - uses: actions/checkout@v4
 

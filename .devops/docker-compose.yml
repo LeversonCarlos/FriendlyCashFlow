@@ -1,14 +1,19 @@
 # Friendly Cash Flow with a SQL Server of its own, for a machine that has neither.
 #
+#   cd .devops
 #   cp .env.example .env        then choose the database password in it
 #   docker compose up -d
 #
 # Open http://localhost:8080 and create the first account.
 # To use a SQL Server you already have, run the image alone: docs/installation.md shows how.
 
+name: friendly-cash-flow
+
 services:
   app:
-    build: .
+    build:
+      context: ..
+      dockerfile: .devops/Dockerfile
     image: friendly-cash-flow
     restart: unless-stopped
     depends_on:

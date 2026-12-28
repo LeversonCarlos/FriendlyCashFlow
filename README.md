@@ -83,7 +83,7 @@ With Docker, the application and a SQL Server of its own:
 
 ``` shell
 git clone https://github.com/LeversonCarlos/FriendlyCashFlow.git
-cd FriendlyCashFlow
+cd FriendlyCashFlow/.devops
 cp .env.example .env      # then choose the database password in it
 docker compose up -d
 ```
@@ -96,6 +96,8 @@ Open http://localhost:8080 and create the first account. To run it from the sour
 | [`backend/`](backend) | The API: `CashFlow.Domain`, `.Application`, `.Infrastructure`, `.Api`, and their tests |
 | [`frontend/`](frontend) | The Angular application (PWA, pt-BR and en-US) |
 | [`e2e/`](e2e) | Playwright: the journey of a new user, the capture of the screens for the user guide and the pictures of this page |
+| [`.devops/`](.devops) | The Dockerfile and the docker compose that brings the application up with a database of its own |
+| [`.github/`](.github) | The workflows: checks on every push, the release package, security analysis and dependency updates |
 | [`docs/`](docs) | [Installation](./docs/installation.md), [architecture and decisions](./docs/architecture.md), [the API for programs and AI agents](./docs/api-for-agents.md) |
 
 ## Built with
