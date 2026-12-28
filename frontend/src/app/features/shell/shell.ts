@@ -1,10 +1,18 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
-import { MatDialog } from '@angular/material/dialog';
+import { MatDialog, MatDialogState } from '@angular/material/dialog';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { SwUpdate } from '@angular/service-worker';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
@@ -14,9 +22,10 @@ import { WorkspaceApi } from '../../core/api/workspace.api';
 import { Session } from '../../core/auth/session';
 import { Catalog } from '../../core/ledger/catalog';
 import { Notifier } from '../../core/notifier';
+import { Preferences } from '../../core/preferences';
 import { Icon, IconName } from '../../shared/icon';
 import { Logo } from '../../shared/logo';
-import { EntryEditor } from '../entries/entry-editor';
+import { EntryEditor, EntryKind } from '../entries/entry-editor';
 import { WorkspaceNameDialog } from './workspace-name-dialog';
 
 interface Destination {
@@ -27,17 +36,37 @@ interface Destination {
   primary?: boolean;
 }
 
-const DESTINATIONS: Destination[] = [
-  { path: '/', label: 'nav.home', icon: 'home', primary: true },
-  { path: '/entries', label: 'nav.entries', icon: 'entries', primary: true },
-  { path: '/budget', label: 'nav.budget', icon: 'budget', primary: true },
-  { path: '/reports', label: 'nav.reports', icon: 'chart' },
-  { path: '/recurrences', label: 'nav.recurrences', icon: 'recurrence' },
-  { path: '/accounts', label: 'nav.accounts', icon: 'wallet' },
-  { path: '/categories', label: 'nav.categories', icon: 'categories' },
-  { path: '/import', label: 'nav.import', icon: 'spreadsheet' },
-  { path: '/settings', label: 'nav.settings', icon: 'settings' },
+/** In the order of use: the day to day, then looking back and ahead, then what is set up once. */
+const GROUPS: Destination[][] = [
+  [
+    { path: '/', label: 'nav.home', icon: 'home', primary: true },
+    { path: '/entries', label: 'nav.entries', icon: 'entries', primary: true },
+    { path: '/search', label: 'nav.search', icon: 'search' },
+    { path: '/cards', label: 'nav.cards', icon: 'card', primary: true },
+  ],
+  [
+    { path: '/budget', label: 'nav.budget', icon: 'budget' },
+    { path: '/reports', label: 'nav.reports', icon: 'chart' },
+    { path: '/recurrences', label: 'nav.recurrences', icon: 'recurrence' },
+  ],
+  [
+    { path: '/accounts', label: 'nav.accounts', icon: 'wallet' },
+    { path: '/categories', label: 'nav.categories', icon: 'categories' },
+    { path: '/import', label: 'nav.import', icon: 'spreadsheet' },
+    { path: '/settings', label: 'nav.settings', icon: 'settings' },
+  ],
 ];
+const DESTINATIONS = GROUPS.flat();
+
+/** The three things that can be recorded, each with its own form, its icon and its key. */
+const KINDS: { type: EntryKind; icon: IconName; key: string }[] = [
+  { type: 'expense', icon: 'arrow-down-right', key: 'D' },
+  { type: 'income', icon: 'arrow-up-right', key: 'R' },
+  { type: 'transfer', icon: 'transfer', key: 'T' },
+];
+
+/** One letter each, so that recording does not need the mouse. */
+const SHORTCUTS: Record<string, EntryKind> = { d: 'expense', r: 'income', t: 'transfer' };
 
 /** The frame around every signed-in screen: where to go, which workspace is open, and "new entry". */
 @Component({
@@ -49,6 +78,7 @@ const DESTINATIONS: Destination[] = [
     RouterLinkActive,
     MatButtonModule,
     MatMenuModule,
+    MatTooltipModule,
     TranslocoDirective,
     Icon,
     Logo,
@@ -65,12 +95,19 @@ export class Shell {
   private readonly editor = inject(EntryEditor);
   private readonly window = inject(DOCUMENT).defaultView!;
   protected readonly session = inject(Session);
+  protected readonly preferences = inject(Preferences);
+  /** The menu as a strip of icons: every word it had becomes the tip of its icon. */
+  protected readonly compact = this.preferences.compactMenu;
   protected readonly catalog = inject(Catalog);
 
-  protected readonly destinations = DESTINATIONS;
+  protected readonly groups = GROUPS;
+  protected readonly kinds = KINDS;
   protected readonly primary = DESTINATIONS.filter((destination) => destination.primary);
   protected readonly secondary = DESTINATIONS.filter((destination) => !destination.primary);
   protected readonly offline = signal(!this.window.navigator.onLine);
+  protected readonly hasCards = computed(() =>
+    this.catalog.activeAccounts().some((account) => account.type === 'creditCard'),
+  );
 
   constructor() {
     void this.catalog.load().catch((error) => this.notifier.failed(error));
@@ -78,18 +115,21 @@ export class Shell {
     this.offerUpdates();
   }
 
-  protected newEntry(): void {
-    if (this.session.canEdit()) void this.editor.create();
+  protected record(kind: EntryKind): void {
+    if (this.session.canEdit()) void this.editor.create(kind);
   }
 
-  /** "N" starts a new entry from anywhere, unless the person is typing. */
+  /** D, R and T start an expense, an income or a transfer from anywhere, unless the person is typing. */
   protected shortcut(event: KeyboardEvent): void {
     const target = event.target as HTMLElement;
     const typing = target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName);
     if (typing || event.ctrlKey || event.metaKey || event.altKey) return;
-    if (event.key.toLowerCase() === 'n' && this.dialog.openDialogs.length === 0) {
+    const kind = SHORTCUTS[event.key.toLowerCase()];
+    // A form that is on its way out does not hold the keys: Esc and then D opens the next one.
+    const busy = this.dialog.openDialogs.some((open) => open.getState() === MatDialogState.OPEN);
+    if (kind && !busy) {
       event.preventDefault();
-      this.newEntry();
+      this.record(kind);
     }
   }
 

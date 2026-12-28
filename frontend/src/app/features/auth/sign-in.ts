@@ -7,7 +7,6 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { ApiError } from '../../core/api/api-error';
 import { Session } from '../../core/auth/session';
-import { LANGUAGES, Preferences } from '../../core/preferences';
 import { Icon } from '../../shared/icon';
 import { Logo } from '../../shared/logo';
 
@@ -34,8 +33,6 @@ export class SignIn {
   private readonly session = inject(Session);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-  protected readonly preferences = inject(Preferences);
-  protected readonly languages = LANGUAGES;
 
   /** Comes from the route: `sign-in` or `sign-up`. */
   readonly mode = input<'sign-in' | 'sign-up'>('sign-in');

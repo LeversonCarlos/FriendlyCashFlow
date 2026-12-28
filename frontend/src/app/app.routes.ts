@@ -29,6 +29,14 @@ export const routes: Routes = [
         loadComponent: () => import('./features/entries/entries-page').then((m) => m.EntriesPage),
       },
       {
+        path: 'search',
+        loadComponent: () => import('./features/entries/search-page').then((m) => m.SearchPage),
+      },
+      {
+        path: 'cards',
+        loadComponent: () => import('./features/cards/cards-page').then((m) => m.CardsPage),
+      },
+      {
         path: 'budget',
         loadComponent: () => import('./features/budget/budget-page').then((m) => m.BudgetPage),
       },

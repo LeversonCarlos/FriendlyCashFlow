@@ -1,7 +1,7 @@
 .shell {
   display: grid;
   grid-template-columns: var(--fcf-rail-width) minmax(0, 1fr);
-  min-height: 100dvh;
+  height: 100dvh;
 }
 
 .skip {
@@ -22,45 +22,86 @@
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   color: inherit;
   font-family: var(--fcf-font-display);
+  font-size: 0.98rem;
   font-weight: 600;
   text-decoration: none;
+  white-space: nowrap;
 }
 
 .rail {
-  position: sticky;
-  top: 0;
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  height: 100dvh;
-  padding: 20px 14px 14px;
+  gap: 14px;
+  min-height: 0;
+  padding: 14px 10px 10px;
   border-right: 1px solid var(--fcf-line);
-  background: var(--fcf-surface);
 
-  .brand {
-    padding: 0 6px;
+  .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
   }
 
-  .new {
-    --mat-button-filled-horizontal-padding: 14px;
-    height: 44px;
+  .brand {
+    min-width: 0;
+    height: 28px;
+    padding: 0 0 0 8px;
+  }
 
-    .new-label {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      white-space: nowrap;
+  // Material lays an icon button out for a 24px glyph; this one is smaller, so it is centred
+  // here and not by the padding Material computes.
+  .fold {
+    --mat-icon-button-state-layer-size: 28px;
+    display: grid;
+    flex: none;
+    place-items: center;
+    margin-right: -4px;
+    padding: 0;
+    color: var(--fcf-ink-faint);
+  }
+
+  .record {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+
+    .caption {
+      padding: 0 2px 2px;
+      color: var(--fcf-ink-soft);
+      font-size: 0.82rem;
     }
 
-    kbd {
-      margin-left: auto;
-      padding: 0 6px;
-      border-radius: 5px;
-      background: rgb(255 255 255 / 18%);
-      font: 500 0.75rem var(--fcf-font-text);
+    button {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      height: 34px;
+      padding: 0 8px 0 10px;
+      border: 1px solid var(--fcf-line-strong);
+      border-radius: 8px;
+      background: var(--fcf-surface-raised);
+      color: var(--fcf-ink);
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+
+      &:hover {
+        border-color: var(--fcf-brand);
+        background: var(--fcf-surface);
+      }
+
+      span {
+        flex: 1;
+        min-width: 0;
+      }
+
+      kbd {
+        margin-left: 0;
+      }
     }
   }
 
@@ -68,30 +109,103 @@
     display: flex;
     flex: 1;
     flex-direction: column;
-    gap: 2px;
+    gap: 10px;
+    min-height: 0;
     overflow-y: auto;
+  }
+
+  .group {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+
+    & + .group {
+      padding-top: 10px;
+      border-top: 1px solid var(--fcf-line);
+    }
   }
 
   nav a {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 9px 10px;
-    border-radius: 8px;
+    gap: 11px;
+    height: 34px;
+    padding: 0 10px;
+    border-radius: 7px;
     color: var(--fcf-ink-soft);
-    font-weight: 500;
     text-decoration: none;
 
     &:hover {
-      background: var(--fcf-surface-sunken);
+      background: var(--fcf-surface);
       color: var(--fcf-ink);
     }
 
-    // The yellow of the brand marks where you are, and nothing else in the rail.
+    // Where you are: the line is filled and its words darken. Nothing else marks it.
     &.current {
-      background: var(--fcf-brand-soft);
-      color: var(--fcf-brand-strong);
-      box-shadow: inset 3px 0 0 var(--fcf-accent);
+      background: var(--fcf-surface-raised);
+      box-shadow: inset 0 0 0 1px var(--fcf-line);
+      color: var(--fcf-ink);
+      font-weight: 600;
+    }
+  }
+}
+
+// The menu as a strip of icons: the words leave and come back as the tip of each icon. What
+// each line is stays the same, so the eye finds it in the same place either way.
+.shell.compact {
+  --fcf-rail-width: 60px;
+
+  .rail {
+    padding-inline: 8px;
+
+    .label {
+      display: none;
+    }
+
+    .top {
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .fold {
+      margin-right: 0;
+    }
+
+    .brand {
+      padding: 0;
+    }
+
+    .record button,
+    nav a,
+    .who {
+      justify-content: center;
+      padding: 0;
+    }
+  }
+}
+
+// On a short window (a laptop with the browser's own bars) every line of the rail gives up a
+// few pixels, so that the whole menu is in sight without scrolling it.
+@media (max-height: 720px) {
+  .rail {
+    gap: 10px;
+    padding-top: 10px;
+
+    .record button,
+    nav a {
+      height: 30px;
+    }
+
+    .record {
+      gap: 3px;
+    }
+
+    nav {
+      gap: 6px;
+    }
+
+    .group + .group {
+      padding-top: 6px;
     }
   }
 }
@@ -100,10 +214,10 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px;
-  border: 1px solid var(--fcf-line);
-  border-radius: 10px;
-  background: var(--fcf-surface-sunken);
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
   cursor: pointer;
   text-align: left;
 
@@ -111,11 +225,12 @@
     display: grid;
     flex: none;
     place-items: center;
-    width: 32px;
-    height: 32px;
-    border-radius: 8px;
-    background: var(--fcf-brand);
-    color: var(--fcf-on-brand);
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    background: var(--fcf-surface-raised);
+    box-shadow: inset 0 0 0 1px var(--fcf-line-strong);
+    color: var(--fcf-ink);
     font-weight: 600;
     text-transform: uppercase;
   }
@@ -150,8 +265,13 @@
   display: none;
 }
 
+// Nothing scrolls here: the screen inside takes the whole height and decides what does.
 main {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
+  min-height: 0;
+  overflow: hidden;
   outline: none;
 }
 
@@ -192,9 +312,27 @@ fcf-icon {
   margin-right: 10px;
 }
 
+kbd {
+  margin-left: 24px;
+  padding: 0 6px;
+  border: 1px solid var(--fcf-line-strong);
+  border-radius: 5px;
+  color: var(--fcf-ink-soft);
+  font: 500 0.75rem var(--fcf-font-text);
+}
+
+.expense {
+  color: var(--fcf-critical-ink);
+}
+
+.income {
+  color: var(--fcf-income-ink);
+}
+
 @media (max-width: 959px) {
   .shell {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
   }
 
   .rail {
@@ -202,9 +340,6 @@ fcf-icon {
   }
 
   .topbar {
-    position: sticky;
-    top: 0;
-    z-index: 5;
     display: flex;
     align-items: center;
     gap: 10px;
@@ -223,9 +358,6 @@ fcf-icon {
   }
 
   .tabbar {
-    position: fixed;
-    inset: auto 0 0;
-    z-index: 5;
     display: grid;
     grid-auto-columns: 1fr;
     grid-auto-flow: column;

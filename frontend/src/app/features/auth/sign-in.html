@@ -75,16 +75,4 @@
       </p>
     </form>
   </section>
-
-  <div class="languages" role="group" [attr.aria-label]="t('settings.language')">
-    @for (language of languages; track language) {
-      <button
-        type="button"
-        [attr.aria-pressed]="preferences.language() === language"
-        (click)="preferences.language.set(language)"
-      >
-        {{ t('languages.' + language) }}
-      </button>
-    }
-  </div>
 </main>
