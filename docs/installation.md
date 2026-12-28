@@ -6,12 +6,12 @@ Requirements: Docker with Compose. The application and a SQL Server of its own (
 
 ``` shell
 git clone https://github.com/LeversonCarlos/FriendlyCashFlow.git
-cd FriendlyCashFlow/.devops
+cd FriendlyCashFlow/.docker
 cp .env.example .env      # then choose the database password in it
 docker compose up -d
 ```
 
-Open http://localhost:8080 and create the first account. The Dockerfile, the compose file and `.env` live in `.devops`, and `docker compose` is run from there. What `.env` holds:
+Open http://localhost:8080 and create the first account: **Create account** on the sign-in screen asks for a name, an e-mail and a password, and you are in. There is no account that comes with the installation and no mail is sent (the e-mail is only the name you sign in with), so there is no mail server to set up; for the same reason a forgotten password cannot be recovered by mail yet. The workspace starts with a wallet and a checking account, in the currency of your language. The Dockerfile, the compose file and `.env` live in `.docker`, and `docker compose` is run from there. What `.env` holds:
 
 | Variable | What it is |
 | --- | --- |
@@ -29,14 +29,14 @@ The SQL Server image is built for x86-64 only. On an ARM machine, use a SQL Serv
 From the root of the repository, because the image is made of `backend` and `frontend`:
 
 ``` shell
-docker build -f .devops/Dockerfile -t friendly-cash-flow .
+docker build -f .docker/Dockerfile -t friendly-cash-flow .
 docker run -d --name friendly-cash-flow -p 8080:8080 -v fcf-data:/data \
   -e ConnectionStrings__Default="Server=your-server;Database=FriendlyCashFlow;User Id=...;Password=...;TrustServerCertificate=True" \
   -e TZ=America/Sao_Paulo \
   friendly-cash-flow
 ```
 
-What stays out of the build is listed in `.devops/Dockerfile.dockerignore`, which BuildKit reads (the builder of Docker since version 23).
+What stays out of the build is listed in `.docker/Dockerfile.dockerignore`, which BuildKit reads (the builder of Docker since version 23).
 
 The container speaks plain HTTP on 8080. To publish it, put it behind a proxy that terminates TLS and set `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`, so that the application knows the original request was HTTPS.
 
@@ -52,7 +52,7 @@ Requirements: .NET SDK 10, Node 22 and a SQL Server (LocalDB is enough).
    cd backend
    dotnet run --project src/CashFlow.Api
    ```
-   In Development it creates the `FriendlyCashFlowV8` database on `(localdb)\MSSQLLocalDB` and signs sessions with a key it makes on the first start and keeps in the profile of whoever runs it (`FriendlyCashFlow/development.key` under the local application data folder).
+   In Development it creates the `FriendlyCashFlow` database on `(localdb)\MSSQLLocalDB` and signs sessions with a key it makes on the first start and keeps in the profile of whoever runs it (`FriendlyCashFlow/development.key` under the local application data folder).
 - **Run the frontend** on http://localhost:4200 with 
    ``` shell
    cd frontend
@@ -61,7 +61,7 @@ Requirements: .NET SDK 10, Node 22 and a SQL Server (LocalDB is enough).
    ```
    It forwards `/api`, `/docs` and `/openapi` to the API.
 
-Open http://localhost:4200, create an account and, if you have a history to bring, use **Importar** with a CSV in the layout that screen describes. The API reference is at http://localhost:4200/docs.
+Open http://localhost:4200, create an account (it is ready at once: nothing is mailed) and, if you have a history to bring, use **Importar** with a CSV in the layout that screen describes. The API reference is at http://localhost:4200/docs.
 
 ## Customize application settings
 The settings are in [`backend/src/CashFlow.Api/appsettings.json`](../backend/src/CashFlow.Api/appsettings.json). Outside Development, two of them are required and neither has a default:
@@ -101,10 +101,10 @@ For the whole installation instead of per workspace:
 `AllowCustomEndpoint` makes the server call an address a person typed. Turn it on only where every owner is someone you trust, such as your own machine or home server.
 
 ## Coming from version 6
-Point `ConnectionStrings__Default` at the database of version 6 and set `Compatibility__LegacyPasswordSalt` to the salt that version used. The `v6_*` tables are kept as they are and the new ones (`v8_*`) are created beside them. Each user keeps their password; on the first sign-in their data becomes a workspace.
+Point `ConnectionStrings__Default` at the database of version 6 and set `Compatibility__LegacyPasswordSalt` to the salt that version used. The `v6_*` tables are kept as they are and the new ones, which carry no prefix, are created beside them. Each user keeps their password; on the first sign-in their data becomes a workspace.
 
 ## Serving everything from one process
-Publish the API and copy the frontend build (`frontend/dist/friendly-cash-flow/browser`) into its `wwwroot`. The release workflow does exactly that for every version tag (`v8.0.0`) and attaches the package to a GitHub release.
+Publish the API and copy the frontend build (`frontend/dist/friendly-cash-flow/browser`) into its `wwwroot`. The release workflow does exactly that for every version tag (`v7.0.0`) and attaches the package to a GitHub release.
 
 ## Checking it
 ``` shell
@@ -115,16 +115,18 @@ cd e2e      && npm ci && npm test     # needs the API and the frontend running
 
 The integration tests create and drop their own `Tests_*` databases on LocalDB, or on the server given in `FCF_TEST_SQLSERVER`.
 
-`npm run showcase` in `e2e/` records a made-up household through the API and takes the pictures of the README (`resources/screenshots/v8-*.png`). Those are committed: nothing in them is real.
+`npm run showcase` in `e2e/` records a made-up household through the API and takes the pictures of the README (the ones in `resources/screenshots` without `desktop-` or `phone-dark-` in the name) and joins them into `tour.gif`, the animation at the top, which needs `ffmpeg` on the PATH. Those are committed: nothing in them is real.
+
+`npm run icons` in `e2e/` draws every icon file (the favicon, the icons of the installed application and the one Apple devices use) from the one drawing, `frontend/public/icons/icon.svg`. Run it after changing that drawing, and keep `shared/logo.ts` equal to it: the script refuses to go on when they differ.
 
 `npm run evidence` in `e2e/` signs in with the account written in `e2e/.env.local` (`FCF_EVIDENCE_EMAIL`, `FCF_EVIDENCE_PASSWORD`), takes a picture of every screen and builds the user guide as a PDF under `e2e/evidence/`. That folder is never committed: the pictures show the data of whoever ran the capture.
 
 ## Automation
 | Workflow | When | What |
 | --- | --- | --- |
-| `ci.yml` | pull requests, and pushes to `main` and to a version branch (`v7`, `v8`) | backend build and tests, frontend formatting, dictionaries, tests and build, the container built and started with its database, then the end-to-end journey |
-| `release.yml` | a version tag (`v8.0.0`) | packages the API with the frontend inside and attaches it to a GitHub release |
+| `ci.yml` | pull requests, and pushes to `main` and to a version branch (`v7`) | backend build and tests, frontend formatting, dictionaries, tests and build, the container built and started with its database, then the end-to-end journey |
+| `release.yml` | a version tag (`v7.0.0`) | packages the API with the frontend inside and attaches it to a GitHub release |
 | `codeql.yml` | pushes, pull requests, weekly | security analysis of the C# and TypeScript |
 | `dependabot.yml` | weekly | grouped updates for NuGet, npm and the actions |
 
-GitHub reads workflows only from `.github/workflows`, so they stay there; everything else about building and running lives in `.devops`.
+GitHub reads workflows only from `.github/workflows`, so they stay there; the files of the container live in `.docker`.

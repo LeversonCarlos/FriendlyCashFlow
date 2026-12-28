@@ -1,7 +1,7 @@
 # Cash Flow - Changelog
 [GoBack](../README.md)  
 
-## v8.0.x
+## v7.0.x
 - Rewrite on .NET 10 and Angular 22 over the same database as version 6, whose tables are kept as they are
 - Workspaces shared with people as viewers, editors or owners
 - Search across the years with bulk change and bulk delete
@@ -13,6 +13,7 @@
 - API for programs and AI agents with tokens, rounds of work in the audit trail and undo
 - Import from CSV, pt-BR and en-US, light and dark, layouts for a phone
 - Registration can be closed for a published installation
+- A currency per workspace, with the inflation and the reference rate of that currency (Brazil and the United States) in the reports
 - Dockerfile and docker compose with a SQL Server of its own
 
 ## v6.4.x

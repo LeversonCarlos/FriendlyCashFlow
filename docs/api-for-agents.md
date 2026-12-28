@@ -65,7 +65,7 @@ cannot be undone from the trail.
 
 | Call | Why |
 | --- | --- |
-| `GET /me` | who the token is and what it may do |
+| `GET /me` | who the token is, what it may do and the currency the workspace is kept in |
 | `GET /accounts`, `GET /categories` | the ids every entry refers to |
 | `GET /dashboard` | balance today and forecast for the end of the month per account, what is overdue, what is coming, the balance day by day for the next 30 days (`ahead`) and how the month stands against the budget (`budget`) |
 | `GET /insights/month` | indicators of a month, top expenses, budget and written insights |
@@ -163,13 +163,22 @@ To compare over time (all take `from` and `to` and use whole months; transfers n
 | `GET /reports/compare?a.from=&a.to=&b.from=&b.to=` | two periods category by category, with the change in money, in percent and per month |
 | `GET /reports/seasonality` | what each month of the year usually looks like (median, average, range) |
 | `GET /reports/recurring?months=12&minMonths=9` | what shows up almost every month: the floor of the budget |
-| `GET /reports/yield` | what the investment accounts paid each year, against the CDI |
+| `GET /reports/yield` | what the investment accounts paid each year, against the reference rate of the currency (`index` names it; `reference` and `percentOfReference` in each year) |
 | `GET /reports/budget` | spending against today's ceilings month by month: which categories go over, how often and by how much |
 
-Inflation (IPCA) and the interbank rate (CDI) come from the public API of the Banco Central do
-Brasil, are kept in the database and refreshed once a day; the request to that API carries nothing
-about the workspace. When they cannot be obtained the reports answer the same, with
-`indexAvailable: false` and without the corrected amounts.
+A workspace is kept in one currency (`workspace.currency` in `GET /me`, an ISO 4217 code), and
+amounts are plain numbers in it: nothing is ever converted. The currency also says which public
+indices the reports use, and every answer names the one it used (`reference.index` in the reports
+in today's money, `priceIndex` in the net worth, `index` in the yield):
+
+| Currency | Prices | Reference rate |
+| --- | --- | --- |
+| `BRL` | IPCA (IBGE) | CDI (Banco Central do Brasil) |
+| `USD` | CPI-U (Bureau of Labor Statistics) | T-Bills, the average rate of the Treasury bills |
+
+They are kept in the database and refreshed once a day; the request to those public APIs carries
+nothing about the workspace. For another currency, or when the source cannot be reached, the
+reports answer the same, with `indexAvailable: false` and without the corrected amounts.
 
 ## Errors and language
 

@@ -1,6 +1,6 @@
 # Architecture and decisions
 
-Friendly Cash Flow is a cash book for a family or a small business. Version 8 keeps that scope:
+Friendly Cash Flow is a cash book for a family or a small business. Version 7 keeps that scope:
 few concepts (accounts, categories, entries, transfers, what repeats), one screen per question
 a person actually asks, and nothing that needs an accountant to operate.
 
@@ -14,7 +14,7 @@ flowchart LR
   api --> app[CashFlow.Application<br/>commands, queries, pipeline]
   app --> domain[CashFlow.Domain<br/>entities and rules]
   app --> infra[CashFlow.Infrastructure<br/>EF Core, hashing, tokens]
-  infra --> db[(SQL Server<br/>v6_* tables kept, v8_* tables added)]
+  infra --> db[(SQL Server<br/>v6_* tables kept, new tables added beside them)]
   legacy[Version 6, v6.* tags] -.-> db
 ```
 
@@ -60,26 +60,26 @@ The first question of this rewrite was whether to keep the schema. It was kept.
 
 * The `v6_*` tables (accounts, categories, entries, patterns, recurrences, balances, users) are
   mapped as they are, with their column types, soft-delete flag and precomputed balances.
-  Version 8 writes what version 6 expects to read, including the balance rows and the hour the
+  Version 7 writes what version 6 expects to read, including the balance rows and the hour the
   old version stores on a due date.
-* Everything new is additive, in `v8_*` tables: workspaces and members, credentials in the new
+* Everything new is additive, in tables of its own (no prefix): workspaces and members, credentials in the new
   hash, refresh tokens, API tokens, category budgets and the audit log. The old version does not
   know they exist.
-* A password typed in version 8 is verified against the new hash or, the first time, against
+* A password typed in version 7 is verified against the new hash or, the first time, against
   the legacy one, and then upgraded. `Compatibility:SyncLegacyPasswordHash` keeps the legacy
   hash in step so that the same password still opens version 6.
 
 Going back to version 6 therefore loses only what version 6 never had (budgets, tokens,
 audit). This was designed and is covered by tests of the mapping; version 6 itself (its
 sources are in the history of this repository, under the `v6.*` tags) has not been run against
-a database written by version 8 yet.
+a database written by version 7 yet.
 
 For starting from a history kept elsewhere there is the CSV import, with a dry run that reports
 what would be created before anything is written, and the export in the same layout.
 
 ## One database, many workspaces
 
-Version 6 already separated data by `ResourceID`. Version 8 gives that a name, the workspace,
+Version 6 already separated data by `ResourceID`. Version 7 gives that a name, the workspace,
 and lets a person belong to several (the home, the shop) and share one with other people as
 owner, editor or viewer.
 
@@ -87,6 +87,23 @@ Separation does not depend on each query remembering a `WHERE`: the database con
 every entity by the workspace of the caller, and refuses to save a row that belongs to another.
 One database for everyone is the right size for this product: simple to host and to back up.
 A separate database per tenant would only pay off with tenants large enough to need it.
+
+## A currency per workspace, and the indices that come with it
+
+A workspace is kept in one currency. A new one starts in the currency of the language it was
+created in, its owner can change it, and changing converts nothing: it only says how amounts read
+and which indices the reports compare them with.
+
+Inflation and the reference rate are not tied to a country in the code. `IEconomicIndexSource`
+(Application) is the contract: a source says which currency it speaks of, names the index it has
+for prices and for the reference rate (either may be missing), and fetches the monthly readings.
+Infrastructure brings two, `BrazilIndexSource` (IPCA and CDI, from the Banco Central do Brasil) and
+`UnitedStatesIndexSource` (CPI-U from the Bureau of Labor Statistics and the average rate of the
+Treasury bills), both public and without a key. Only the sources of currencies some workspace uses
+are ever asked, once a day, and what they answer is kept in `IndexRates`. To cover another
+currency, write a class for it and register it beside those two in `DependencyInjection`; the
+reports, the API and the screens take its name from there. Without a source the reports simply
+come without the corrected amounts.
 
 ## Security
 
