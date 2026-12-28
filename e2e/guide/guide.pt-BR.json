@@ -10,9 +10,7 @@
   "sections": [
     {
       "title": "Entrar e criar conta",
-      "screens": [
-        "entrar"
-      ],
+      "screens": ["entrar"],
       "text": [
         "Criar conta pede nome, e-mail e senha, e já entra no aplicativo com um espaço pronto: uma carteira, uma conta corrente e as categorias mais comuns, todas ajustáveis."
       ],
@@ -24,33 +22,30 @@
     },
     {
       "title": "Início",
-      "screens": [
-        "inicio",
-        "menu-recolhido"
-      ],
+      "screens": ["inicio", "menu-recolhido"],
       "text": [
-        "A primeira tela responde três perguntas sem rolar: como está o mês (receitas, despesas e resultado), o que ainda falta pagar e receber, e quanto há em cada conta hoje e no fim do mês.",
-        "Marcar a caixa de uma linha confirma o pagamento ali mesmo. Clicar em uma conta abre os lançamentos dela; em um cartão, a fatura. Clicar em um mês do gráfico abre aquele mês."
+        "A primeira tela é sempre hoje, e responde sem rolar: como está o mês (receitas, despesas, resultado e quanto do orçamento já foi usado), o que está vencido ou vence nos próximos 30 dias, quanto há em cada conta hoje e no fim do mês, e para onde o saldo vai nos próximos 30 dias se tudo for pago.",
+        "O interruptor de uma linha confirma o pagamento ali mesmo; a linha sai da lista, e a mensagem que avisa traz um Desfazer. Clicar em uma conta abre os lançamentos dela; em um cartão, a fatura."
       ],
       "points": [
-        "O menu lateral recolhe para uma coluna de ícones pelo botão ao lado do nome; com ele recolhido, passar o mouse em um ícone diz o que ele faz. A escolha fica guardada."
+        "O gráfico dos próximos 30 dias parte do saldo de hoje e desce ou sobe a cada conta a pagar ou a receber; o menor saldo do período fica escrito acima dele.",
+        "O menu lateral recolhe para uma coluna de ícones pelo botão ao lado do nome; com ele recolhido, passar o mouse em um ícone diz o que ele faz. A escolha fica guardada.",
+        "Preferências, espaço, tokens, inteligência artificial e auditoria ficam no menu do nome, no rodapé do menu lateral."
       ]
     },
     {
       "title": "Lançamentos: o extrato do mês",
-      "screens": [
-        "lancamentos",
-        "seletor-de-mes",
-        "filtro-de-contas"
-      ],
+      "screens": ["lancamentos", "seletor-de-mes", "filtro-de-contas", "filtro-de-descricao"],
       "text": [
-        "Um lançamento, uma linha: dia, descrição, categoria, conta e valor em colunas, com o saldo no fim de cada dia. A caixa à esquerda diz se já foi pago ou recebido.",
+        "Um lançamento, uma linha: dia, descrição, categoria, conta e valor em colunas, com o saldo no fim de cada dia. O interruptor à esquerda diz se já foi pago ou recebido. Ele é um interruptor, e não uma caixa de marcar, para não ser confundido com a seleção de linhas da busca.",
+        "Ao pagar, o lançamento passa para o dia do pagamento; a mensagem que confirma traz um Desfazer.",
         "Uma transferência aparece como uma linha só, de onde saiu para onde foi. Quando o destino é um cartão, ela é chamada pelo que é: pagamento de fatura."
       ],
       "points": [
         "O mês fica sempre no canto direito do cabeçalho. As setas andam um mês; o nome abre um calendário com os doze meses do ano, em que o ano no topo leva a qualquer outro e o botão Mês atual volta para hoje.",
-        "O filtro de contas aceita várias de uma vez, tem busca, mostra o ícone do tipo e o saldo de cada uma, e não lista contas fora de uso.",
-        "O rodapé traz o saldo inicial, a quantidade de lançamentos e o saldo final, e exporta o mês em CSV."
+        "Os títulos Descrição, Categoria e Conta filtram a lista como em uma planilha: cada um abre o que o mês tem naquela coluna, com a quantidade de lançamentos de cada opção, busca por digitação e seleção de várias de uma vez. As contas listadas são as que têm lançamento no mês em tela, mesmo que hoje estejam fora de uso.",
+        "Com um filtro de coluna ligado, o rodapé diz quantos lançamentos ficaram e quanto somam; a coluna de saldo continua sendo o saldo da conta no fim do dia.",
+        "O rodapé traz o saldo inicial, a quantidade de lançamentos e o saldo final, e exporta em CSV o que está na lista."
       ]
     },
     {
@@ -73,12 +68,7 @@
     },
     {
       "title": "Busca e alteração em massa",
-      "screens": [
-        "busca",
-        "busca-filtro-de-coluna",
-        "busca-selecao",
-        "edicao-em-massa"
-      ],
+      "screens": ["busca", "busca-filtro-de-coluna", "busca-selecao", "edicao-em-massa"],
       "text": [
         "A busca olha todo o histórico ou qualquer intervalo de datas. Uma linha de filtros cuida de texto, tipo, situação e faixa de valor.",
         "Marque linhas (Shift marca o intervalo) e o rodapé passa a mostrar quantas são, quanto somam e o que fazer com elas: marcar pagas, voltar para em aberto, alterar ou excluir."
@@ -87,34 +77,31 @@
         "Categoria e conta filtram pelo cabeçalho da própria coluna, como em uma planilha: um clique abre a lista do que tem resultado, com a quantidade de cada item, e basta marcar.",
         "Data, descrição e valor ordenam com um clique no cabeçalho.",
         "Alterar muda só o que você marcar: categoria, conta, situação, data, descrição ou valor com reajuste em porcentagem.",
-        "Tudo o que for alterado de uma vez entra na auditoria como uma rodada e pode ser desfeito."
+        "Tudo o que for alterado de uma vez entra na auditoria como uma rodada e pode ser desfeito.",
+        "A coluna Descrição também tem o seu funil: lista as descrições mais repetidas entre os resultados (até 200) para marcar, além das palavras digitadas na busca."
       ]
     },
     {
       "title": "Cartões: fatura, pagamento e conferência",
-      "screens": [
-        "cartoes",
-        "pagar-fatura",
-        "conferir-fatura",
-        "conferir-fatura-revisao"
-      ],
+      "screens": ["cartoes", "pagar-fatura", "conferir-fatura", "conferir-fatura-revisao"],
       "text": [
         "Cada cartão é visto pela fatura do mês: total, quanto já foi pago, quanto está em aberto, quando fecha e quando vence.",
         "Pagar fatura pergunta com qual conta e quanto. Por baixo é uma transferência da conta para o cartão, mas na tela e no extrato aparece como pagamento de fatura.",
         "Conferir fatura lê o arquivo que o banco emite (CSV, OFX, texto ou PDF) ou o texto colado, e propõe o que fazer com cada linha: confirmar o lançamento que já existe, criar o que falta com a categoria sugerida pelo histórico, ou ignorar. Nada é gravado antes de você revisar."
       ],
       "points": [
+        "Na fatura, o interruptor de uma compra diz que ela foi conferida com o extrato do banco; a compra continua no vencimento da fatura.",
+        "Quando as regras não entendem o arquivo de um banco, o botão Ler com IA manda o texto da fatura para o modelo configurado no espaço e devolve as mesmas linhas para revisão. A tela diz para onde o texto vai antes de enviar.",
         "Ao gravar, tudo entra como uma rodada só, que pode ser desfeita inteira.",
         "As mesmas três chamadas (ler, conciliar, gravar) estão na API, para um agente de IA fazer a conferência com um token."
       ]
     },
     {
       "title": "Orçamento",
-      "screens": [
-        "orcamento"
-      ],
+      "screens": ["orcamento", "relatorio-orcamento"],
       "text": [
-        "Um teto de gasto por categoria, com o quanto já foi usado no mês e a média dos últimos seis meses ao lado para servir de referência."
+        "Um teto de gasto por categoria, com o quanto já foi usado no mês e a média dos últimos seis meses ao lado para servir de referência.",
+        "O orçamento aparece onde ele serve: na tela inicial (quanto do teto do mês já foi usado e o que passou), e em um relatório próprio, que mostra mês a mês quais categorias estouram, com que frequência e por quanto."
       ],
       "points": []
     },
@@ -130,6 +117,7 @@
         "relatorio-comparar",
         "relatorio-sazonalidade",
         "relatorio-custos-fixos",
+        "relatorio-orcamento",
         "relatorio-patrimonio",
         "relatorio-compromissos"
       ],
@@ -137,32 +125,29 @@
         "Uma pergunta por aba. O período fica no cabeçalho e aceita os prontos (últimos 6, 12 ou 24 meses, este ano, ano passado) ou quaisquer duas datas."
       ],
       "points": [
-        "Fluxo de caixa: quanto entrou, saiu e sobrou em cada mês, com a taxa de poupança.",
+        "Fluxo de caixa: quanto entrou, saiu e sobrou em cada mês, com a taxa de poupança. A primeira linha é o saldo anterior ao período e a coluna Saldo mostra o saldo das contas no fim de cada mês.",
         "Ano a ano: cada ano contra o anterior, em valores da época ou em dinheiro de hoje, corrigido pelo IPCA do Banco Central.",
         "Categorias: o ranking do período com abertura em subcategorias e, na visão ano a ano, o peso de cada categoria na receita de cada ano.",
         "Comparar períodos: o período em tela contra o mesmo do ano anterior, o imediatamente anterior ou outro qualquer, com o que cresceu e o que encolheu.",
         "Sazonalidade: quanto cada mês do ano costuma custar, pela mediana dos anos.",
         "Custos fixos: o que voltou em pelo menos dez dos últimos doze meses, e quanto da receita constante isso consome.",
+        "Orçamento: o gasto de cada mês contra os tetos de hoje, com as categorias que mais estouram.",
         "Patrimônio: o saldo somado de todas as contas mês a mês e o rendimento dos investimentos contra o CDI.",
         "Compromissos: parcelas, contas fixas e avulsos já lançados para os próximos meses."
       ]
     },
     {
       "title": "Recorrências",
-      "screens": [
-        "recorrencias"
-      ],
+      "screens": ["recorrencias", "revisar-serie"],
       "text": [
-        "O que se repete e o que está parcelado, com quantas parcelas faltam e quanto ainda há a pagar. Uma série pode ser encerrada a qualquer momento."
+        "O que se repete e o que está parcelado, com quantas parcelas faltam e quanto ainda há a pagar. As contas sem data para acabar ficam em uma seção própria.",
+        "Revisar abre a série: mudar o valor do que ainda está em aberto, aumentar ou diminuir o número de lançamentos, tirar o fim de uma série ou dar um fim a uma que não tinha. O que já foi pago nunca é alterado. Uma série pode ser encerrada a qualquer momento."
       ],
       "points": []
     },
     {
       "title": "Contas e categorias",
-      "screens": [
-        "contas",
-        "categorias"
-      ],
+      "screens": ["contas", "categorias"],
       "text": [
         "Contas são agrupadas por tipo, com o saldo de hoje. Uma conta fora de uso some das listas de escolha e mantém o histórico.",
         "Categorias formam uma árvore separada para despesas e receitas."
@@ -171,9 +156,7 @@
     },
     {
       "title": "Importar e exportar",
-      "screens": [
-        "importar"
-      ],
+      "screens": ["importar"],
       "text": [
         "A importação lê o CSV exportado pela versão anterior ou por esta, mostra o que será criado antes de gravar e cria as contas e categorias que faltarem."
       ],
@@ -181,9 +164,7 @@
     },
     {
       "title": "Espaços e pessoas",
-      "screens": [
-        "espaco"
-      ],
+      "screens": ["espaco"],
       "text": [
         "Um espaço é um livro-caixa: o da casa, o da empresa. Cada pessoa convidada entra como dona, editora ou leitora."
       ],
@@ -194,10 +175,7 @@
     },
     {
       "title": "Tokens de API para programas e agentes de IA",
-      "screens": [
-        "tokens",
-        "api"
-      ],
+      "screens": ["tokens", "api"],
       "text": [
         "Um token deixa um programa ou um agente de IA consultar e lançar neste espaço sem a sua senha e sem acesso ao banco de dados. Ele vale só para um espaço e pode ser só de leitura.",
         "O agente pode mandar um código de rodada em cada chamada. Tudo o que ele fizer com o mesmo código aparece junto na auditoria."
@@ -208,13 +186,20 @@
       ]
     },
     {
-      "title": "Auditoria e desfazer",
-      "screens": [
-        "auditoria-rodadas",
-        "auditoria-desfazer",
-        "auditoria-registros",
-        "preferencias"
+      "title": "Inteligência artificial: ler faturas que as regras não entendem",
+      "screens": ["ia"],
+      "text": [
+        "Opcional e desligado até o dono do espaço configurar. Um assistente em três passos: escolher o provedor (Google Gemini, DeepSeek, OpenAI ou Anthropic), criar a chave no site dele pelo link indicado e colar aqui, e escolher o modelo. A chave é testada com o provedor antes de ser guardada.",
+        "Cada provedor aparece com o que importa para decidir: se tem uso gratuito, se cobra antes ou depois, e se os dados enviados podem ser usados por ele."
       ],
+      "points": [
+        "A chave fica cifrada no banco de dados e nunca volta para a tela: só aparecem o endereço, o modelo, os últimos caracteres e o dia em que foi cadastrada.",
+        "O texto de uma fatura só sai do aplicativo quando alguém clica em Ler com IA, e a tela diz para onde vai."
+      ]
+    },
+    {
+      "title": "Auditoria e desfazer",
+      "screens": ["auditoria-rodadas", "auditoria-desfazer", "auditoria-registros", "preferencias"],
       "text": [
         "A auditoria mostra quem fez o quê, por rodada: uma alteração em massa, uma fatura conferida ou tudo o que um agente fez de uma vez aparecem como uma linha, com o que foi criado, alterado e excluído.",
         "Dá para filtrar por período, por quem (pessoas, tokens, sistema) e por tipo de registro, abrir um registro para ver o antes e o depois, e desfazer uma rodada inteira ou só os registros marcados."
@@ -227,15 +212,8 @@
     },
     {
       "title": "Aparência escura, inglês e celular",
-      "screens": [
-        "escuro",
-        "escuro-lancamentos",
-        "ingles"
-      ],
-      "phone": [
-        "celular-inicio",
-        "celular-lancamentos"
-      ],
+      "screens": ["escuro", "escuro-lancamentos", "ingles"],
+      "phone": ["celular-inicio", "celular-lancamentos"],
       "text": [
         "A aparência segue o sistema ou a sua escolha. No celular o menu vira uma barra inferior e cada lançamento ocupa duas linhas.",
         "O aplicativo pode ser instalado como PWA e avisa quando está sem conexão."

@@ -104,8 +104,12 @@ test('every screen of the guide', async ({ browser }) => {
     await shot('seletor-de-mes');
     await page.keyboard.press('Escape');
 
-    await page.locator('fcf-account-filter button').first().click();
+    // The headings of description, category and account filter the lines, as in a spreadsheet.
+    await page.getByRole('button', { name: /^Contas:/ }).click();
     await shot('filtro-de-contas');
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: /^Descrições:/ }).click();
+    await shot('filtro-de-descricao');
     await page.keyboard.press('Escape');
   });
 
@@ -216,6 +220,13 @@ test('every screen of the guide', async ({ browser }) => {
     await shot('orcamento');
     await open('/recurrences');
     await shot('recorrencias');
+
+    const review = page.getByRole('button', { name: 'Revisar' }).first();
+    if (await review.isVisible().catch(() => false)) {
+      await review.click();
+      await shot('revisar-serie');
+      await dismiss();
+    }
   });
 
   await test.step('reports', async () => {
@@ -231,6 +242,7 @@ test('every screen of the guide', async ({ browser }) => {
       ['compare', 'relatorio-comparar'],
       ['seasonality', 'relatorio-sazonalidade'],
       ['recurring', 'relatorio-custos-fixos'],
+      ['budget', 'relatorio-orcamento'],
       ['netWorth', 'relatorio-patrimonio'],
       ['commitments', 'relatorio-compromissos'],
     ]) {
@@ -260,10 +272,22 @@ test('every screen of the guide', async ({ browser }) => {
   });
 
   await test.step('settings and the audit trail', async () => {
+    // The three steps that set the language model, up to where a key would be typed.
+    await open('/settings?section=assistant');
+    const setUp = page.getByRole('button', { name: 'Configurar' });
+    if (await setUp.isVisible().catch(() => false)) {
+      await setUp.click();
+      await page.getByRole('radio', { name: /Gemini/ }).check();
+      await shot('ia-provedor');
+      await page.getByRole('button', { name: 'Continuar' }).click();
+      await shot('ia-chave');
+    }
+
     for (const [section, name] of [
       ['preferences', 'preferencias'],
       ['workspace', 'espaco'],
       ['tokens', 'tokens'],
+      ['assistant', 'ia'],
       ['audit', 'auditoria-rodadas'],
     ]) {
       await open(`/settings?section=${section}`);
@@ -301,6 +325,15 @@ test('every screen of the guide', async ({ browser }) => {
     await shot('celular-inicio');
     await open('/entries');
     await shot('celular-lancamentos');
+
+    // The two menus of the bar at the bottom: what to record, and the rest of the screens.
+    const bar = page.getByRole('navigation', { name: 'Navegação principal' }).last();
+    await bar.getByRole('button', { name: 'Novo lançamento' }).click();
+    await shot('celular-novo');
+    await page.keyboard.press('Escape');
+    await bar.getByRole('button', { name: 'Mais' }).click();
+    await shot('celular-mais');
+    await page.keyboard.press('Escape');
   });
 
   await page.close();

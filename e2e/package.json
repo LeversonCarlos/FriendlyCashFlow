@@ -5,7 +5,8 @@
   "description": "End-to-end tests of Friendly Cash Flow, and the capture of the screens for the user guide.",
   "scripts": {
     "test": "playwright test --project=journey",
-    "evidence": "playwright test --project=evidence && node guide/build-guide.mjs"
+    "evidence": "playwright test --project=evidence && node guide/build-guide.mjs",
+    "showcase": "playwright test --project=showcase"
   },
   "devDependencies": {
     "@playwright/test": "^1.56.0",

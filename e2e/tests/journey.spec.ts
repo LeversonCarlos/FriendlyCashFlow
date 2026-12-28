@@ -85,11 +85,37 @@ test('expenses and income are recorded with one key each and land on the stateme
   await expectFixedFrame();
 });
 
-test('the box of a line says it was paid', async () => {
-  // The box follows what the server answers, so it is clicked and then waited for.
-  await page.getByRole('checkbox', { name: 'Marcar como pago: Padaria' }).click();
-  await expect(page.getByRole('checkbox', { name: 'Voltar para pendente: Padaria' })).toBeChecked();
+test('the switch of a line says it was paid, and the message offers to take it back', async () => {
+  // The switch follows what the server answers, so it is clicked and then waited for.
+  const pay = page.getByRole('switch', { name: 'Marcar como pago: Padaria' });
+  const paid = page.getByRole('switch', { name: 'Voltar para pendente: Padaria' });
+  await pay.click();
+  await expect(paid).toBeChecked();
   await expect(page.getByText('2 em aberto')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Desfazer' }).click();
+  await expect(pay).not.toBeChecked();
+  await expect(page.getByText('3 em aberto')).toBeVisible();
+
+  await pay.click();
+  await expect(paid).toBeChecked();
+});
+
+test('the headings of the month filter its lines, as in a spreadsheet', async () => {
+  await page.getByRole('button', { name: 'Descrições: Todas as descrições' }).click();
+  const descriptions = page.getByRole('dialog', { name: 'Descrições' });
+  await descriptions.getByText('Padaria', { exact: true }).click();
+  await descriptions.getByText('Salário', { exact: true }).click();
+  await descriptions.getByRole('button', { name: 'Pronto' }).click();
+
+  await expect(page.getByText('2 de 3 lançamentos')).toBeVisible();
+  await expect(page.getByText('Mercado da semana', { exact: true })).toBeHidden();
+  // The figures of the month are still of the month, not of what is listed.
+  await expect(page.getByRole('region', { name: 'Resumo do mês' })).toContainText('120,00');
+
+  await page.getByRole('button', { name: 'Limpar filtros' }).click();
+  await expect(page.getByText('Lançamentos: 3')).toBeVisible();
+  await expect(page.getByText('Mercado da semana', { exact: true })).toBeVisible();
 });
 
 test('the month picker jumps to any year and comes back', async () => {
@@ -335,6 +361,52 @@ test('what an agent does with a token is one round in the audit trail, and can b
   await page.goto('/search');
   await page.getByLabel('Descrição contém').fill('Lançado pelo agente');
   await expect(page.getByText('Nenhum lançamento com esses filtros')).toBeVisible();
+});
+
+test('a bill that repeats can be given an end, and the home screen looks thirty days ahead', async () => {
+  await page.goto('/entries');
+  await expect(page.locator('.screen-head h1')).toBeVisible();
+  await page.keyboard.press('d');
+  const form = page.getByRole('dialog');
+  await expect(form.getByRole('combobox', { name: 'Descrição' })).toBeFocused();
+  await form.getByRole('combobox', { name: 'Descrição' }).fill('Internet de casa');
+  await form.getByLabel('Valor').fill('99,90');
+  await pick(form, 'Categoria', 'Internet');
+  await form.getByLabel('Repete ou é parcelado').check();
+  await form.getByLabel('Sem data para acabar').check();
+  await form.getByRole('button', { name: 'Salvar', exact: true }).click();
+  await expect(form).toBeHidden();
+
+  await page.goto('/recurrences');
+  const series = page.getByRole('listitem').filter({ hasText: 'Internet de casa' });
+  await series.getByRole('button', { name: 'Revisar' }).click();
+  const review = page.getByRole('dialog');
+  await review.getByRole('radio', { name: 'Termina depois de um número de lançamentos' }).check();
+  await review.getByLabel('Total de lançamentos').fill('6');
+  await review.getByRole('button', { name: 'Salvar' }).click();
+  await expect(page.getByText('Série atualizada')).toBeVisible();
+  await expect(series).toContainText('/6');
+
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Próximos 30 dias' })).toBeVisible();
+  await expect(page.getByText('Menor saldo:')).toBeVisible();
+});
+
+test('the language model is set in steps, and nothing is asked of a provider before a key is given', async () => {
+  await page.goto('/settings?section=assistant');
+  await expect(page.getByRole('heading', { name: 'Nenhum modelo configurado' })).toBeVisible();
+  await page.getByRole('button', { name: 'Configurar' }).click();
+
+  const providers = page.getByRole('radiogroup', { name: 'Escolha o provedor' });
+  await expect(providers.getByRole('radio')).toHaveCount(4);
+  await providers.getByRole('radio', { name: /DeepSeek/ }).check();
+  await page.getByRole('button', { name: 'Continuar' }).click();
+
+  await expect(page.getByRole('link', { name: /platform\.deepseek\.com/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Conferir a chave' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Voltar' }).click();
+  await page.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(page.getByRole('heading', { name: 'Nenhum modelo configurado' })).toBeVisible();
 });
 
 test('the language is the one of the browser', async ({ browser }) => {
