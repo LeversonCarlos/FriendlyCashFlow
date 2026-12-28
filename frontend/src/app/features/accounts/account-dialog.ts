@@ -11,7 +11,7 @@ import { ApiError } from '../../core/api/api-error';
 import { AccountsApi } from '../../core/api/ledger.api';
 import { Account, AccountInput, AccountType } from '../../core/api/models';
 import { Notifier } from '../../core/notifier';
-import { ACCOUNT_TYPES } from './account-types';
+import { ACCOUNT_TYPES } from '../../shared/account-types';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,

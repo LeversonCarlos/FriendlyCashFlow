@@ -1,189 +1,189 @@
-<div class="page" *transloco="let t">
-  <header class="page-head">
-    <div>
-      <h1>{{ t('budget.title') }}</h1>
-      <p class="lede">{{ t('budget.lede') }}</p>
+<div class="screen" *transloco="let t">
+  <header class="screen-head">
+    <h1>{{ t('budget.title') }}</h1>
+    <div class="tools">
+      <fcf-month-picker [(month)]="month" />
     </div>
-    <fcf-month-switcher [(month)]="month" />
   </header>
 
-  <fcf-load-state [of]="budget" (retry)="reload()" />
+  <div class="screen-body padded">
+    <div class="page">
+      <fcf-load-state [of]="budget" (retry)="reload()" />
 
-  @if (budget.value(); as b) {
-    @if (planned().length > 0) {
-      <section class="panel total">
-        <div class="figure">
-          <span class="label">{{ t('budget.spent') }}</span>
-          <span class="value num">{{ fmt.money(b.spent) }}</span>
-          <span class="note">{{ t('budget.ofCeiling', { value: fmt.money(b.budget) }) }}</span>
-        </div>
-        <div class="bar">
-          <div class="meter" [class]="state(b)">
-            <span [style.width.%]="b.ratio > 1 ? 100 : b.ratio * 100"></span>
+      @if (budget.value(); as b) {
+        @if (planned().length > 0) {
+          <section class="panel total">
+            <div class="figure">
+              <span class="label">{{ t('budget.spent') }}</span>
+              <span class="value num">{{ fmt.money(b.spent) }}</span>
+              <span class="note">{{ t('budget.ofCeiling', { value: fmt.money(b.budget) }) }}</span>
+            </div>
+            <div class="bar">
+              <div class="meter" [class]="state(b)">
+                <span [style.width.%]="b.ratio > 1 ? 100 : b.ratio * 100"></span>
+              </div>
+              <span class="muted small meta">
+                <span class="num">{{ fmt.percent(b.ratio) }}</span>
+                @if (b.remaining >= 0) {
+                  <span>{{ t('budget.left', { value: fmt.money(b.remaining) }) }}</span>
+                } @else {
+                  <span class="critical">{{
+                    t('budget.over', { value: fmt.money(-b.remaining) })
+                  }}</span>
+                }
+              </span>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="lines-head muted small">
+              <span>{{ t('entries.category') }}</span>
+              <span class="end">{{ t('budget.spent') }}</span>
+              <span class="end">{{ t('budget.ceiling') }}</span>
+              <span></span>
+            </div>
+            @for (line of planned(); track line.categoryId) {
+              <ng-container *ngTemplateOutlet="row; context: { $implicit: line }" />
+            }
+          </section>
+        } @else if (!budget.loading()) {
+          <section class="panel empty">
+            <fcf-icon name="budget" [size]="30" />
+            <h3>{{ t('budget.emptyTitle') }}</h3>
+            <p>{{ t('budget.empty') }}</p>
+          </section>
+        }
+
+        @if (suggested().length > 0) {
+          <section class="panel">
+            <div class="panel-head">
+              <h2>{{ t('budget.suggestedTitle') }}</h2>
+              <span class="hint">{{ t('budget.suggestedHint') }}</span>
+            </div>
+            @for (line of suggested(); track line.categoryId) {
+              <ng-container *ngTemplateOutlet="row; context: { $implicit: line }" />
+            }
+          </section>
+        }
+
+        @if (session.canEdit() && available().length > 0) {
+          <form class="panel add" (ngSubmit)="add()">
+            <h2>{{ t('budget.addTitle') }}</h2>
+            <div class="add-fields">
+              <fcf-category-picker
+                name="category"
+                type="expense"
+                [label]="t('entries.category')"
+                [only]="available()"
+                [(ngModel)]="newCategoryId"
+              />
+              <mat-form-field>
+                <mat-label>{{ t('budget.monthlyCeiling') }}</mat-label>
+                <input matInput fcfMoney name="value" class="num" [(ngModel)]="newValue" />
+              </mat-form-field>
+              <button
+                matButton="filled"
+                type="submit"
+                [disabled]="newCategoryId() == null || !newValue()"
+              >
+                {{ t('budget.add') }}
+              </button>
+            </div>
+            <p class="muted small">{{ t('budget.addHint') }}</p>
+          </form>
+        }
+      }
+
+      <ng-template #row let-line>
+        <div class="line">
+          <div class="what">
+            <a
+              class="name"
+              routerLink="/entries"
+              [queryParams]="{
+                view: 'search',
+                type: 'expense',
+                category: line.categoryId,
+                from: period().from,
+                to: period().to,
+              }"
+              [matTooltip]="t('dashboard.seeEntries')"
+            >
+              {{ line.categoryText }}
+            </a>
+            @if (line.budget > 0) {
+              <div class="meter" [class]="state(line)">
+                <span [style.width.%]="line.ratio > 1 ? 100 : line.ratio * 100"></span>
+              </div>
+            }
+            <span class="muted small meta">
+              @if (line.budget > 0) {
+                @if (line.remaining >= 0) {
+                  <span>{{ t('budget.left', { value: fmt.money(line.remaining) }) }}</span>
+                } @else {
+                  <span class="critical">{{
+                    t('budget.over', { value: fmt.money(-line.remaining) })
+                  }}</span>
+                }
+              }
+              <span>{{ t('budget.average', { value: fmt.money(line.average) }) }}</span>
+            </span>
           </div>
-          <span class="muted small meta">
-            <span class="num">{{ fmt.percent(b.ratio) }}</span>
-            @if (b.remaining >= 0) {
-              <span>{{ t('budget.left', { value: fmt.money(b.remaining) }) }}</span>
-            } @else {
-              <span class="critical">{{
-                t('budget.over', { value: fmt.money(-b.remaining) })
-              }}</span>
+
+          <span class="num end">{{ fmt.money(line.spent) }}</span>
+
+          @if (editing() === line.categoryId) {
+            <input
+              fcfMoney
+              fcfAutofocus
+              class="inline num"
+              [attr.aria-label]="t('budget.ceilingOf', { name: line.categoryText })"
+              [(ngModel)]="editValue"
+              (blur)="saveEditing(line)"
+              (keydown.enter)="saveEditing(line)"
+              (keydown.escape)="editing.set(null)"
+            />
+          } @else {
+            <button
+              type="button"
+              class="ceiling num end"
+              [class.unset]="line.budget === 0"
+              [disabled]="!session.canEdit()"
+              [matTooltip]="session.canEdit() ? t('budget.changeCeiling') : ''"
+              (click)="startEditing(line)"
+            >
+              {{ line.budget > 0 ? fmt.money(line.budget) : t('budget.setCeiling') }}
+            </button>
+          }
+
+          <span class="row-actions">
+            @if (session.canEdit()) {
+              @if (line.average > 0) {
+                <button
+                  matIconButton
+                  type="button"
+                  [matTooltip]="t('budget.useAverage')"
+                  [attr.aria-label]="t('budget.useAverage')"
+                  (click)="useAverage(line)"
+                >
+                  <fcf-icon name="sparkles" />
+                </button>
+              }
+              @if (line.budget > 0) {
+                <button
+                  matIconButton
+                  type="button"
+                  [matTooltip]="t('budget.remove')"
+                  [attr.aria-label]="t('budget.removeOf', { name: line.categoryText })"
+                  (click)="remove(line)"
+                >
+                  <fcf-icon name="close" />
+                </button>
+              }
             }
           </span>
         </div>
-      </section>
-
-      <section class="panel">
-        <div class="lines-head muted small">
-          <span>{{ t('entries.category') }}</span>
-          <span class="end">{{ t('budget.spent') }}</span>
-          <span class="end">{{ t('budget.ceiling') }}</span>
-          <span></span>
-        </div>
-        @for (line of planned(); track line.categoryId) {
-          <ng-container *ngTemplateOutlet="row; context: { $implicit: line }" />
-        }
-      </section>
-    } @else if (!budget.loading()) {
-      <section class="panel empty">
-        <fcf-icon name="budget" [size]="30" />
-        <h3>{{ t('budget.emptyTitle') }}</h3>
-        <p>{{ t('budget.empty') }}</p>
-      </section>
-    }
-
-    @if (suggested().length > 0) {
-      <section class="panel">
-        <div class="panel-head">
-          <h2>{{ t('budget.suggestedTitle') }}</h2>
-          <span class="hint">{{ t('budget.suggestedHint') }}</span>
-        </div>
-        @for (line of suggested(); track line.categoryId) {
-          <ng-container *ngTemplateOutlet="row; context: { $implicit: line }" />
-        }
-      </section>
-    }
-
-    @if (session.canEdit() && available().length > 0) {
-      <form class="panel add" (ngSubmit)="add()">
-        <h2>{{ t('budget.addTitle') }}</h2>
-        <div class="add-fields">
-          <mat-form-field>
-            <mat-label>{{ t('entries.category') }}</mat-label>
-            <mat-select name="category" [(ngModel)]="newCategoryId">
-              @for (category of available(); track category.id) {
-                <mat-option [value]="category.id">
-                  <span [style.padding-left.px]="category.level * 14">{{ category.text }}</span>
-                </mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-          <mat-form-field>
-            <mat-label>{{ t('budget.monthlyCeiling') }}</mat-label>
-            <input matInput fcfMoney name="value" class="num" [(ngModel)]="newValue" />
-          </mat-form-field>
-          <button
-            matButton="filled"
-            type="submit"
-            [disabled]="newCategoryId() == null || !newValue()"
-          >
-            {{ t('budget.add') }}
-          </button>
-        </div>
-        <p class="muted small">{{ t('budget.addHint') }}</p>
-      </form>
-    }
-  }
-
-  <ng-template #row let-line>
-    <div class="line">
-      <div class="what">
-        <a
-          class="name"
-          routerLink="/entries"
-          [queryParams]="{
-            view: 'search',
-            type: 'expense',
-            category: line.categoryId,
-            from: period().from,
-            to: period().to,
-          }"
-          [matTooltip]="t('dashboard.seeEntries')"
-        >
-          {{ line.categoryText }}
-        </a>
-        @if (line.budget > 0) {
-          <div class="meter" [class]="state(line)">
-            <span [style.width.%]="line.ratio > 1 ? 100 : line.ratio * 100"></span>
-          </div>
-        }
-        <span class="muted small meta">
-          @if (line.budget > 0) {
-            @if (line.remaining >= 0) {
-              <span>{{ t('budget.left', { value: fmt.money(line.remaining) }) }}</span>
-            } @else {
-              <span class="critical">{{
-                t('budget.over', { value: fmt.money(-line.remaining) })
-              }}</span>
-            }
-          }
-          <span>{{ t('budget.average', { value: fmt.money(line.average) }) }}</span>
-        </span>
-      </div>
-
-      <span class="num end">{{ fmt.money(line.spent) }}</span>
-
-      @if (editing() === line.categoryId) {
-        <input
-          fcfMoney
-          fcfAutofocus
-          class="inline num"
-          [attr.aria-label]="t('budget.ceilingOf', { name: line.categoryText })"
-          [(ngModel)]="editValue"
-          (blur)="saveEditing(line)"
-          (keydown.enter)="saveEditing(line)"
-          (keydown.escape)="editing.set(null)"
-        />
-      } @else {
-        <button
-          type="button"
-          class="ceiling num end"
-          [class.unset]="line.budget === 0"
-          [disabled]="!session.canEdit()"
-          [matTooltip]="session.canEdit() ? t('budget.changeCeiling') : ''"
-          (click)="startEditing(line)"
-        >
-          {{ line.budget > 0 ? fmt.money(line.budget) : t('budget.setCeiling') }}
-        </button>
-      }
-
-      <span class="row-actions">
-        @if (session.canEdit()) {
-          @if (line.average > 0) {
-            <button
-              matIconButton
-              type="button"
-              [matTooltip]="t('budget.useAverage')"
-              [attr.aria-label]="t('budget.useAverage')"
-              (click)="useAverage(line)"
-            >
-              <fcf-icon name="sparkles" />
-            </button>
-          }
-          @if (line.budget > 0) {
-            <button
-              matIconButton
-              type="button"
-              [matTooltip]="t('budget.remove')"
-              [attr.aria-label]="t('budget.removeOf', { name: line.categoryText })"
-              (click)="remove(line)"
-            >
-              <fcf-icon name="close" />
-            </button>
-          }
-        }
-      </span>
+      </ng-template>
     </div>
-  </ng-template>
+  </div>
 </div>

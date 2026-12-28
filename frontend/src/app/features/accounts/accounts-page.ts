@@ -14,7 +14,7 @@ import { Notifier } from '../../core/notifier';
 import { Confirm } from '../../shared/confirm';
 import { Icon } from '../../shared/icon';
 import { AccountDialog } from './account-dialog';
-import { ACCOUNT_ICON, ACCOUNT_TYPES } from './account-types';
+import { ACCOUNT_ICON, ACCOUNT_TYPES } from '../../shared/account-types';
 
 /** Where the money is: bank accounts, wallets, cards and investments, with what each one holds. */
 @Component({

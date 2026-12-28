@@ -1,10 +1,7 @@
-<div class="page" *transloco="let t">
-  <header class="page-head">
-    <div>
-      <h1>{{ t('accounts.title') }}</h1>
-      <p class="lede">{{ t('accounts.lede') }}</p>
-    </div>
-    <div class="actions">
+<div class="screen" *transloco="let t">
+  <header class="screen-head">
+    <h1>{{ t('accounts.title') }}</h1>
+    <div class="tools">
       @if (hasInactive()) {
         <mat-checkbox [checked]="showInactive()" (change)="showInactive.set($event.checked)">
           {{ t('accounts.showInactive') }}
@@ -18,79 +15,83 @@
     </div>
   </header>
 
-  @for (group of groups(); track group.type) {
-    <section class="panel group">
-      <div class="panel-head">
-        <h2>
-          <fcf-icon class="type-icon" [name]="icons[group.type]" />
-          {{ t('accountTypes.' + group.type) }}
-        </h2>
-        <span class="num total" [class.critical]="group.balance < 0">{{
-          fmt.money(group.balance)
-        }}</span>
-      </div>
-      <ul class="list">
-        @for (account of group.accounts; track account.id) {
-          <li [class.inactive]="!account.active">
-            <div class="grow">
-              <a class="title" routerLink="/entries" [queryParams]="{ account: account.id }">{{
-                account.text
-              }}</a>
-              <div class="sub meta">
-                <span>{{ t('accounts.entryCount', { count: account.entryCount }) }}</span>
-                @if (account.type === 'creditCard' && account.dueDay) {
-                  <span>{{ t('accounts.dueDayNote', { day: account.dueDay }) }}</span>
+  <div class="screen-body padded">
+    <div class="page">
+      @for (group of groups(); track group.type) {
+        <section class="panel group">
+          <div class="panel-head">
+            <h2>
+              <fcf-icon class="type-icon" [name]="icons[group.type]" />
+              {{ t('accountTypes.' + group.type) }}
+            </h2>
+            <span class="num total" [class.critical]="group.balance < 0">{{
+              fmt.money(group.balance)
+            }}</span>
+          </div>
+          <ul class="list">
+            @for (account of group.accounts; track account.id) {
+              <li [class.inactive]="!account.active">
+                <div class="grow">
+                  <a class="title" routerLink="/entries" [queryParams]="{ account: account.id }">{{
+                    account.text
+                  }}</a>
+                  <div class="sub meta">
+                    <span>{{ t('accounts.entryCount', { count: account.entryCount }) }}</span>
+                    @if (account.type === 'creditCard' && account.dueDay) {
+                      <span>{{ t('accounts.dueDayNote', { day: account.dueDay }) }}</span>
+                    }
+                    @if (!account.active) {
+                      <span class="tag">{{ t('accounts.inactive') }}</span>
+                    }
+                  </div>
+                </div>
+                <div class="amounts">
+                  <span class="num" [class.critical]="account.balance < 0">{{
+                    fmt.money(account.balance)
+                  }}</span>
+                  @if (account.pending) {
+                    <span class="num sub" [matTooltip]="t('accounts.pendingTooltip')">{{
+                      fmt.signed(account.pending)
+                    }}</span>
+                  }
+                </div>
+                @if (session.canEdit()) {
+                  <button
+                    matIconButton
+                    type="button"
+                    [attr.aria-label]="t('common.editNamed', { name: account.text })"
+                    (click)="edit(account)"
+                  >
+                    <fcf-icon name="edit" />
+                  </button>
+                  <button
+                    matIconButton
+                    type="button"
+                    [attr.aria-label]="t('common.deleteNamed', { name: account.text })"
+                    (click)="remove(account)"
+                  >
+                    <fcf-icon name="delete" />
+                  </button>
                 }
-                @if (!account.active) {
-                  <span class="tag">{{ t('accounts.inactive') }}</span>
-                }
-              </div>
-            </div>
-            <div class="amounts">
-              <span class="num" [class.critical]="account.balance < 0">{{
-                fmt.money(account.balance)
-              }}</span>
-              @if (account.pending) {
-                <span class="num sub" [matTooltip]="t('accounts.pendingTooltip')">{{
-                  fmt.signed(account.pending)
-                }}</span>
-              }
-            </div>
-            @if (session.canEdit()) {
-              <button
-                matIconButton
-                type="button"
-                [attr.aria-label]="t('common.editNamed', { name: account.text })"
-                (click)="edit(account)"
-              >
-                <fcf-icon name="edit" />
-              </button>
-              <button
-                matIconButton
-                type="button"
-                [attr.aria-label]="t('common.deleteNamed', { name: account.text })"
-                (click)="remove(account)"
-              >
-                <fcf-icon name="delete" />
-              </button>
+              </li>
             }
-          </li>
+          </ul>
+        </section>
+      } @empty {
+        @if (catalog.loaded()) {
+          <section class="panel empty">
+            <fcf-icon name="wallet" [size]="30" />
+            <h3>{{ t('accounts.emptyTitle') }}</h3>
+            <p>{{ t('accounts.empty') }}</p>
+          </section>
         }
-      </ul>
-    </section>
-  } @empty {
-    @if (catalog.loaded()) {
-      <section class="panel empty">
-        <fcf-icon name="wallet" [size]="30" />
-        <h3>{{ t('accounts.emptyTitle') }}</h3>
-        <p>{{ t('accounts.empty') }}</p>
-      </section>
-    }
-  }
+      }
 
-  @if (groups().length > 1) {
-    <p class="muted">
-      {{ t('accounts.total') }} <strong class="num">{{ fmt.money(total()) }}</strong>
-    </p>
-  }
+      @if (groups().length > 1) {
+        <p class="muted">
+          {{ t('accounts.total') }} <strong class="num">{{ fmt.money(total()) }}</strong>
+        </p>
+      }
+    </div>
+  </div>
 </div>

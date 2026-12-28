@@ -12,7 +12,6 @@ import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
@@ -28,7 +27,8 @@ import { Autofocus } from '../../shared/autofocus';
 import { Icon } from '../../shared/icon';
 import { LoadState } from '../../shared/load-state';
 import { MoneyInput } from '../../shared/money-input';
-import { MonthSwitcher } from '../../shared/month-switcher';
+import { MonthPicker } from '../../shared/month-picker';
+import { CategoryPicker } from '../../shared/pickers/ledger-pickers';
 
 /** A ceiling per category for the month, set against what was actually spent under it. */
 @Component({
@@ -41,14 +41,14 @@ import { MonthSwitcher } from '../../shared/month-switcher';
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
-    MatSelectModule,
+    CategoryPicker,
     MatTooltipModule,
     TranslocoDirective,
     Autofocus,
     Icon,
     LoadState,
     MoneyInput,
-    MonthSwitcher,
+    MonthPicker,
   ],
   templateUrl: './budget-page.html',
   styleUrl: './budget-page.scss',
@@ -87,7 +87,10 @@ export class BudgetPage {
   /** Expense categories that have no ceiling yet. */
   protected readonly available = computed(() => {
     const taken = new Set(this.planned().map((line) => line.categoryId));
-    return this.catalog.expenseCategories().filter((category) => !taken.has(category.id));
+    return this.catalog
+      .expenseCategories()
+      .filter((category) => !taken.has(category.id))
+      .map((category) => category.id);
   });
 
   constructor() {

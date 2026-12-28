@@ -4,13 +4,13 @@ import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { ApiError } from '../../core/api/api-error';
 import { CategoriesApi } from '../../core/api/ledger.api';
 import { Category, CategoryInput, EntryType } from '../../core/api/models';
 import { Catalog } from '../../core/ledger/catalog';
 import { Notifier } from '../../core/notifier';
+import { CategoryPicker } from '../../shared/pickers/ledger-pickers';
 
 export interface CategoryDraft {
   type: EntryType;
@@ -28,9 +28,16 @@ export interface CategoryDraft {
     MatDialogModule,
     MatFormFieldModule,
     MatInputModule,
-    MatSelectModule,
+    CategoryPicker,
     TranslocoDirective,
   ],
+  styles: `
+    .hint {
+      margin: -6px 0 0;
+      color: var(--fcf-ink-soft);
+      font-size: 0.86rem;
+    }
+  `,
   template: `
     <form *transloco="let t" (ngSubmit)="save()">
       <h2 mat-dialog-title>
@@ -44,20 +51,15 @@ export interface CategoryDraft {
             <mat-hint class="critical">{{ message }}</mat-hint>
           }
         </mat-form-field>
-        <mat-form-field>
-          <mat-label>{{ t('categories.parent') }}</mat-label>
-          <mat-select name="parentId" [(ngModel)]="parentId">
-            <mat-option [value]="null">{{ t('categories.noParent') }}</mat-option>
-            @for (option of parents(); track option.id) {
-              <mat-option [value]="option.id">
-                <span [style.padding-left.px]="option.level * 14">{{ option.text }}</span>
-              </mat-option>
-            }
-          </mat-select>
-          @if (failure()?.field('parentId'); as message) {
-            <mat-hint class="critical">{{ message }}</mat-hint>
-          }
-        </mat-form-field>
+        <fcf-category-picker
+          name="parentId"
+          [label]="t('categories.parent')"
+          [type]="draft.type"
+          [only]="parents()"
+          [error]="failure()?.field('parentId') ?? null"
+          [(ngModel)]="parentId"
+        />
+        <p class="hint">{{ t('categories.noParent') }}</p>
       </mat-dialog-content>
       <mat-dialog-actions align="end">
         <button matButton type="button" mat-dialog-close>{{ t('common.cancel') }}</button>
@@ -91,7 +93,8 @@ export class CategoryDialog {
         (candidate) =>
           !own ||
           (candidate.hierarchyText !== own && !candidate.hierarchyText.startsWith(`${own} / `)),
-      );
+      )
+      .map((candidate) => candidate.id);
   });
 
   protected async save(): Promise<void> {
