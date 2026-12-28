@@ -24,5 +24,8 @@ public static class Loc
    /// <summary>Amount in the currency of the workspace, with the separators of the reader's language.</summary>
    public static string Money(decimal value) => $"R$ {value.ToString("N2", CultureInfo.CurrentUICulture)}";
 
+   /// <summary>A calendar date the short way of the reader's language: 28/12/2026 in Portuguese.</summary>
+   public static string Date(DateTime value) => value.ToString("d", CultureInfo.CurrentUICulture);
+
    public static string Percent(decimal ratio) => ratio.ToString("P0", CultureInfo.CurrentUICulture);
 }

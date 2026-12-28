@@ -99,5 +99,5 @@ internal sealed class CreateEntriesHandler(
 internal static class EntryDescriptions
 {
    /// <summary>One line that identifies an entry in the audit trail.</summary>
-   public static string Describe(Entry entry) => $"{entry.Text} · {Loc.Money(entry.SignedValue)} · {entry.DueDate:yyyy-MM-dd}";
+   public static string Describe(Entry entry) => $"{entry.Text} · {Loc.Money(entry.SignedValue)} · {Loc.Date(entry.DueDate)}";
 }

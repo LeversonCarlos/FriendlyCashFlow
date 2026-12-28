@@ -20,6 +20,9 @@ public sealed class DateConvention(IOptions<CompatibilityOptions> options, TimeP
 
    public DateTime UtcNow => clock.GetUtcNow().UtcDateTime;
 
+   /// <summary>The instant a calendar day starts in the time zone of the server, in UTC. Used to filter timestamps by day.</summary>
+   public DateTime UtcStartOf(DateOnly day) => TimeZoneInfo.ConvertTimeToUtc(day.ToDateTime(TimeOnly.MinValue), clock.LocalTimeZone);
+
    /// <summary>Half-open interval <c>[start, end)</c> of a calendar month.</summary>
    public static (DateTime Start, DateTime End) Month(int year, int month)
    {

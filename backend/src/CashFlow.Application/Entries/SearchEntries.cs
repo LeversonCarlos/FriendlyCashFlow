@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 namespace CashFlow.Application.Entries;
 
 /// <summary>Finds entries across the whole history of the workspace.</summary>
-/// <param name="Sort"><c>-date</c> (default), <c>date</c>, <c>value</c>, <c>-value</c> or <c>text</c>.</param>
+/// <param name="Sort"><c>-date</c> (default), <c>date</c>, <c>value</c>, <c>-value</c>, <c>text</c> or <c>-text</c>.</param>
 public sealed record SearchEntriesQuery(EntryFilter Filter, int Page = 1, int PageSize = 100, string? Sort = null) : IQuery<EntrySearchResult>;
 
 /// <param name="Total">Entries matching the filter, regardless of paging.</param>
@@ -34,6 +34,7 @@ internal sealed class SearchEntriesHandler(EntryFilterBuilder filters, EntryMapp
          "value" => query.OrderBy(x => x.EntryValue).ThenBy(x => x.EntryID),
          "-value" => query.OrderByDescending(x => x.EntryValue).ThenBy(x => x.EntryID),
          "text" => query.OrderBy(x => x.Text).ThenBy(x => x.SearchDate),
+         "-text" => query.OrderByDescending(x => x.Text).ThenByDescending(x => x.SearchDate),
          _ => query.OrderByDescending(x => x.SearchDate).ThenByDescending(x => x.EntryID)
       };
       var items = await ordered.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);

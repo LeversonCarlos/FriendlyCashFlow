@@ -19,7 +19,7 @@ public sealed class EntrySearchParameters
    [FromQuery] public string? Text { get; init; }
    [FromQuery] public long[]? AccountIds { get; init; }
 
-   /// <summary>Categories to include; their subcategories come along.</summary>
+   /// <summary>Categories to include; their subcategories come along. <c>0</c> adds the entries without a category.</summary>
    [FromQuery] public long[]? CategoryIds { get; init; }
 
    /// <summary><c>expense</c> or <c>income</c>.</summary>
@@ -49,14 +49,20 @@ internal static class EntryEndpoints
    {
       var entries = api.MapGroup("/entries").WithTags("Entries");
 
-      entries.MapGet("/month", (int year, int month, IDispatcher dispatcher, CancellationToken ct, long? accountId = null) =>
-            dispatcher.Send(new GetMonthFlowQuery(year, month, accountId), ct))
-         .WithSummary("Statement of a month, with the running balance after each entry");
+      entries.MapGet("/month", (int year, int month, IDispatcher dispatcher, CancellationToken ct, [FromQuery] long[]? accountIds = null, long? accountId = null) =>
+            dispatcher.Send(new GetMonthFlowQuery(year, month, [.. accountIds ?? [], .. accountId is > 0 ? new[] { accountId.Value } : []]), ct))
+         .WithSummary("Statement of a month, with the running balance after each entry")
+         .WithDescription("`accountIds` may be repeated to look at some accounts together; without it, all active accounts. Balances are those of the selected accounts as a whole.");
 
       entries.MapGet("", ([AsParameters] EntrySearchParameters filter, IDispatcher dispatcher, CancellationToken ct, int page = 1, int pageSize = 100, string? sort = null) =>
             dispatcher.Send(new SearchEntriesQuery(filter.ToFilter(), page, pageSize, sort), ct))
          .WithSummary("Search entries across the whole history")
-         .WithDescription("Paged. `sort` accepts `-date` (default), `date`, `value`, `-value` and `text`. The totals consider every match, not only the page.");
+         .WithDescription("Paged. `sort` accepts `-date` (default), `date`, `value`, `-value`, `text` and `-text`. The totals consider every match, not only the page.");
+
+      entries.MapGet("/facets", ([AsParameters] EntrySearchParameters filter, IDispatcher dispatcher, CancellationToken ct) =>
+            dispatcher.Send(new GetEntryFacetsQuery(filter.ToFilter()), ct))
+         .WithSummary("How many of the matching entries each account and each category has")
+         .WithDescription("Takes the filters of the search. The accounts are counted without the account filter and the categories without the category filter, so the answer says what choosing another one would bring.");
 
       entries.MapGet("/export", async ([AsParameters] EntrySearchParameters filter, IDispatcher dispatcher, CancellationToken ct) =>
          {

@@ -57,7 +57,10 @@ public sealed record EntryFilter
    public string? Text { get; init; }
    public long[]? AccountIds { get; init; }
 
-   /// <summary>Categories to include; subcategories come along.</summary>
+   /// <summary>Stands in the list of categories for "entries without a category".</summary>
+   public const long NoCategory = 0;
+
+   /// <summary>Categories to include; subcategories come along. <see cref="NoCategory"/> adds the entries that have none.</summary>
    public long[]? CategoryIds { get; init; }
    public EntryType? Type { get; init; }
    public bool? Paid { get; init; }

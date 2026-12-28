@@ -54,8 +54,11 @@ public sealed class EntryFilterBuilder(IAppDbContext db, Lookups lookups)
       if (filter.CategoryIds is { Length: > 0 })
       {
          var categories = await lookups.CategoriesAsync(ct);
-         var ids = CategoryTree.WithDescendants(categories.Values, filter.CategoryIds).Cast<long?>().ToArray();
-         query = query.Where(x => ids.Contains(x.CategoryID));
+         var chosen = filter.CategoryIds.Where(id => id != EntryFilter.NoCategory).ToArray();
+         var ids = CategoryTree.WithDescendants(categories.Values, chosen).Cast<long?>().ToArray();
+         query = filter.CategoryIds.Contains(EntryFilter.NoCategory)
+            ? query.Where(x => ids.Contains(x.CategoryID) || (x.CategoryID == null && (x.TransferID == null || x.TransferID == "")))
+            : query.Where(x => ids.Contains(x.CategoryID));
       }
       if (filter.Type is EntryType.Expense or EntryType.Income)
       {

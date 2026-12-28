@@ -211,6 +211,35 @@ public class EntryTests(ApiFactory api)
    }
 
    [Fact]
+   public async Task The_facets_count_what_each_account_and_category_would_bring()
+   {
+      var ana = await api.RegisterAsync();
+      var bank = await ana.Account("Conta");
+      var pocket = await ana.Account("Bolso");
+      var food = await ana.Category("Comida");
+      var market = await ana.Category("Feira", parentId: food.Id);
+      await ana.Expense(bank.Id, 10m, March10, "Feira de sábado", market.Id);
+      await ana.Expense(bank.Id, 20m, March10, "Padaria", food.Id);
+      await ana.Expense(pocket.Id, 30m, March10, "Feira da esquina", market.Id);
+      await ana.Expense(pocket.Id, 99m, March10, "Sem categoria");
+
+      var all = await ana.Get<EntryFacets>("entries/facets");
+      Assert.Equal([(bank.Id, 2), (pocket.Id, 2)], all.Accounts.OrderBy(x => x.Id).Select(x => (x.Id, x.Count)));
+      Assert.Equal([(food.Id, 1), (market.Id, 2)], all.Categories.OrderBy(x => x.Id).Select(x => (x.Id, x.Count)));
+      Assert.Equal(1, all.Uncategorized);
+
+      // The other filters narrow both lists; the filter of a list does not narrow the list itself.
+      var feira = await ana.Get<EntryFacets>($"entries/facets?text=feira&accountIds={bank.Id}");
+      Assert.Equal(2, feira.Accounts.Count);
+      Assert.Equal((market.Id, 1), Assert.Single(feira.Categories.Select(x => (x.Id, x.Count))));
+      Assert.Equal(0, feira.Uncategorized);
+
+      var loose = await ana.Get<EntrySearchResult>($"entries?categoryIds=0&categoryIds={food.Id}");
+      Assert.Equal(4, loose.Total);
+      Assert.Equal("Sem categoria", Assert.Single((await ana.Get<EntrySearchResult>("entries?categoryIds=0")).Items).Text);
+   }
+
+   [Fact]
    public async Task The_search_text_is_data_never_sql()
    {
       var ana = await api.RegisterAsync();
