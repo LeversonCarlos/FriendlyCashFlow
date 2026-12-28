@@ -2,10 +2,10 @@ name: CodeQL
 
 on:
   push:
-    branches: [main, 'v[0-9]+']
+    branches: [main, 'releases/**']
     paths: ['backend/**', 'frontend/**', 'e2e/**', '.github/workflows/codeql.yml']
   pull_request:
-    branches: [main, 'v[0-9]+']
+    branches: [main, 'releases/**']
     paths: ['backend/**', 'frontend/**', 'e2e/**', '.github/workflows/codeql.yml']
   schedule:
     - cron: '23 4 * * 1'

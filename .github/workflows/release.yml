@@ -1,11 +1,12 @@
 name: Release
 
-# Every merge into main becomes a version, numbered by the run as the releases before it: the API
-# is built with the frontend inside (wwwroot), the package is attached to a GitHub release and
-# then published to the web app on Azure.
+# Every push to the release branch becomes a version, numbered by the run as the releases before
+# it: the API is built with the frontend inside (wwwroot), the package is attached to a GitHub
+# release and then published to the web app on Azure. main receives the branch by pull request
+# once what was published is right, and publishes nothing by itself.
 on:
   push:
-    branches: [main]
+    branches: ['releases/v[0-9]+']
 
 env:
   FCF_VERSION: '7.0.${{ github.run_number }}'
