@@ -76,6 +76,22 @@ html {
   padding: 0;
 }
 
+// Material lays an invisible 48px area over buttons, boxes and radios for fingers. It is wider
+// than the control, so one that sits at the edge of something that scrolls (the last cell of a
+// table, the end of a dialog) starts a scrollbar for a few pixels nobody sees. With a mouse the
+// area serves nothing; inside a table the line is already the size of a finger.
+@media (hover: hover) and (pointer: fine) {
+  .mat-mdc-button-touch-target,
+  .mat-mdc-checkbox-touch-target,
+  .mat-mdc-radio-touch-target {
+    display: none;
+  }
+}
+
+table.data .mat-mdc-button-touch-target {
+  display: none;
+}
+
 // Every line of a menu is one row: an icon, its words and, sometimes, something that closes the
 // line. Laid out here, once, so that no menu centres its icons by hand.
 .mat-mdc-menu-item .mat-mdc-menu-item-text {
