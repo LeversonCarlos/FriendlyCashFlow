@@ -8,7 +8,8 @@
 - Credit cards as invoices, paid as one payment and checked against the statement of the bank
 - Statements read by a language model on request, with a provider and a key chosen per workspace
 - Nine reports over any period, with amounts in today's money and the balance carried from before
-- Budget per category, on the home screen and in a report of its own
+- Budget per category, on the home screen and in a report of its own: each category against its own ceiling, month by month, and what was spent outside every ceiling
+- One category followed over the years, in today's money and as a share of the income of each year
 - Series can be repriced, extended, given an end or have their end removed
 - API for programs and AI agents with tokens, rounds of work in the audit trail and undo
 - Import from CSV, pt-BR and en-US, light and dark, layouts for a phone

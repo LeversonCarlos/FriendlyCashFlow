@@ -17,6 +17,7 @@ import { Loadable } from '../../core/loadable';
 import { Translator } from '../../core/translator';
 import { Chart } from '../../shared/charts/chart';
 import { LoadState } from '../../shared/load-state';
+import { CategoryYears } from './category-years';
 import { ReportCharts } from './report-charts';
 
 interface Row extends YearTotals {
@@ -27,25 +28,26 @@ interface Row extends YearTotals {
 }
 
 /**
- * Year against year. Money of ten years ago did not buy what it buys today, so the figures can
- * be read as they were recorded or brought to today's money by the consumer price index.
+ * Year against year. Money of ten years ago did not buy what it buys today, so the figures come
+ * in today's money, by the consumer price index, whenever the workspace has one; the same
+ * choice rules the totals and the category followed below them.
  */
 @Component({
   selector: 'fcf-years-report',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoDirective, Chart, LoadState],
+  imports: [TranslocoDirective, CategoryYears, Chart, LoadState],
   template: `
     <div class="report" *transloco="let t">
       <fcf-load-state [of]="data" (retry)="load()" />
       @if (data.value(); as r) {
         <div class="controls">
           <div class="segmented" role="group" [attr.aria-label]="t('reports.money')">
-            <button type="button" [attr.aria-pressed]="!real()" (click)="real.set(false)">
+            <button type="button" [attr.aria-pressed]="!inReal()" (click)="real.set(false)">
               {{ t('reports.nominal') }}
             </button>
             <button
               type="button"
-              [attr.aria-pressed]="real()"
+              [attr.aria-pressed]="inReal()"
               [disabled]="!r.indexAvailable"
               (click)="real.set(true)"
             >
@@ -55,7 +57,7 @@ interface Row extends YearTotals {
           <span class="note">
             @if (!r.indexAvailable) {
               {{ t('reports.indexUnavailable') }}
-            } @else if (real() && r.reference) {
+            } @else if (inReal() && r.reference) {
               {{
                 t('reports.realNote', { index: r.reference.index, month: fmt.month(r.reference) })
               }}
@@ -112,6 +114,8 @@ interface Row extends YearTotals {
             </tbody>
           </table>
         </div>
+
+        <fcf-category-years [range]="range()" [real]="inReal()" />
       }
     </div>
   `,
@@ -125,11 +129,15 @@ export class YearsReport {
 
   readonly range = input.required<DateRange>();
   protected readonly data = new Loadable<Years>();
-  protected readonly real = signal(false);
+  /** What was chosen, if anything was: until then the report opens in today's money. */
+  protected readonly real = signal<boolean | null>(null);
+  protected readonly inReal = computed(
+    () => (this.real() ?? true) && !!this.data.value()?.indexAvailable,
+  );
 
   protected readonly rows = computed<Row[]>(() => {
     const report = this.data.value();
-    const real = this.real() && !!report?.indexAvailable;
+    const real = this.inReal();
     const rows: Row[] = [];
     for (const year of report?.years ?? []) {
       const shown = (real && year.real) || year;

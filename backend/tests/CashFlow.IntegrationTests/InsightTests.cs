@@ -96,6 +96,8 @@ public class InsightTests(ApiFactory api)
       await ana.Expense(account.Id, 450m, ThisMonth, "Compra do mês", market.Id, paid: true);
       await ana.Expense(account.Id, 150m, ThisMonth, "Pizza", food.Id, paid: true);
       await ana.Expense(account.Id, 300m, ThisMonth.AddMonths(-1), "Compra anterior", market.Id, paid: true);
+      var leisure = await ana.Category("Passeios");
+      await ana.Expense(account.Id, 80m, ThisMonth, "Cinema", leisure.Id, paid: true);
 
       await ana.Call(HttpMethod.Put, $"budgets/{food.Id}", new { value = 500m });
       await ana.Call(HttpMethod.Put, $"budgets/{market.Id}", new { value = 400m });
@@ -127,6 +129,10 @@ public class InsightTests(ApiFactory api)
       // A ceiling inside another one is a detail of it: shown, and left out of the totals.
       Assert.Equal((400m, 375m, 1, 50m, false), (marketHistory.Budget, marketHistory.Average, marketHistory.MonthsOver, marketHistory.Excess, marketHistory.Counted));
       Assert.Equal([300m, 450m], marketHistory.Monthly);
+      // What no ceiling covers is told apart: it is the spending nobody planned.
+      var unplanned = Assert.Single(report.Unplanned);
+      Assert.Equal((leisure.Id, "Passeios", 80m), (unplanned.CategoryId, unplanned.CategoryText, unplanned.Total));
+      Assert.Equal([0m, 80m], unplanned.Monthly);
 
       await ana.Call(HttpMethod.Put, $"budgets/{market.Id}", new { value = (decimal?)null });
       Assert.DoesNotContain((await ana.Get<BudgetDto>($"budgets?year={ThisMonth.Year}&month={ThisMonth.Month}")).Lines, x => x.CategoryId == market.Id);

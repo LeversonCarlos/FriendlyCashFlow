@@ -164,7 +164,7 @@ To compare over time (all take `from` and `to` and use whole months; transfers n
 | `GET /reports/seasonality` | what each month of the year usually looks like (median, average, range) |
 | `GET /reports/recurring?months=12&minMonths=9` | what shows up almost every month: the floor of the budget |
 | `GET /reports/yield` | what the investment accounts paid each year, against the reference rate of the currency (`index` names it; `reference` and `percentOfReference` in each year) |
-| `GET /reports/budget` | spending against today's ceilings month by month: which categories go over, how often and by how much |
+| `GET /reports/budget` | spending against today's ceilings month by month: which categories go over, how often and by how much, and in `unplanned` what was spent in categories that no ceiling covers |
 
 A workspace is kept in one currency (`workspace.currency` in `GET /me`, an ISO 4217 code), and
 amounts are plain numbers in it: nothing is ever converted. The currency also says which public

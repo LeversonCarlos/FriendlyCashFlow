@@ -99,10 +99,7 @@ const PRESETS: Record<Scale, RangePreset[]> = {
             <fcf-years-report [range]="years()" />
           }
           @case ('categories') {
-            <fcf-categories-report
-              [range]="categoriesView() === 'years' ? years() : months()"
-              [(view)]="categoriesView"
-            />
+            <fcf-categories-report [range]="months()" />
           }
           @case ('compare') {
             <fcf-compare-report [range]="months()" />
@@ -144,7 +141,6 @@ export class ReportsPage {
   );
   protected readonly months = signal<DateRange>(presetRange('last12'));
   protected readonly years = signal<DateRange>(presetRange('last10Years'));
-  protected readonly categoriesView = signal<'period' | 'years'>('period');
 
   /** Which period the report on screen reads, or none when it has a horizon of its own. */
   protected readonly scale = computed<Scale | null>(() => {
@@ -152,8 +148,6 @@ export class ReportsPage {
       case 'years':
       case 'seasonality':
         return 'years';
-      case 'categories':
-        return this.categoriesView() === 'years' ? 'years' : 'months';
       case 'recurring':
       case 'commitments':
         return null;

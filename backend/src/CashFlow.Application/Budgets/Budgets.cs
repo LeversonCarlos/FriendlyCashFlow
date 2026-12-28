@@ -36,12 +36,18 @@ public sealed record BudgetReportLineDto(
    long CategoryId, string CategoryText, int Level, decimal Budget,
    IReadOnlyList<decimal> Monthly, decimal Average, int MonthsOver, decimal Excess, bool Counted);
 
+/// <summary>What was spent in an expense category that no ceiling covers, its own or one above it.</summary>
+/// <param name="CategoryId">Null for what was recorded without a category.</param>
+/// <param name="Monthly">What was spent in each month of the report, in order; subcategories are lines of their own.</param>
+public sealed record BudgetUnplannedDto(long? CategoryId, string CategoryText, IReadOnlyList<decimal> Monthly, decimal Total);
+
 /// <param name="Budget">Sum of the ceilings of one month, counting nested ceilings once.</param>
 /// <param name="Monthly">What was spent under those ceilings in each month of the report.</param>
+/// <param name="Unplanned">The expenses outside every ceiling, the largest first.</param>
 public sealed record BudgetReportDto(
    IReadOnlyList<ReportMonthDto> Months, decimal Budget,
    IReadOnlyList<decimal> Monthly, decimal Average, int MonthsOver, decimal Excess,
-   IReadOnlyList<BudgetReportLineDto> Lines);
+   IReadOnlyList<BudgetReportLineDto> Lines, IReadOnlyList<BudgetUnplannedDto> Unplanned);
 
 /// <summary>Sets the monthly budget of a category; an empty or zero value removes it.</summary>
 [RequireRole(WorkspaceRole.Editor)]
@@ -129,7 +135,8 @@ public sealed class BudgetCalculator(IAppDbContext db, LedgerStatistics statisti
       var (budgets, _) = await BudgetsAsync(ct);
       var totals = await statistics.ByMonthAndCategoryAsync(start, end, ct);
       var months = DateConvention.EachMonth(start, end).ToList();
-      var spentByMonth = months.Select(month => Sum(totals.Where(x => x.Month == month))).ToList();
+      var expenses = totals.Where(x => x.Type == EntryType.Expense).ToList();
+      var spentByMonth = months.Select(month => Sum(expenses.Where(x => x.Month == month))).ToList();
 
       var lines = new List<BudgetReportLineDto>();
       foreach (var category in categories.Where(x => x.Kind == EntryType.Expense).OrderBy(x => x.HierarchyText))
@@ -148,7 +155,26 @@ public sealed class BudgetCalculator(IAppDbContext db, LedgerStatistics statisti
       var spent = months.Select((_, index) => ceilings.Sum(x => x.Monthly[index])).ToList();
       return new BudgetReportDto(
          [.. months.Select(x => new ReportMonthDto(x.Year, x.Month))], total, spent,
-         spent.Count > 0 ? Math.Round(spent.Average(), 2) : 0, spent.Count(x => x > total), spent.Sum(x => Math.Max(0, x - total)), lines);
+         spent.Count > 0 ? Math.Round(spent.Average(), 2) : 0, spent.Count(x => x > total), spent.Sum(x => Math.Max(0, x - total)), lines,
+         Unplanned(expenses, months, byId, budgets));
+   }
+
+   /// <summary>The expenses no ceiling answers for: of a category without one of its own or above it, or of no category at all.</summary>
+   private static List<BudgetUnplannedDto> Unplanned(
+      List<MonthCategoryTotal> expenses, List<DateTime> months, Dictionary<long, Category> byId, Dictionary<long, decimal> budgets)
+   {
+      bool Covered(long id) => budgets.GetValueOrDefault(id) > 0 || CategoryTree.Ancestors(byId, id).Any(x => budgets.GetValueOrDefault(x) > 0);
+
+      return [.. expenses
+         .Where(x => x.CategoryId is null || !Covered(x.CategoryId.Value))
+         .GroupBy(x => x.CategoryId)
+         .Select(group => new BudgetUnplannedDto(
+            group.Key,
+            group.Key is { } id && byId.TryGetValue(id, out var category) ? category.HierarchyText : Loc.T("Sem categoria"),
+            [.. months.Select(month => group.Where(x => x.Month == month).Sum(x => x.Total))],
+            group.Sum(x => x.Total)))
+         .Where(x => x.Total > 0)
+         .OrderByDescending(x => x.Total)];
    }
 
    /// <summary>Budgets set per category; while there are none, the per-pattern budgets of the previous version, summed by category.</summary>

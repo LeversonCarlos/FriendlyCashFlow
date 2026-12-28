@@ -437,7 +437,7 @@
       "categories": "Para onde o dinheiro foi e de onde ele veio.",
       "netWorth": "Quanto você tem somando todas as contas, como isso mudou e quanto o investido rendeu.",
       "commitments": "O que já está comprometido nos próximos meses.",
-      "years": "Como cada ano se saiu contra o anterior, em valores da época ou em dinheiro de hoje.",
+      "years": "Como cada ano se saiu contra o anterior e quanto cada categoria custou ao longo deles, em dinheiro de hoje ou em valores da época.",
       "compare": "O que cresceu e o que encolheu entre dois períodos, categoria por categoria.",
       "seasonality": "Quanto cada mês do ano costuma custar, para não ser pego de surpresa.",
       "recurring": "O que volta quase todo mês, queira você ou não: o piso do seu orçamento.",
@@ -481,23 +481,7 @@
     "versusYearBefore": "Contra o ano anterior",
     "inflation": "{{index}} do ano",
     "monthsOnly": "{{count}} meses",
-    "inPeriod": "No período",
-    "yearByYear": "Ano a ano",
-    "measure": "O que mostrar",
-    "measures": {
-      "shareOfIncome": "Peso na receita do ano",
-      "shareOfExpense": "Peso nas despesas do ano",
-      "amount": "Valor da época",
-      "real": "Valor em dinheiro de hoje"
-    },
-    "measureNotes": {
-      "shareOfIncome": "Quanto de tudo o que entrou no ano cada categoria representou.",
-      "shareOfExpense": "Quanto de tudo o que saiu no ano foi para cada categoria.",
-      "amount": "O total de cada categoria em cada ano, como foi lançado.",
-      "real": "O total de cada categoria em cada ano."
-    },
     "seeEntries": "Ver os lançamentos",
-    "yearIncome": "Receita do ano",
     "compareWith": "Comparar com",
     "against": {
       "yearBefore": "Mesmo período do ano anterior",
@@ -547,20 +531,38 @@
       "ofCeiling": "{{share}} do teto",
       "monthsOver": "Meses acima",
       "outOf": "{{count}} de {{total}}",
-      "excess": "Excedente",
-      "excessNote": "Quanto o total passou do teto nesses meses",
-      "spent": "Gasto nas categorias com teto",
       "use": "Uso do teto",
       "monthByMonth": "Mês a mês",
       "todayCeilings": "Os tetos não guardam histórico: cada mês do período é medido contra os tetos de hoje. Um teto dentro de outro aparece recuado e não entra duas vezes na soma.",
       "empty": "Defina até quanto quer gastar por categoria para ver aqui, mês a mês, onde o plano segura e onde estoura.",
-      "setCeilings": "Definir tetos"
+      "setCeilings": "Definir tetos",
+      "unplanned": "Fora dos tetos",
+      "unplannedNote": "Por mês, em categorias sem teto",
+      "againstTitle": "Cada categoria contra o seu teto",
+      "againstNote": "Gasto médio por mês no período. A linha tracejada é o teto de cada categoria; o que passa dela aparece em vermelho.",
+      "ceilingLine": "teto",
+      "unplannedTitle": "Sem teto",
+      "unplannedHint": "Despesas que nenhum teto cobre, em média por mês.",
+      "others": "Outras {{count}} categorias",
+      "gridNote": "Cada quadro é um mês da categoria contra o teto dela. Clique num quadro para ver os lançamentos.",
+      "allCeilings": "Todos os tetos",
+      "under": "abaixo do teto",
+      "onCeiling": "no teto",
+      "over": "acima do teto"
     },
     "series": {
       "next": "Próximo",
       "left": "Faltam",
       "leftOf": "{{left}} de {{total}}",
       "noEnd": "sem fim"
+    },
+    "categoryYears": {
+      "title": "Uma categoria ao longo dos anos",
+      "realNote": "A coluna é o gasto do ano em dinheiro de hoje; o traço, o que foi pago na época. Embaixo de cada ano, quanto esse gasto pesou na receita.",
+      "nominalNote": "A coluna é o gasto do ano como foi lançado. Embaixo de cada ano, quanto esse gasto pesou na receita.",
+      "paidThen": "Pago na época",
+      "pickHint": "Clique numa categoria da tabela para vê-la no gráfico.",
+      "open": "Abrir {{name}}"
     }
   },
   "import": {

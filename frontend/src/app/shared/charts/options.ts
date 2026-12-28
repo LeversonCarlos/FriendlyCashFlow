@@ -17,8 +17,15 @@ export interface Series {
 
 export interface CartesianChart {
   categories: string[];
+  /** A second line under each label of the axis: a figure about that column that is not money. */
+  sublabels?: string[];
   bars?: Series[];
   lines?: Series[];
+  /**
+   * A short stroke across each column, in the colour of the text: where the same thing stood
+   * by another measure (what was paid then, under a column in today's money).
+   */
+  marks?: Series[];
   money: (value: number) => string;
   compact: (value: number) => string;
 }
@@ -126,6 +133,9 @@ export function balanceAhead(chart: BalanceChart, colors: ChartColors): EChartsC
 export function cartesian(chart: CartesianChart, colors: ChartColors): EChartsCoreOption {
   const bars = chart.bars ?? [];
   const lines = chart.lines ?? [];
+  const marks = chart.marks ?? [];
+  const sublabels = chart.sublabels;
+  const drawn = bars.length + lines.length + marks.length;
   const stacked = bars.some((series) => series.stack);
   const lastOfStack = new Map(
     bars.map((series, index) => [series.stack ?? `solo-${index}`, index]),
@@ -135,18 +145,21 @@ export function cartesian(chart: CartesianChart, colors: ChartColors): EChartsCo
     aria: { enabled: true },
     animationDuration: 300,
     textStyle: { fontFamily: FONT, color: colors.ink },
-    color: [...bars, ...lines].map((series) =>
-      series.reference ? colors.inkSoft : colors.series[series.color],
-    ),
+    color: [
+      ...[...bars, ...lines].map((series) =>
+        series.reference ? colors.inkSoft : colors.series[series.color],
+      ),
+      ...marks.map(() => colors.ink),
+    ],
     grid: {
       left: 8,
       right: 12,
-      top: bars.length + lines.length > 1 ? 40 : 16,
+      top: drawn > 1 ? 40 : 16,
       bottom: 4,
       containLabel: true,
     },
     legend:
-      bars.length + lines.length > 1
+      drawn > 1
         ? {
             // Where the names do not fit in one line (a phone), the legend pages sideways
             // and never wraps over the plot.
@@ -183,7 +196,16 @@ export function cartesian(chart: CartesianChart, colors: ChartColors): EChartsCo
       data: chart.categories,
       axisTick: { show: false },
       axisLine: { lineStyle: { color: colors.line } },
-      axisLabel: { color: colors.inkSoft, fontFamily: FONT, fontSize: 12, hideOverlap: true },
+      axisLabel: {
+        color: colors.inkSoft,
+        fontFamily: FONT,
+        fontSize: 12,
+        hideOverlap: true,
+        lineHeight: 17,
+        formatter: sublabels
+          ? (value: string, index: number) => `${value}\n${sublabels[index] ?? ''}`
+          : undefined,
+      },
     },
     yAxis: {
       type: 'value',
@@ -223,6 +245,14 @@ export function cartesian(chart: CartesianChart, colors: ChartColors): EChartsCo
         lineStyle: series.reference ? { width: 1.5, type: 'dashed' } : { width: 2 },
         itemStyle: { borderColor: colors.surface, borderWidth: 2 },
         emphasis: { focus: 'series' },
+      })),
+      ...marks.map((series) => ({
+        type: 'scatter',
+        name: series.name,
+        data: series.values,
+        symbol: 'rect',
+        symbolSize: [26, 3],
+        z: 3,
       })),
     ],
   };

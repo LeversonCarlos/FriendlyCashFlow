@@ -12,57 +12,195 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { InsightsApi } from '../../core/api/insights.api';
-import { BudgetReport as Report } from '../../core/api/models';
+import { BudgetReportLine, BudgetReport as Report } from '../../core/api/models';
+import { YearMonth, firstDay, lastDay } from '../../core/format/dates';
 import { Formatter } from '../../core/format/formatter';
 import { DateRange } from '../../core/format/ranges';
 import { Catalog } from '../../core/ledger/catalog';
 import { Loadable } from '../../core/loadable';
 import { Translator } from '../../core/translator';
-import { Chart } from '../../shared/charts/chart';
 import { Icon } from '../../shared/icon';
 import { LoadState } from '../../shared/load-state';
-import { ReportCharts } from './report-charts';
+
+/** The bars are drawn up to this many times the ceiling; the line of the ceiling sits at 1. */
+const SCALE = 1.5;
+/** Within this distance of the ceiling a month counts as on it. */
+const ON_CEILING = 0.04;
+/** How far from the ceiling the colour of a month stops getting stronger. */
+const FAR = 0.4;
+/** The largest expenses without a ceiling get a line each; the rest are added up. */
+const UNPLANNED_SHOWN = 8;
+
+interface Row {
+  line: BudgetReportLine;
+  /** Average of the period over the ceiling: 1.13 is 13% past it. */
+  use: number;
+  /** Widths of the two parts of the bar, in % of the track: up to the ceiling and past it. */
+  within: number;
+  beyond: number;
+}
+
+interface Unplanned {
+  /** Null for what has no category; left out for the line that adds up the smaller ones. */
+  categoryId?: number | null;
+  text: string;
+  average: number;
+  /** Width of the bar against the largest of these, in %. */
+  width: number;
+}
 
 /**
- * The ceilings against what was really spent, month by month: whether the plan holds, which
- * categories break it and how often. Ceilings keep no history, so every month is measured
- * against the ceilings of today.
+ * The ceilings against what was really spent. Every category is measured against its own
+ * ceiling, so one line serves them all: first the period as a whole, then month by month.
+ * Ceilings keep no history, so every month is measured against the ceilings of today.
  */
 @Component({
   selector: 'fcf-budget-report',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    RouterLink,
-    MatButtonModule,
-    MatTooltipModule,
-    TranslocoDirective,
-    Chart,
-    Icon,
-    LoadState,
-  ],
+  imports: [RouterLink, MatButtonModule, MatTooltipModule, TranslocoDirective, Icon, LoadState],
   styles: `
-    // One mark per month of the period, in order: filled where the category went past its ceiling.
-    .marks {
-      display: inline-flex;
-      gap: 3px;
-      vertical-align: middle;
+    h2 {
+      margin: 10px 0 -10px;
+      font-size: 1.05rem;
     }
-    .marks span {
-      width: 8px;
-      height: 14px;
-      border-radius: 2px;
-      background: var(--fcf-line);
-    }
-    .marks span.over {
-      background: var(--fcf-critical);
-    }
+
     td.name.inner {
       padding-left: 20px;
       color: var(--fcf-ink-soft);
     }
+
+    // The bar of each category in a cell of its own: the ceiling is at the same place in all
+    // of them, so the dashed line runs down the column as one.
+    .scale {
+      position: relative;
+      width: 42%;
+      min-width: 150px;
+    }
+    .scale::after {
+      content: '';
+      position: absolute;
+      inset-block: 0;
+      left: var(--ceiling);
+      border-left: 1.5px dashed var(--fcf-ink-soft);
+    }
+    th.scale span {
+      position: absolute;
+      bottom: 8px;
+      left: calc(var(--ceiling) + 6px);
+      color: var(--fcf-ink-soft);
+      font-weight: 400;
+    }
+    .bar {
+      position: absolute;
+      top: 50%;
+      left: 0;
+      height: 12px;
+      margin-top: -6px;
+      background: var(--fcf-series-1);
+    }
+    .bar.over {
+      left: var(--ceiling);
+      border-radius: 0 4px 4px 0;
+      background: var(--fcf-critical);
+    }
+    .bar.whole {
+      border-radius: 0 4px 4px 0;
+    }
+    .unplanned .scale::after {
+      content: none;
+    }
+    .unplanned .bar {
+      border-radius: 0 4px 4px 0;
+      background: var(--fcf-critical);
+    }
+
+    // One square per month, per category: blue below the ceiling, red past it, stronger the
+    // further it is, and the colour of a line when the month ended on the ceiling.
+    .by-month {
+      th,
+      td {
+        padding: 2px 1px;
+        border-top: 0;
+      }
+      th.month {
+        min-width: 22px;
+        color: var(--fcf-ink-soft);
+        font-size: 0.78rem;
+        font-weight: 400;
+        text-align: center;
+      }
+      td.name {
+        padding-right: 12px;
+        white-space: nowrap;
+      }
+      tr.total td {
+        padding-bottom: 8px;
+        font-weight: 600;
+      }
+      td.count {
+        padding-left: 12px;
+        white-space: nowrap;
+      }
+    }
+    .month-cell {
+      display: block;
+      height: 24px;
+      border-radius: 3px;
+      background: var(--fcf-line);
+    }
+    .month-cell.under {
+      background: color-mix(in srgb, var(--fcf-series-1) var(--tone), transparent);
+    }
+    .month-cell.over {
+      background: color-mix(in srgb, var(--fcf-critical) var(--tone), transparent);
+    }
+    a.month-cell:hover,
+    a.month-cell:focus-visible {
+      outline: 2px solid var(--fcf-ink);
+      outline-offset: 1px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 16px;
+      color: var(--fcf-ink-soft);
+      font-size: 0.86rem;
+    }
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .legend .month-cell {
+      width: 14px;
+      height: 14px;
+      --tone: 65%;
+    }
+
     @media (max-width: 719px) {
-      .months-col {
+      .wide {
         display: none;
+      }
+      // On a phone the bar, the average and the share have to fit in the width of the screen.
+      .scale {
+        min-width: 64px;
+        width: 30%;
+      }
+      table.against {
+        th,
+        td {
+          padding-inline: 5px;
+        }
+      }
+      .by-month {
+        th.month {
+          min-width: 18px;
+          font-size: 0.68rem;
+        }
+        td.name {
+          padding-right: 6px;
+        }
       }
     }
   `,
@@ -102,68 +240,155 @@ import { ReportCharts } from './report-charts';
               }}</span>
             </div>
             <div class="figure">
-              <span class="label">{{ t('reports.budget.excess') }}</span>
-              <span class="value" [class.critical]="r.excess > 0">{{ fmt.money(r.excess) }}</span>
-              <span class="note">{{ t('reports.budget.excessNote') }}</span>
+              <span class="label">{{ t('reports.budget.unplanned') }}</span>
+              <span class="value">{{ fmt.money(unplannedAverage()) }}</span>
+              <span class="note">{{ t('reports.budget.unplannedNote') }}</span>
             </div>
           </section>
 
-          <fcf-chart [options]="chart()" [label]="t('reports.tabs.budget')" />
-
+          <h2>{{ t('reports.budget.againstTitle') }}</h2>
+          <p class="note">{{ t('reports.budget.againstNote') }}</p>
           <div class="table-scroll">
-            <table class="data">
+            <table class="data against" [style.--ceiling]="ceilingAt">
               <thead>
                 <tr>
                   <th>{{ t('entries.category') }}</th>
-                  <th class="end">{{ t('budget.ceiling') }}</th>
+                  <th class="scale">
+                    <span>{{ t('reports.budget.ceilingLine') }}</span>
+                  </th>
                   <th class="end">{{ t('reports.monthlyAverage') }}</th>
+                  <th class="end wide">{{ t('budget.ceiling') }}</th>
                   <th class="end">{{ t('reports.budget.use') }}</th>
-                  <th class="months-col">{{ t('reports.budget.monthByMonth') }}</th>
-                  <th class="end">{{ t('reports.budget.monthsOver') }}</th>
-                  <th class="end">{{ t('reports.budget.excess') }}</th>
                 </tr>
               </thead>
               <tbody>
-                @for (line of r.lines; track line.categoryId) {
+                @for (row of rows(); track row.line.categoryId) {
                   <tr>
-                    <td class="name" [class.inner]="!line.counted">
+                    <td class="name" [class.inner]="!row.line.counted">
                       <a
                         class="drill"
                         routerLink="/entries"
-                        [queryParams]="{
-                          view: 'search',
-                          category: line.categoryId,
-                          from: range().from,
-                          to: range().to,
-                        }"
-                        >{{ line.categoryText }}</a
+                        [queryParams]="entries(row.line.categoryId)"
+                        >{{ row.line.categoryText }}</a
                       >
                     </td>
-                    <td class="end num">{{ fmt.money(line.budget) }}</td>
-                    <td class="end num" [class.critical]="line.average > line.budget">
-                      {{ fmt.money(line.average) }}
+                    <td class="scale">
+                      <span
+                        class="bar"
+                        [class.whole]="!row.beyond"
+                        [style.width.%]="row.within"
+                      ></span>
+                      @if (row.beyond) {
+                        <span class="bar over" [style.width.%]="row.beyond"></span>
+                      }
                     </td>
-                    <td class="end num">
-                      {{ fmt.percent(line.budget ? line.average / line.budget : null) }}
+                    <td class="end num" [class.critical]="row.use > 1">
+                      {{ fmt.money(row.line.average) }}
                     </td>
-                    <td class="months-col">
-                      <span class="marks">
-                        @for (spent of line.monthly; track $index) {
-                          <span
-                            [class.over]="spent > line.budget"
-                            [matTooltip]="fmt.month(r.months[$index]) + ': ' + fmt.money(spent)"
-                          ></span>
-                        }
-                      </span>
-                    </td>
-                    <td class="end num">{{ line.monthsOver || '' }}</td>
-                    <td class="end num" [class.critical]="line.excess > 0">
-                      {{ line.excess ? fmt.money(line.excess) : '' }}
+                    <td class="end num wide">{{ fmt.money(row.line.budget) }}</td>
+                    <td class="end num" [class.critical]="row.use > 1">
+                      {{ fmt.percent(row.use) }}
                     </td>
                   </tr>
                 }
               </tbody>
             </table>
+          </div>
+
+          @if (unplanned().length > 0) {
+            <h2>{{ t('reports.budget.unplannedTitle') }}</h2>
+            <p class="note">{{ t('reports.budget.unplannedHint') }}</p>
+            <div class="table-scroll">
+              <table class="data unplanned">
+                <tbody>
+                  @for (item of unplanned(); track item.text) {
+                    <tr>
+                      <td class="name">
+                        @if (item.categoryId !== undefined) {
+                          <a
+                            class="drill"
+                            routerLink="/entries"
+                            [queryParams]="entries(item.categoryId)"
+                            >{{ item.text }}</a
+                          >
+                        } @else {
+                          {{ item.text }}
+                        }
+                      </td>
+                      <td class="scale">
+                        <span class="bar" [style.width.%]="item.width"></span>
+                      </td>
+                      <td class="end num">{{ fmt.money(item.average) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+
+          <h2>{{ t('reports.budget.monthByMonth') }}</h2>
+          <p class="note">{{ t('reports.budget.gridNote') }}</p>
+          <div class="table-scroll">
+            <table class="data by-month">
+              <thead>
+                <tr>
+                  <th>{{ t('entries.category') }}</th>
+                  @for (month of r.months; track $index) {
+                    <th class="month">{{ monthLabel(month, $index) }}</th>
+                  }
+                  <th class="end wide">{{ t('reports.budget.monthsOver') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="total">
+                  <td class="name">{{ t('reports.budget.allCeilings') }}</td>
+                  @for (spent of r.monthly; track $index) {
+                    <td>
+                      <span
+                        [class]="tone(spent, r.budget)"
+                        [style.--tone]="strength(spent, r.budget)"
+                        [matTooltip]="cell(r.months[$index], spent, r.budget)"
+                      ></span>
+                    </td>
+                  }
+                  <td class="end num count wide">
+                    {{ t('reports.budget.outOf', { count: r.monthsOver, total: r.months.length }) }}
+                  </td>
+                </tr>
+                @for (row of rows(); track row.line.categoryId) {
+                  <tr>
+                    <td class="name" [class.inner]="!row.line.counted">
+                      {{ row.line.categoryText }}
+                    </td>
+                    @for (spent of row.line.monthly; track $index) {
+                      <td>
+                        <a
+                          routerLink="/entries"
+                          [queryParams]="entries(row.line.categoryId, r.months[$index])"
+                          [class]="tone(spent, row.line.budget)"
+                          [style.--tone]="strength(spent, row.line.budget)"
+                          [matTooltip]="cell(r.months[$index], spent, row.line.budget)"
+                          [attr.aria-label]="cell(r.months[$index], spent, row.line.budget)"
+                        ></a>
+                      </td>
+                    }
+                    <td class="end num count wide">
+                      {{
+                        t('reports.budget.outOf', {
+                          count: row.line.monthsOver,
+                          total: r.months.length,
+                        })
+                      }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <div class="legend">
+            <span><i class="month-cell under"></i>{{ t('reports.budget.under') }}</span>
+            <span><i class="month-cell"></i>{{ t('reports.budget.onCeiling') }}</span>
+            <span><i class="month-cell over"></i>{{ t('reports.budget.over') }}</span>
           </div>
 
           <p class="note">{{ t('reports.budget.todayCeilings') }}</p>
@@ -176,39 +401,69 @@ export class BudgetReport {
   private readonly api = inject(InsightsApi);
   private readonly catalog = inject(Catalog);
   private readonly translator = inject(Translator);
-  private readonly charts = inject(ReportCharts);
   protected readonly fmt = inject(Formatter);
 
   readonly range = input.required<DateRange>();
   protected readonly data = new Loadable<Report>();
+  protected readonly ceilingAt = `${100 / SCALE}%`;
 
   protected readonly share = computed(() => {
     const report = this.data.value();
     return report?.budget ? report.average / report.budget : null;
   });
 
-  protected readonly chart = computed(() => {
-    const report = this.data.value();
-    const months = report?.months ?? [];
-    return this.charts.overMonths(
-      months,
-      [
-        {
-          name: this.translator.text('reports.budget.spent'),
-          values: report?.monthly ?? [],
-          color: 1,
-        },
-      ],
-      [
-        {
-          name: this.translator.text('budget.ceiling'),
-          values: months.map(() => report?.budget ?? 0),
-          color: 0,
-          reference: true,
-        },
-      ],
-    );
+  /**
+   * The ceilings that went furthest past, in money, come first; a ceiling inside another one
+   * stays under it, since it is a detail of it.
+   */
+  protected readonly rows = computed<Row[]>(() => {
+    const lines = this.data.value()?.lines ?? [];
+    const row = (line: BudgetReportLine): Row => {
+      const use = line.budget ? line.average / line.budget : 0;
+      return {
+        line,
+        use,
+        within: (Math.min(use, 1) / SCALE) * 100,
+        beyond: use > 1 ? ((Math.min(use, SCALE) - 1) / SCALE) * 100 : 0,
+      };
+    };
+    const past = (line: BudgetReportLine) => line.average - line.budget;
+    const details = lines.filter((line) => !line.counted);
+    return lines
+      .filter((line) => line.counted)
+      .sort((a, b) => past(b) - past(a))
+      .flatMap((line) => [
+        row(line),
+        ...details
+          .filter((detail) => detail.categoryText.startsWith(line.categoryText + ' / '))
+          .map(row),
+      ]);
   });
+
+  /** What no ceiling covers, as an average per month so that it reads like the ceilings do. */
+  protected readonly unplanned = computed<Unplanned[]>(() => {
+    const report = this.data.value();
+    const months = Math.max(1, report?.months.length ?? 1);
+    const items = report?.unplanned ?? [];
+    const shown: Omit<Unplanned, 'width'>[] = items.slice(0, UNPLANNED_SHOWN).map((item) => ({
+      categoryId: item.categoryId ?? null,
+      text: item.categoryText,
+      average: item.total / months,
+    }));
+    const rest = items.slice(UNPLANNED_SHOWN);
+    if (rest.length > 0) {
+      shown.push({
+        text: this.translator.text('reports.budget.others', { count: rest.length }),
+        average: rest.reduce((sum, item) => sum + item.total, 0) / months,
+      });
+    }
+    const largest = Math.max(0.01, ...shown.map((item) => item.average));
+    return shown.map((item) => ({ ...item, width: (item.average / largest) * 100 }));
+  });
+
+  protected readonly unplannedAverage = computed(() =>
+    this.unplanned().reduce((sum, item) => sum + item.average, 0),
+  );
 
   constructor() {
     effect(() => {
@@ -221,5 +476,33 @@ export class BudgetReport {
   protected load(): void {
     const { from, to } = this.range();
     void this.data.load(() => this.api.budget(from, to));
+  }
+
+  /** The entries behind a bar or a square: of the whole period, or of one month of it. */
+  protected entries(categoryId: number | null, month?: YearMonth): Record<string, unknown> {
+    const { from, to } = month ? { from: firstDay(month), to: lastDay(month) } : this.range();
+    const which = categoryId ? { category: categoryId } : { uncategorized: true };
+    return { view: 'search', from, to, ...which };
+  }
+
+  /** January carries the year when the period crosses one. */
+  protected monthLabel(month: YearMonth, index: number): string {
+    return this.fmt.monthShort(month, index > 0 && month.month === 1);
+  }
+
+  protected tone(spent: number, ceiling: number): string {
+    const distance = ceiling ? spent / ceiling - 1 : 0;
+    if (Math.abs(distance) <= ON_CEILING) return 'month-cell';
+    return distance > 0 ? 'month-cell over' : 'month-cell under';
+  }
+
+  protected strength(spent: number, ceiling: number): string {
+    const distance = Math.abs(ceiling ? spent / ceiling - 1 : 0);
+    return `${Math.round(18 + Math.min(distance / FAR, 1) * 62)}%`;
+  }
+
+  protected cell(month: YearMonth, spent: number, ceiling: number): string {
+    const share = this.fmt.percent(ceiling ? spent / ceiling : null);
+    return `${this.fmt.month(month)}: ${this.fmt.money(spent)} / ${this.fmt.money(ceiling)} (${share})`;
   }
 }

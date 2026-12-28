@@ -352,6 +352,14 @@ export interface BudgetReportLine {
   counted: boolean;
 }
 
+/** What was spent in an expense category that no ceiling covers; without `categoryId`, with no category. */
+export interface BudgetUnplanned {
+  categoryId?: number | null;
+  categoryText: string;
+  monthly: number[];
+  total: number;
+}
+
 /** The ceilings against what was spent, month by month. Ceilings have no history: the current ones. */
 export interface BudgetReport {
   months: { year: number; month: number }[];
@@ -361,6 +369,8 @@ export interface BudgetReport {
   monthsOver: number;
   excess: number;
   lines: BudgetReportLine[];
+  /** The expenses outside every ceiling, the largest first. */
+  unplanned: BudgetUnplanned[];
 }
 
 export interface CategoryReportItem {

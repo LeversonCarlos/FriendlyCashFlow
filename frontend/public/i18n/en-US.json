@@ -437,7 +437,7 @@
       "categories": "Where the money went and where it came from.",
       "netWorth": "What you have across every account, how it changed and how much the invested part earned.",
       "commitments": "What is already committed in the coming months.",
-      "years": "How each year did against the one before, as recorded or in today's money.",
+      "years": "How each year did against the one before and what each category cost along them, in today's money or as recorded.",
       "compare": "What grew and what shrank between two periods, category by category.",
       "seasonality": "What each month of the year usually costs, so none of them is a surprise.",
       "recurring": "What comes back almost every month whether you decide it or not: the floor of your budget.",
@@ -481,23 +481,7 @@
     "versusYearBefore": "Against the year before",
     "inflation": "{{index}} of the year",
     "monthsOnly": "{{count}} months",
-    "inPeriod": "In the period",
-    "yearByYear": "Year by year",
-    "measure": "What to show",
-    "measures": {
-      "shareOfIncome": "Share of the year's income",
-      "shareOfExpense": "Share of the year's expenses",
-      "amount": "Amount as recorded",
-      "real": "Amount in today's money"
-    },
-    "measureNotes": {
-      "shareOfIncome": "How much of everything that came in that year each category stood for.",
-      "shareOfExpense": "How much of everything that went out that year went to each category.",
-      "amount": "The total of each category in each year, as recorded.",
-      "real": "The total of each category in each year."
-    },
     "seeEntries": "See the entries",
-    "yearIncome": "Income of the year",
     "compareWith": "Compare with",
     "against": {
       "yearBefore": "Same period a year earlier",
@@ -547,20 +531,38 @@
       "ofCeiling": "{{share}} of the ceiling",
       "monthsOver": "Months over",
       "outOf": "{{count}} of {{total}}",
-      "excess": "Excess",
-      "excessNote": "How far the total went past the ceiling in those months",
-      "spent": "Spent in categories with a ceiling",
       "use": "Use of the ceiling",
       "monthByMonth": "Month by month",
       "todayCeilings": "Ceilings keep no history: every month of the period is measured against today's ceilings. A ceiling inside another shows indented and is not counted twice.",
       "empty": "Set how much you want to spend per category to see here, month by month, where the plan holds and where it breaks.",
-      "setCeilings": "Set ceilings"
+      "setCeilings": "Set ceilings",
+      "unplanned": "Outside the ceilings",
+      "unplannedNote": "Per month, in categories without a ceiling",
+      "againstTitle": "Each category against its own ceiling",
+      "againstNote": "Average spent per month in the period. The dashed line is the ceiling of each category; what goes past it is shown in red.",
+      "ceilingLine": "ceiling",
+      "unplannedTitle": "Without a ceiling",
+      "unplannedHint": "Expenses that no ceiling covers, as an average per month.",
+      "others": "{{count}} other categories",
+      "gridNote": "Each square is one month of the category against its ceiling. Click a square to see the entries.",
+      "allCeilings": "All ceilings",
+      "under": "below the ceiling",
+      "onCeiling": "on the ceiling",
+      "over": "above the ceiling"
     },
     "series": {
       "next": "Next",
       "left": "Left",
       "leftOf": "{{left}} of {{total}}",
       "noEnd": "no end"
+    },
+    "categoryYears": {
+      "title": "One category over the years",
+      "realNote": "The column is what the year cost in today's money; the stroke, what was paid then. Under each year, how much of that year's income it took.",
+      "nominalNote": "The column is what the year cost as recorded. Under each year, how much of that year's income it took.",
+      "paidThen": "Paid then",
+      "pickHint": "Click a category in the table to see it in the chart.",
+      "open": "Open {{name}}"
     }
   },
   "import": {

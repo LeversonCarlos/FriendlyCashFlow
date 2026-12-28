@@ -12,12 +12,18 @@ export class ReportCharts {
   private readonly theme = inject(ChartTheme);
 
   /** Columns and lines over any axis: years, months of the year, categories. */
-  over(categories: string[], bars: Series[], lines: Series[] = []): EChartsCoreOption {
+  over(
+    categories: string[],
+    bars: Series[],
+    lines: Series[] = [],
+    more: { marks?: Series[]; sublabels?: string[] } = {},
+  ): EChartsCoreOption {
     return cartesian(
       {
         categories,
         bars,
         lines,
+        ...more,
         money: (value) => this.fmt.money(value),
         compact: (value) => this.fmt.compact(value),
       },
