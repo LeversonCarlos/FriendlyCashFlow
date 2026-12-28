@@ -1,5 +1,7 @@
 using CashFlow.Application.Abstractions;
+using CashFlow.Application.Assistant;
 using CashFlow.Application.Auditing;
+using CashFlow.Infrastructure.Assistant;
 using CashFlow.Application.Insights;
 using CashFlow.Infrastructure.Insights;
 using CashFlow.Application.Ledger;
@@ -11,6 +13,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace CashFlow.Infrastructure;
 
@@ -22,7 +25,7 @@ public static class DependencyInjection
    {
       services.AddOptions<AuthOptions>()
          .Bind(configuration.GetSection(AuthOptions.Section))
-         .Validate(x => x.JwtSecret.Length >= 32, "Auth:JwtSecret must have at least 32 characters. Set it with user-secrets or the Auth__JwtSecret environment variable.")
+         .Validate(x => x.JwtSecret.Length >= 32, "Auth:JwtSecret must have at least 32 characters. Set it with the Auth__JwtSecret environment variable, or name a file for the installation to keep its own in Auth__JwtSecretFile.")
          .ValidateOnStart();
       services.AddOptions<CompatibilityOptions>().Bind(configuration.GetSection(CompatibilityOptions.Section));
 
@@ -37,6 +40,16 @@ public static class DependencyInjection
       services.AddSingleton<ILegacyPasswordHasher, LegacyPasswordHasher>();
       services.AddSingleton<IAccessTokenIssuer, JwtAccessTokenIssuer>();
       services.AddSingleton<IPdfTextReader, PdfTextReader>();
+      services.AddSingleton<ISecretProtector, AesSecretProtector>();
+      services.AddOptions<AssistantOptions>().Bind(configuration.GetSection(AssistantOptions.Section));
+      services.AddHttpClient<ILanguageModel, ChatModelClient>((provider, http) =>
+         {
+            var assistant = provider.GetRequiredService<IOptions<AssistantOptions>>().Value;
+            http.Timeout = TimeSpan.FromSeconds(Math.Clamp(assistant.TimeoutSeconds, 5, 300));
+            http.MaxResponseContentBufferSize = ChatModelClient.MaxResponseBytes;
+         })
+         // The key goes to the address that was chosen and nowhere a redirect would send it.
+         .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
       services.AddHttpClient<IIndexRateSource, BancoCentralIndexSource>(http =>
       {
          http.BaseAddress = new Uri(BancoCentralIndexSource.BaseAddress);

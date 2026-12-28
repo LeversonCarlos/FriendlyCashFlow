@@ -5,6 +5,7 @@ using CashFlow.Application.Categories;
 using CashFlow.Application.Identity;
 using CashFlow.Domain;
 using CashFlow.IntegrationTests.Support;
+using Microsoft.AspNetCore.Hosting;
 
 namespace CashFlow.IntegrationTests;
 
@@ -24,6 +25,23 @@ public class AuthTests(ApiFactory api)
 
       Assert.Equal(2, (await ana.Get<List<AccountDto>>("accounts")).Count);
       Assert.Contains(await ana.Get<List<CategoryDto>>("categories"), x => x.HierarchyText == "Moradia / Energia");
+   }
+
+   [Fact]
+   public async Task An_installation_can_stop_taking_new_accounts_and_says_so_before_anyone_signs_in()
+   {
+      Assert.True((await api.Anonymous().Get<AuthOptionsResponse>("auth/options")).AllowRegistration);
+      var ana = await api.RegisterAsync("Ana");
+
+      await using var closed = api.WithWebHostBuilder(host => host.UseSetting("Auth:AllowRegistration", "false"));
+      var visitor = new ApiSession(closed.CreateClient());
+      Assert.False((await visitor.Get<AuthOptionsResponse>("auth/options")).AllowRegistration);
+      await visitor.Fail(HttpStatusCode.Forbidden, HttpMethod.Post, "auth/register",
+         new RegisterRequest("Bia", $"{Guid.NewGuid():N}@example.com", ApiSession.DefaultPassword));
+
+      // Who already has an account keeps coming in.
+      await visitor.LoginAsync(ana.Email, ApiSession.DefaultPassword);
+      Assert.Equal("Ana", (await visitor.Get<MeDto>("me")).Name);
    }
 
    [Fact]

@@ -13,18 +13,28 @@ public sealed record ChangePasswordRequest(string CurrentPassword, string NewPas
 /// <summary>An open session. <c>AccessToken</c> is the bearer token for the next requests; the page keeps it in memory only.</summary>
 public sealed record SessionResponse(string AccessToken, DateTime ExpiresAt, MeDto User);
 
+/// <param name="AllowRegistration">Whether this installation takes new accounts.</param>
+public sealed record AuthOptionsResponse(bool AllowRegistration);
+
 internal static class AuthEndpoints
 {
    public static void MapAuth(this RouteGroupBuilder api)
    {
-      var auth = api.MapGroup("/auth").WithTags("Auth").RequireRateLimiting(RateLimits.Auth);
+      // The tight limit is for what takes a password. Renewing a session happens at every page load and
+      // needs a cookie nobody can guess, so it stays under the general limit.
+      var auth = api.MapGroup("/auth").WithTags("Auth");
+
+      auth.MapGet("/options", (IOptions<AuthOptions> options) => new AuthOptionsResponse(options.Value.AllowRegistration))
+         .WithSummary("What the sign-in screen needs to know before anyone signs in");
 
       auth.MapPost("/register", async (RegisterRequest body, IDispatcher dispatcher, SessionCookie cookie, CancellationToken ct) =>
             cookie.Open(await dispatcher.Send(new RegisterCommand(body.Name, body.Email, body.Password), ct)))
+         .RequireRateLimiting(RateLimits.Auth)
          .WithSummary("Create an account, with a workspace ready to use, and sign in");
 
       auth.MapPost("/login", async (LoginRequest body, IDispatcher dispatcher, SessionCookie cookie, CancellationToken ct) =>
             cookie.Open(await dispatcher.Send(new LoginCommand(body.Email, body.Password), ct)))
+         .RequireRateLimiting(RateLimits.Auth)
          .WithSummary("Sign in with e-mail and password");
 
       auth.MapPost("/refresh", async (IDispatcher dispatcher, SessionCookie cookie, CancellationToken ct) =>
