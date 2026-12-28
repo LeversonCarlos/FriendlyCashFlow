@@ -68,6 +68,11 @@ internal static class InsightEndpoints
          .WithSummary("What shows up almost every month: the floor of the budget")
          .WithDescription("Looks at the `months` full months before `to` (today by default) and keeps the descriptions present in at least `minMonths` of them.");
 
+      reports.MapGet("/inflation", (IDispatcher dispatcher, CancellationToken ct, int months = 12) =>
+            dispatcher.Send(new GetInflationQuery(months), ct))
+         .WithSummary("The price index of the workspace's currency accumulated over the last months")
+         .WithDescription("What a bill would have to rise to keep up with prices: the index over the `months` up to the last one published.");
+
       reports.MapGet("/yield", (DateOnly from, DateOnly to, IDispatcher dispatcher, CancellationToken ct) =>
             dispatcher.Send(new GetYieldReportQuery(from, to), ct))
          .WithSummary("What the investment accounts paid each year, against the reference rate of the workspace's currency")

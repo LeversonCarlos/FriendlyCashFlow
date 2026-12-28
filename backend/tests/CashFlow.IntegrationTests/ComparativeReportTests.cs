@@ -175,10 +175,20 @@ public class ComparativeReportTests(ApiFactory api)
       Assert.Equal((1_586.67m, 5_000m), (report.MonthlyExpense, report.MonthlyIncome));
       Assert.Equal(
       [
-         new RecurringItemDto(EntryType.Income, "Salário mensal", null, null, 6, 5_000m, 30_000m, 5_000m, new DateOnly(2025, 6, 5)),
-         new RecurringItemDto(EntryType.Expense, "Aluguel do apê", housing.Id, "Casa própria", 6, 1_500m, 9_000m, 1_500m, new DateOnly(2025, 6, 5)),
-         new RecurringItemDto(EntryType.Expense, "Internet fibra", null, null, 5, 86.67m, 520m, 120m, new DateOnly(2025, 5, 12))
+         // Each bill against the prices of the months it went through: 1% a month in the tests.
+         new RecurringItemDto(EntryType.Income, "Salário mensal", null, null, 6, 5_000m, 30_000m, 5_000m, new DateOnly(2025, 6, 5),
+            5_000m, new DateOnly(2025, 1, 5), 0m, 0.0510m),
+         new RecurringItemDto(EntryType.Expense, "Aluguel do apê", housing.Id, "Casa própria", 6, 1_500m, 9_000m, 1_500m, new DateOnly(2025, 6, 5),
+            1_500m, new DateOnly(2025, 1, 5), 0m, 0.0510m),
+         // The internet went up 20% in four months in which prices rose 4%.
+         new RecurringItemDto(EntryType.Expense, "Internet fibra", null, null, 5, 86.67m, 520m, 120m, new DateOnly(2025, 5, 12),
+            100m, new DateOnly(2025, 1, 12), 0.2m, 0.0406m)
       ], report.Items);
+      Assert.Equal("IPCA", report.PriceIndex);
+
+      // What a bill would have to rise to follow the prices of the last twelve months.
+      var inflation = await ana.Get<InflationDto>("reports/inflation?months=12");
+      Assert.Equal((true, 12, 0.1268m, new IndexReferenceDto("IPCA", 2025, 12)), (inflation.IndexAvailable, inflation.Months, inflation.Rate, inflation.Reference));
 
       // Asking for every month leaves the internet out; the limits are kept sane.
       var strict = await ana.Get<RecurringReportDto>("reports/recurring?months=6&minMonths=99&to=2025-07-15");

@@ -242,16 +242,22 @@ public sealed record GetRecurringReportQuery(int Months = 12, int MinMonths = 9,
 
 /// <param name="MonthlyAverage">Total divided by the months of the period.</param>
 /// <param name="LastValue">Value of the most recent entry.</param>
+/// <param name="FirstValue">Value of the first entry of the period.</param>
+/// <param name="Change">How much the value moved from the first to the last entry, as a fraction; null when it cannot be said.</param>
+/// <param name="Inflation">The price index accumulated between those two entries; null without an index.</param>
 public sealed record RecurringItemDto(
    EntryType Type, string Text, long? CategoryId, string? CategoryText, int MonthsPresent, decimal MonthlyAverage, decimal Total,
-   decimal LastValue, DateOnly LastDate);
+   decimal LastValue, DateOnly LastDate, decimal FirstValue, DateOnly FirstDate, decimal? Change, decimal? Inflation);
 
 /// <param name="MonthlyExpense">Sum of the monthly averages of the recurring expenses.</param>
 /// <param name="Items">Largest monthly average first.</param>
+/// <param name="PriceIndex">The price index of the workspace's currency the items are compared with; null when there is none.</param>
 public sealed record RecurringReportDto(
-   DateOnly From, DateOnly To, int Months, int MinMonths, decimal MonthlyExpense, decimal MonthlyIncome, IReadOnlyList<RecurringItemDto> Items);
+   DateOnly From, DateOnly To, int Months, int MinMonths, decimal MonthlyExpense, decimal MonthlyIncome, IReadOnlyList<RecurringItemDto> Items,
+   string? PriceIndex = null);
 
-internal sealed class GetRecurringReportHandler(IAppDbContext db, Lookups lookups, DateConvention dates) : IRequestHandler<GetRecurringReportQuery, RecurringReportDto>
+internal sealed class GetRecurringReportHandler(IAppDbContext db, Lookups lookups, DateConvention dates, IndexRates indices)
+   : IRequestHandler<GetRecurringReportQuery, RecurringReportDto>
 {
    public async Task<RecurringReportDto> Handle(GetRecurringReportQuery request, CancellationToken ct)
    {
@@ -266,18 +272,26 @@ internal sealed class GetRecurringReportHandler(IAppDbContext db, Lookups lookup
          .Select(x => new { x.Type, x.Text, x.CategoryID, x.SearchDate, x.EntryValue, x.EntryID })
          .ToListAsync(ct);
       var categories = await lookups.CategoriesAsync(ct);
+      var prices = await indices.SeriesAsync(IndexKind.Prices, ct);
 
       var items = entries
          .GroupBy(x => (x.Type, Text: x.Text.Trim().ToUpperInvariant(), x.CategoryID))
-         .Select(g => (Entries: g, Months: g.Select(x => (x.SearchDate.Year, x.SearchDate.Month)).Distinct().Count(), Last: g.OrderBy(x => x.SearchDate).ThenBy(x => x.EntryID).Last()))
+         .Select(g => (Entries: g.OrderBy(x => x.SearchDate).ThenBy(x => x.EntryID).ToList(), Months: g.Select(x => (x.SearchDate.Year, x.SearchDate.Month)).Distinct().Count()))
          .Where(x => x.Months >= minMonths)
          .Select(x =>
          {
+            var (first, last) = (x.Entries[0], x.Entries[^1]);
             var total = x.Entries.Sum(e => e.EntryValue);
+            // A bill is compared with the prices of the months it went through: those after its first entry, up to its last.
+            var between = MonthsAfter(first.SearchDate, last.SearchDate).ToList();
+            var moved = first.EntryValue > 0 && between.Count > 0;
             return new RecurringItemDto(
-               (EntryType)x.Last.Type, x.Last.Text.Trim(), x.Last.CategoryID,
-               x.Last.CategoryID.HasValue ? categories.GetValueOrDefault(x.Last.CategoryID.Value)?.HierarchyText : null,
-               x.Months, Math.Round(total / months, 2), total, x.Last.EntryValue, DateOnly.FromDateTime(x.Last.SearchDate));
+               (EntryType)last.Type, last.Text.Trim(), last.CategoryID,
+               last.CategoryID.HasValue ? categories.GetValueOrDefault(last.CategoryID.Value)?.HierarchyText : null,
+               x.Months, Math.Round(total / months, 2), total, last.EntryValue, DateOnly.FromDateTime(last.SearchDate),
+               first.EntryValue, DateOnly.FromDateTime(first.SearchDate),
+               moved ? Math.Round(last.EntryValue / first.EntryValue - 1, 4) : null,
+               moved ? prices?.Accumulated(between) : null);
          })
          .OrderByDescending(x => x.MonthlyAverage).ThenBy(x => x.Text)
          .ToList();
@@ -286,7 +300,39 @@ internal sealed class GetRecurringReportHandler(IAppDbContext db, Lookups lookup
          DateOnly.FromDateTime(start), DateOnly.FromDateTime(end.AddDays(-1)), months, minMonths,
          items.Where(x => x.Type == EntryType.Expense).Sum(x => x.MonthlyAverage),
          items.Where(x => x.Type == EntryType.Income).Sum(x => x.MonthlyAverage),
-         items);
+         items, prices?.Code);
+   }
+
+   private static IEnumerable<DateTime> MonthsAfter(DateTime first, DateTime last)
+   {
+      var end = new DateTime(last.Year, last.Month, 1);
+      for (var month = new DateTime(first.Year, first.Month, 1).AddMonths(1); month <= end; month = month.AddMonths(1)) yield return month;
+   }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Inflation of the last months: what a bill would be if it only followed the prices
+// ---------------------------------------------------------------------------------------------
+
+/// <param name="Months">How many months back from the last one published, 1 to 120.</param>
+public sealed record GetInflationQuery(int Months = 12) : IQuery<InflationDto>;
+
+/// <param name="IndexAvailable">False when the currency of the workspace has no price index, or it could not be obtained.</param>
+/// <param name="Rate">The index accumulated over those months, as a fraction: 0.0447 is 4.47%.</param>
+/// <param name="Reference">The index and the last month it was published for.</param>
+public sealed record InflationDto(bool IndexAvailable, int Months, decimal? Rate, IndexReferenceDto? Reference);
+
+internal sealed class GetInflationHandler(IndexRates indices) : IRequestHandler<GetInflationQuery, InflationDto>
+{
+   public async Task<InflationDto> Handle(GetInflationQuery request, CancellationToken ct)
+   {
+      var months = Math.Clamp(request.Months, 1, 120);
+      var prices = await indices.SeriesAsync(IndexKind.Prices, ct);
+      if (prices is null) return new InflationDto(false, months, null, null);
+
+      var last = new DateTime(prices.ReferenceYear, prices.ReferenceMonth, 1);
+      var rate = prices.Accumulated(Enumerable.Range(0, months).Select(back => last.AddMonths(-back)));
+      return new InflationDto(true, months, rate, IndexReferenceDto.Of(prices));
    }
 }
 
