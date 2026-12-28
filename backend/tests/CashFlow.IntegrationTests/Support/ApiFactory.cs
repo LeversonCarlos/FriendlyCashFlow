@@ -1,3 +1,4 @@
+using CashFlow.Application.Assistant;
 using CashFlow.Application.Insights;
 using CashFlow.Domain.Insights;
 using CashFlow.Infrastructure.Persistence;
@@ -32,13 +33,18 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
       builder.UseSetting("Compatibility:LegacyPasswordSalt", LegacySalt);
       builder.UseSetting("RateLimiting:PerMinute", "1000000");
       builder.UseSetting("RateLimiting:AuthPerMinute", "1000000");
-      // The public index API is never called from the tests.
+      // Nothing outside is ever called from the tests: neither the public index API nor a language model.
       builder.ConfigureTestServices(services =>
       {
          services.RemoveAll<IIndexRateSource>();
          services.AddSingleton<IIndexRateSource>(Indices);
+         services.RemoveAll<ILanguageModel>();
+         services.AddSingleton<ILanguageModel>(Model);
       });
    }
+
+   /// <summary>Stands in for the provider of a language model.</summary>
+   public FakeLanguageModel Model { get; } = new();
 
    /// <summary>Stands in for the public index API.</summary>
    public FakeIndexSource Indices { get; } = new();
@@ -109,6 +115,35 @@ public sealed class FakeIndexSource : IIndexRateSource
       IReadOnlyList<IndexReading> readings =
          [.. from year in Enumerable.Range(2020, 6) from month in Enumerable.Range(1, 12) select new IndexReading(year, month, rate)];
       return Task.FromResult(readings);
+   }
+}
+
+/// <summary>A language model that answers what the test tells it to, and remembers what it was asked.</summary>
+public sealed class FakeLanguageModel : ILanguageModel
+{
+   public string Answer { get; set; } = """{"ok":true}""";
+   public IReadOnlyList<string> Models { get; set; } = ["modelo-grande", "modelo-pequeno"];
+   public AssistantFailure? Failure { get; set; }
+   public List<(AssistantConnection Connection, string Instructions, string Content)> Asked { get; } = [];
+   public List<AssistantConnection> Listed { get; } = [];
+
+   public void Reset()
+   {
+      (Answer, Failure) = ("""{"ok":true}""", null);
+      Asked.Clear();
+      Listed.Clear();
+   }
+
+   public Task<string> AskAsync(AssistantConnection connection, string instructions, string content, CancellationToken ct)
+   {
+      Asked.Add((connection, instructions, content));
+      return Failure is { } failure ? throw new AssistantException(failure) : Task.FromResult(Answer);
+   }
+
+   public Task<IReadOnlyList<string>> ModelsAsync(AssistantConnection connection, CancellationToken ct)
+   {
+      Listed.Add(connection);
+      return Failure is { } failure ? throw new AssistantException(failure) : Task.FromResult(Models);
    }
 }
 

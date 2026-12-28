@@ -2,6 +2,7 @@ using CashFlow.Application.Abstractions;
 using CashFlow.Application.Auditing;
 using CashFlow.Application.Ledger;
 using CashFlow.Domain;
+using CashFlow.Domain.Assistant;
 using CashFlow.Domain.Auditing;
 using CashFlow.Domain.Common;
 using CashFlow.Domain.Identity;
@@ -46,6 +47,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
    public DbSet<AuditChange> AuditChanges => Set<AuditChange>();
    public DbSet<StatementAlias> StatementAliases => Set<StatementAlias>();
+   public DbSet<AssistantSetting> AssistantSettings => Set<AssistantSetting>();
    public DbSet<IndexRate> IndexRates => Set<IndexRate>();
 
    protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -63,6 +65,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
       modelBuilder.Entity<AuditLog>().HasQueryFilter(x => x.ResourceID == TenantId);
       modelBuilder.Entity<AuditChange>().HasQueryFilter(x => x.ResourceID == TenantId);
       modelBuilder.Entity<StatementAlias>().HasQueryFilter(x => x.ResourceID == TenantId);
+      modelBuilder.Entity<AssistantSetting>().HasQueryFilter(x => x.ResourceID == TenantId);
    }
 
    private void OwnedByTenant<T>(ModelBuilder modelBuilder) where T : LegacyEntity, ITenantOwned =>

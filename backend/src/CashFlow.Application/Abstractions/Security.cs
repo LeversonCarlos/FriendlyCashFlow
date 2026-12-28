@@ -77,8 +77,16 @@ public sealed class AuthOptions
 {
    public const string Section = "Auth";
 
-   /// <summary>Key that signs session tokens. At least 32 characters; never commit a real one.</summary>
+   /// <summary>
+   /// Key that signs session tokens and protects what is stored encrypted. At least 32 characters; never
+   /// commit a real one. Changing it ends every session and makes what was encrypted with it unreadable.
+   /// </summary>
    public string JwtSecret { get; set; } = string.Empty;
+   /// <summary>
+   /// Where the installation keeps a key it makes for itself when <see cref="JwtSecret"/> is not given.
+   /// The file must outlive restarts: in a container it belongs in a volume.
+   /// </summary>
+   public string JwtSecretFile { get; set; } = string.Empty;
    public string Issuer { get; set; } = "friendly-cash-flow";
    public string Audience { get; set; } = "friendly-cash-flow";
    public int AccessTokenMinutes { get; set; } = 15;

@@ -57,12 +57,31 @@ public static partial class StatementParser
          skipped = ReadText(content, reference, lines);
       }
 
+      return Result(format, lines, skipped, warnings);
+   }
+
+   /// <summary>The lines as a statement: capped, and totalled without the payments.</summary>
+   internal static ParsedStatement Result(string format, List<StatementLine> lines, int skipped, List<string> warnings)
+   {
       if (lines.Count > MaxLines)
       {
          warnings.Add(Common.Loc.T("O extrato tem mais de {0} linhas; as demais foram ignoradas.", MaxLines));
          lines.RemoveRange(MaxLines, lines.Count - MaxLines);
       }
       return new ParsedStatement(format, lines, lines.Where(x => x.Kind != StatementLine.Payment).Sum(x => x.Amount), skipped, warnings);
+   }
+
+   /// <summary>
+   /// A line read by something other than these rules, brought to their shape: a kind that exists (by the
+   /// sign when it does not), a purchase positive, a refund or a payment negative.
+   /// </summary>
+   internal static StatementLine Shaped(StatementLine line)
+   {
+      var kind = line.Kind is StatementLine.Purchase or StatementLine.Refund or StatementLine.Payment ? line.Kind
+         : line.Amount < 0 ? StatementLine.Refund
+         : StatementLine.Purchase;
+      var amount = Math.Abs(line.Amount);
+      return line with { Kind = kind, Amount = kind == StatementLine.Purchase ? amount : -amount, Description = Spaces().Replace(line.Description, " ").Trim() };
    }
 
    // ---- OFX -----------------------------------------------------------------------------------

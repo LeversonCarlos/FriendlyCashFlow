@@ -1,5 +1,6 @@
 using System.Text;
 using CashFlow.Application.Abstractions;
+using CashFlow.Application.Assistant;
 using CashFlow.Application.Auditing;
 using CashFlow.Application.Common;
 using CashFlow.Application.Entries;
@@ -9,6 +10,7 @@ using CashFlow.Domain;
 using CashFlow.Domain.Ledger;
 using CashFlow.Domain.Statements;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace CashFlow.Application.Statements;
 
@@ -25,16 +27,22 @@ public interface IPdfTextReader
 
 /// <summary>Reads a statement (CSV, OFX, PDF, or text copied from one). Nothing is stored.</summary>
 /// <param name="Year">Year of the invoice, for dates written without one.</param>
+/// <param name="Assisted">
+/// Hands the text to the language model of the workspace (or of the installation), in place of the rules.
+/// Only on request: the text of the statement leaves the installation.
+/// </param>
 [RequireRole(WorkspaceRole.Editor)]
-public sealed record ParseStatementQuery(string? Text, byte[]? File, int? Year = null, int? Month = null) : IQuery<ParsedStatement>
+public sealed record ParseStatementQuery(string? Text, byte[]? File, int? Year = null, int? Month = null, bool Assisted = false) : IQuery<ParsedStatement>
 {
    public const int MaxTextLength = 2 * 1024 * 1024;
    public const int MaxFileBytes = 5 * 1024 * 1024;
 }
 
-internal sealed class ParseStatementHandler(IPdfTextReader pdf, DateConvention dates) : IRequestHandler<ParseStatementQuery, ParsedStatement>
+internal sealed class ParseStatementHandler(
+   IPdfTextReader pdf, AssistantDirectory assistants, StatementReader reader, IOptions<AssistantOptions> assistantOptions, DateConvention dates)
+   : IRequestHandler<ParseStatementQuery, ParsedStatement>
 {
-   public Task<ParsedStatement> Handle(ParseStatementQuery request, CancellationToken ct)
+   public async Task<ParsedStatement> Handle(ParseStatementQuery request, CancellationToken ct)
    {
       var today = dates.Today;
       var reference = request.Year is { } year && request.Month is { } month
@@ -56,7 +64,29 @@ internal sealed class ParseStatementHandler(IPdfTextReader pdf, DateConvention d
       if (string.IsNullOrWhiteSpace(text)) throw Errors.Validation("text", "Envie o arquivo ou o texto do extrato.");
       if (text.Length > ParseStatementQuery.MaxTextLength) throw Errors.Validation("text", "O arquivo é grande demais (máximo de {0} MB).", ParseStatementQuery.MaxTextLength / 1024 / 1024);
 
-      return Task.FromResult(StatementParser.Parse(text, reference, format));
+      return request.Assisted ? await AssistedAsync(text, reference, ct) : StatementParser.Parse(text, reference, format);
+   }
+
+   private async Task<ParsedStatement> AssistedAsync(string text, DateOnly reference, CancellationToken ct)
+   {
+      var (info, connection) = await assistants.CurrentAsync(ct);
+      if (connection is null) throw Errors.Validation("assisted", "A leitura por inteligência artificial não está configurada.");
+      var limit = assistantOptions.Value.MaxCharacters;
+      if (text.Length > limit) throw Errors.Validation("text", "O extrato é longo demais para a leitura por inteligência artificial (máximo de {0} caracteres).", limit);
+
+      IReadOnlyList<StatementLine> read;
+      try
+      {
+         read = await reader.ReadAsync(connection, text, reference, ct);
+      }
+      catch (AssistantException)
+      {
+         throw Errors.Validation("assisted", "A leitura por inteligência artificial falhou. Tente de novo, ou cole o texto da fatura para a leitura comum.");
+      }
+
+      // The model says what each line is; the signs follow from that here, so the rest of the flow sees the shape the rules produce.
+      var lines = read.Select(StatementParser.Shaped).ToList();
+      return StatementParser.Result("assistant", lines, 0, [Loc.T("Lido por {0} em {1}. Confira as linhas antes de gravar.", info.Model, info.Host)]);
    }
 
    private static bool IsPdf(byte[] file) => file.Length > 4 && file[0] == '%' && file[1] == 'P' && file[2] == 'D' && file[3] == 'F';

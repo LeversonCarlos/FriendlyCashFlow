@@ -1,3 +1,4 @@
+using CashFlow.Domain.Assistant;
 using CashFlow.Domain.Auditing;
 using CashFlow.Domain.Identity;
 using CashFlow.Domain.Insights;
@@ -86,6 +87,22 @@ internal sealed class CategoryBudgetMap : IEntityTypeConfiguration<CategoryBudge
       builder.HasKey(x => new { x.ResourceID, x.CategoryID });
       builder.Property(x => x.ResourceID).KeyColumn();
       builder.Property(x => x.Value).HasColumnType(LegacyColumns.Money);
+   }
+}
+
+internal sealed class AssistantSettingMap : IEntityTypeConfiguration<AssistantSetting>
+{
+   public void Configure(EntityTypeBuilder<AssistantSetting> builder)
+   {
+      builder.ToTable("v8_AssistantSettings");
+      builder.HasKey(x => x.ResourceID);
+      builder.Property(x => x.ResourceID).KeyColumn();
+      builder.Property(x => x.Provider).HasMaxLength(30).IsUnicode(false).IsRequired();
+      builder.Property(x => x.Endpoint).HasMaxLength(AssistantSetting.MaxEndpointLength).IsUnicode(false).IsRequired();
+      builder.Property(x => x.Model).HasMaxLength(AssistantSetting.MaxModelLength).IsUnicode(false).IsRequired();
+      // Encrypted and encoded: longer than the key it holds.
+      builder.Property(x => x.KeyCipher).HasMaxLength(2000).IsUnicode(false).IsRequired();
+      builder.Property(x => x.KeyHint).HasMaxLength(8).IsUnicode(false).IsRequired();
    }
 }
 

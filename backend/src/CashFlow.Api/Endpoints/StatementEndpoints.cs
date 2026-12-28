@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace CashFlow.Api.Endpoints;
 
 public sealed record PayInvoiceRequest(long FromAccountId, decimal? Amount = null, DateOnly? Date = null);
-public sealed record ParseStatementRequest(string? Text, int? Year = null, int? Month = null);
+public sealed record ParseStatementRequest(string? Text, int? Year = null, int? Month = null, bool Assisted = false);
 public sealed record ReconcileStatementRequest(long AccountId, int Year, int Month, IReadOnlyList<StatementLine> Lines);
 public sealed record ApplyStatementRequest(long AccountId, int Year, int Month, IReadOnlyList<StatementDecision> Decisions);
 
@@ -47,7 +47,7 @@ internal static class StatementEndpoints
          .Produces<ParsedStatement>()
          .WithMetadata(new RequestSizeLimitAttribute(MaxParseBytes))
          .WithSummary("Read a bank or card statement into lines")
-         .WithDescription("Send JSON `{ text, year?, month? }` with the text copied from the statement, `multipart/form-data` with a `file` (CSV, OFX, TXT or PDF) and optional `year`/`month`, or the file itself as the body with `?year=&month=`. Nothing is stored.");
+         .WithDescription("Send JSON `{ text, year?, month? }` with the text copied from the statement, `multipart/form-data` with a `file` (CSV, OFX, TXT or PDF) and optional `year`/`month`, or the file itself as the body with `?year=&month=`. Nothing is stored. `assisted=true` (JSON property, form field or query string) hands the text to the language model of `GET /assistant` in place of the rules; it is refused when none is configured.");
 
       statements.MapPost("/reconcile", (ReconcileStatementRequest body, IDispatcher dispatcher, CancellationToken ct) =>
             dispatcher.Send(new ReconcileStatementQuery(body.AccountId, body.Year, body.Month, body.Lines), ct))
@@ -67,7 +67,7 @@ internal static class StatementEndpoints
          try
          {
             var body = await request.ReadFromJsonAsync<ParseStatementRequest>(ct) ?? throw Errors.Validation("text", "Envie o arquivo ou o texto do extrato.");
-            return new ParseStatementQuery(body.Text, null, body.Year, body.Month);
+            return new ParseStatementQuery(body.Text, null, body.Year, body.Month, body.Assisted);
          }
          catch (JsonException)
          {
@@ -79,7 +79,7 @@ internal static class StatementEndpoints
          // The file itself as the body (text/csv, text/plain, application/pdf...), with the invoice in the query string.
          using var raw = new MemoryStream();
          await request.Body.CopyToAsync(raw, ct);
-         return new ParseStatementQuery(null, raw.ToArray(), Number(request.Query["year"]), Number(request.Query["month"]));
+         return new ParseStatementQuery(null, raw.ToArray(), Number(request.Query["year"]), Number(request.Query["month"]), Flag(request.Query["assisted"]));
       }
 
       var form = await request.ReadFormAsync(ct);
@@ -91,8 +91,11 @@ internal static class StatementEndpoints
          await stream.CopyToAsync(buffer, ct);
          content = buffer.ToArray();
       }
-      return new ParseStatementQuery(form["text"].ToString() is { Length: > 0 } text ? text : null, content, Number(form["year"]), Number(form["month"]));
+      return new ParseStatementQuery(
+         form["text"].ToString() is { Length: > 0 } text ? text : null, content, Number(form["year"]), Number(form["month"]), Flag(form["assisted"]));
    }
+
+   private static bool Flag(string? value) => bool.TryParse(value, out var flag) && flag;
 
    private static int? Number(string? value) => int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : null;
 }

@@ -1,3 +1,4 @@
+using CashFlow.Domain.Assistant;
 using CashFlow.Domain.Auditing;
 using CashFlow.Domain.Insights;
 using CashFlow.Domain.Statements;
@@ -34,6 +35,7 @@ public interface IAppDbContext
    DbSet<AuditLog> AuditLogs { get; }
    DbSet<AuditChange> AuditChanges { get; }
    DbSet<StatementAlias> StatementAliases { get; }
+   DbSet<AssistantSetting> AssistantSettings { get; }
    DbSet<IndexRate> IndexRates { get; }
 
    DatabaseFacade Database { get; }
