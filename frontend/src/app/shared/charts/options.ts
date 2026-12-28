@@ -8,6 +8,11 @@ export interface Series {
   color: number;
   /** Bars stacked on the same key share a column. */
   stack?: string;
+  /**
+   * A line the others are read against (a price index, a target): dashed, in the grey of the
+   * axis and without markers, so that it never passes for one more thing being measured.
+   */
+  reference?: boolean;
 }
 
 export interface CartesianChart {
@@ -37,7 +42,9 @@ export function cartesian(chart: CartesianChart, colors: ChartColors): EChartsCo
     aria: { enabled: true },
     animationDuration: 300,
     textStyle: { fontFamily: FONT, color: colors.ink },
-    color: [...bars, ...lines].map((series) => colors.series[series.color]),
+    color: [...bars, ...lines].map((series) =>
+      series.reference ? colors.inkSoft : colors.series[series.color],
+    ),
     grid: {
       left: 8,
       right: 12,
@@ -48,8 +55,16 @@ export function cartesian(chart: CartesianChart, colors: ChartColors): EChartsCo
     legend:
       bars.length + lines.length > 1
         ? {
+            // Where the names do not fit in one line (a phone), the legend pages sideways
+            // and never wraps over the plot.
+            type: 'scroll',
             top: 0,
             left: 0,
+            right: 0,
+            pageIconSize: 10,
+            pageIconColor: colors.inkSoft,
+            pageIconInactiveColor: colors.line,
+            pageTextStyle: { color: colors.inkSoft, fontFamily: FONT, fontSize: 12 },
             icon: 'roundRect',
             itemWidth: 10,
             itemHeight: 10,
@@ -111,8 +126,8 @@ export function cartesian(chart: CartesianChart, colors: ChartColors): EChartsCo
         data: series.values,
         symbol: 'circle',
         symbolSize: 8,
-        showSymbol: series.values.length <= 13,
-        lineStyle: { width: 2 },
+        showSymbol: !series.reference && series.values.length <= 13,
+        lineStyle: series.reference ? { width: 1.5, type: 'dashed' } : { width: 2 },
         itemStyle: { borderColor: colors.surface, borderWidth: 2 },
         emphasis: { focus: 'series' },
       })),

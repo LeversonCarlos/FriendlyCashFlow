@@ -70,7 +70,13 @@ export class Chart {
       this.resizing.observe(this.host);
     });
 
-    effect(() => this.chart?.setOption(this.options(), { notMerge: true }));
+    // The options are read before anything else: with `this.chart?.setOption(this.options())`
+    // the first run, when there is no chart yet, never reached the signal, so the effect had
+    // nothing to wait for and a chart was drawn once and never again.
+    effect(() => {
+      const options = this.options();
+      this.chart?.setOption(options, { notMerge: true });
+    });
 
     inject(DestroyRef).onDestroy(() => {
       this.resizing?.disconnect();
