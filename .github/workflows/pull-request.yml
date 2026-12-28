@@ -11,12 +11,17 @@ jobs:
     steps:
 
       - name: Retrieve Sources
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
 
       - name: Setup Dotnet
-        uses: actions/setup-dotnet@v1
+        uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '6.0.x'
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 16
 
       - name: Frontend Packages
         working-directory: 'srcs/ClientApp'

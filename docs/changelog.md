@@ -1,1 +1,3 @@
-- Refactor the monthly target chart to show details of the income data on each month
+- fix: Standard deviation on analysis reports
+- chores: Upgrade angular version to v14
+- fix: Avoid clearing the relatedValue preventing raise duplicated focus event

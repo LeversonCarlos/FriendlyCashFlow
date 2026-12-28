@@ -13,12 +13,16 @@ import { AnalyticsComponent } from './analytics.component';
 import { MonthlyBudgetComponent } from './monthly-budget/monthly-budget.component';
 import { PatrimonyComponent } from './patrimony/patrimony.component';
 import { ApplicationYieldComponent } from './application-yield/application-yield.component';
+import { YearlyBudgetComponent } from './yearly-budget/yearly-budget.component';
+import { YearlyBudgetTotalsComponent } from './yearly-budget/totals/totals.component';
 
 @NgModule({
    declarations: [AnalyticsComponent, AnalyticsFiltersComponent,
       CategoryGoalsComponent, EntriesParetoComponent,
       MonthlyBudgetComponent, MonthlyTargetComponent, ApplicationYieldComponent,
-      PatrimonyComponent],
+      PatrimonyComponent,
+      YearlyBudgetComponent, YearlyBudgetTotalsComponent
+   ],
    imports: [
       CommonModule, SharedModule, CommonSecureModule,
       AnalyticsRouting
