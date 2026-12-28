@@ -30,9 +30,6 @@ import { ACCOUNT_ICON, ACCOUNT_TYPES } from '../../shared/account-types';
   ],
   templateUrl: './accounts-page.html',
   styles: `
-    fcf-icon {
-      vertical-align: -3px;
-    }
     .group {
       margin-bottom: 16px;
     }

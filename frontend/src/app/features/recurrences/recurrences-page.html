@@ -104,14 +104,24 @@
                       </div>
 
                       @if (session.canEdit() && item.remaining > 0) {
-                        <button
-                          matButton
-                          type="button"
-                          [matTooltip]="t('recurrences.endTooltip')"
-                          (click)="end(item)"
-                        >
-                          {{ t('recurrences.end') }}
-                        </button>
+                        <div class="row-actions">
+                          <button
+                            matButton
+                            type="button"
+                            [matTooltip]="t('recurrences.review.tooltip')"
+                            (click)="review(item)"
+                          >
+                            {{ t('recurrences.review.action') }}
+                          </button>
+                          <button
+                            matButton
+                            type="button"
+                            [matTooltip]="t('recurrences.endTooltip')"
+                            (click)="end(item)"
+                          >
+                            {{ t('recurrences.end') }}
+                          </button>
+                        </div>
                       }
                     </li>
                   }

@@ -24,13 +24,23 @@
   }
 }
 
+// One set of columns for the head, for the categories with a ceiling and for the ones without:
+// what was spent, the ceiling, and two places for actions, each always in the same place.
 .lines-head,
 .line {
+  --ceiling-inset: 9px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 8em 8em 84px;
+  // In pixels: the head is set in a smaller size than the lines, and a column in em would not match.
+  grid-template-columns: minmax(0, 1fr) 112px 112px 76px;
   align-items: center;
   gap: 4px 14px;
   padding: 10px 18px;
+}
+
+// The ceiling is a button with a frame: its head steps in as much as the frame does, so the
+// word sits over the figures.
+.lines-head .over-ceiling {
+  padding-right: var(--ceiling-inset);
 }
 
 .lines-head {
@@ -71,7 +81,7 @@
 }
 
 .ceiling {
-  padding: 6px 8px;
+  padding: 6px calc(var(--ceiling-inset) - 1px);
   border: 1px dashed transparent;
   border-radius: 8px;
   background: none;
@@ -92,6 +102,7 @@
     border-color: var(--fcf-line-strong);
     color: var(--fcf-brand);
     font-size: 0.86rem;
+    text-align: center;
   }
 }
 
@@ -106,24 +117,28 @@
   text-align: right;
 }
 
+// Two places, whatever the line has to offer: using the average is always the first, removing
+// the ceiling the second.
 .row-actions {
-  display: flex;
-  justify-content: flex-end;
+  display: grid;
+  grid-template-columns: repeat(2, 36px);
+  gap: 4px;
+
+  .use-average {
+    grid-column: 1;
+  }
+
+  .remove {
+    grid-column: 2;
+  }
 }
 
 .add {
   padding: 18px;
 
   .add-fields {
-    display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 12px;
     margin: 12px 0 8px;
-  }
-
-  button {
-    height: 48px;
   }
 }
 
@@ -138,6 +153,10 @@
     .what {
       grid-column: 1 / -1;
     }
+  }
+
+  .row-actions {
+    justify-content: end;
   }
 
   .add .add-fields {

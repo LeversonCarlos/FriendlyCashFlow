@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatDialog } from '@angular/material/dialog';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
@@ -23,6 +24,7 @@ import { Notifier } from '../../core/notifier';
 import { Confirm } from '../../shared/confirm';
 import { Icon } from '../../shared/icon';
 import { LoadState } from '../../shared/load-state';
+import { SeriesDialog } from './series-dialog';
 
 /** What repeats: fixed bills with no end, and purchases paid in installments. */
 @Component({
@@ -39,9 +41,6 @@ import { LoadState } from '../../shared/load-state';
   ],
   templateUrl: './recurrences-page.html',
   styles: `
-    fcf-icon {
-      vertical-align: -3px;
-    }
     .panel {
       margin-bottom: 16px;
     }
@@ -74,6 +73,10 @@ import { LoadState } from '../../shared/load-state';
     .progress {
       width: 90px;
     }
+    .row-actions {
+      display: flex;
+      flex: none;
+    }
     .list a.title {
       color: inherit;
       text-decoration: none;
@@ -92,6 +95,7 @@ export class RecurrencesPage {
   private readonly api = inject(RecurrencesApi);
   private readonly notifier = inject(Notifier);
   private readonly confirm = inject(Confirm);
+  private readonly dialog = inject(MatDialog);
   private readonly catalog = inject(Catalog);
   protected readonly session = inject(Session);
   protected readonly fmt = inject(Formatter);
@@ -144,6 +148,14 @@ export class RecurrencesPage {
 
   protected reload(): void {
     void this.series.load(() => this.api.list(!this.includeEnded()));
+  }
+
+  /** More installments, another value, an end or none: the series as a whole. */
+  protected review(item: Recurrence): void {
+    this.dialog
+      .open<SeriesDialog, Recurrence, boolean>(SeriesDialog, { data: item, width: '460px' })
+      .afterClosed()
+      .subscribe((saved) => saved && this.catalog.ledgerChanged());
   }
 
   protected async end(item: Recurrence): Promise<void> {

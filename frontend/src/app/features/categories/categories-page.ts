@@ -19,9 +19,6 @@ import { CategoryDialog, CategoryDraft } from './category-dialog';
   imports: [MatButtonModule, MatTooltipModule, TranslocoDirective, Icon],
   templateUrl: './categories-page.html',
   styles: `
-    fcf-icon {
-      vertical-align: -3px;
-    }
     .columns {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -31,6 +28,43 @@ import { CategoryDialog, CategoryDraft } from './category-dialog';
     @media (max-width: 899px) {
       .columns {
         grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    // Side by side, each list scrolls on its own and the page stays put: walking down the
+    // expenses does not take the income out of sight. Stacked, on a phone, the page scrolls.
+    @media (min-width: 900px) {
+      .screen-body {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .page {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        min-height: 0;
+      }
+      .columns {
+        flex: 1;
+        grid-template-rows: minmax(0, 1fr);
+        min-height: 0;
+      }
+      .panel {
+        display: flex;
+        flex-direction: column;
+        max-height: 100%;
+        overflow: hidden;
+      }
+      .panel-head {
+        flex: none;
+        padding-bottom: 8px;
+        border-bottom: 1px solid var(--fcf-line);
+      }
+      .list {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        scrollbar-gutter: stable;
       }
     }
     .list > li {
