@@ -7,7 +7,7 @@ if (existsSync('.env.local')) process.loadEnvFile('.env.local');
 /**
  * Three projects against an application already running (FCF_BASE_URL, default the dev server):
  *
- *   journey   what a new user does, with made-up data. Runs anywhere, CI included.
+ *   journey   what a new user does, with made-up data. Runs anywhere.
  *   evidence  walks an existing account and saves a picture of every screen for the user guide.
  *             It needs FCF_EVIDENCE_EMAIL and FCF_EVIDENCE_PASSWORD and writes to ./evidence,
  *             which is never committed: the pictures show whatever data that account holds.

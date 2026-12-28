@@ -157,7 +157,7 @@ The integration tests create and drop their own `Tests_*` databases on LocalDB, 
 ## Automation
 | Workflow | When | What |
 | --- | --- | --- |
-| `pull-request.yml` | every pull request | backend build and tests, frontend formatting, dictionaries, tests and build, the container built and started with its database, then the end-to-end journey |
+| `pull-request.yml` | every pull request | backend build and tests, frontend formatting, dictionaries, tests and build, the container built and started with its database |
 | `release.yml` | every push to the release branch (`releases/v7`) | numbers the version by the run (`v7.0.x`), packages the API with the frontend inside, attaches it to a GitHub release and publishes it to the web app on Azure with the `AZURE_*` secrets of the repository |
 | `codeql.yml` | pushes, pull requests, weekly | security analysis of the C# and TypeScript |
 

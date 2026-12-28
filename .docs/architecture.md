@@ -23,7 +23,7 @@ flowchart LR
 | --- | --- |
 | [`backend/`](../backend) | The API: `CashFlow.Domain`, `.Application`, `.Infrastructure`, `.Api`, and their tests |
 | [`frontend/`](../frontend) | The Angular application (PWA, pt-BR and en-US) |
-| [`e2e/`](../e2e) | Playwright: the journey of a new user, which every pull request runs against the API and the frontend started from the sources, and the scripts that take the pictures, the animations and the icons of the README |
+| [`e2e/`](../e2e) | Playwright: the journey of a new user, run by hand with `npm test` against the API and the frontend started from the sources, and the scripts that take the pictures, the animations and the icons of the README |
 | [`.docker/`](../.docker) | The Dockerfile and the docker compose that brings the application up with a database of its own |
 | [`.github/`](../.github) | The workflows: checks on every push, the release package, security analysis and dependency updates |
 | [`.docs/`](.) | [Installation](./installation.md), this page, [the API for programs and AI agents](./api-for-agents.md), the [history](./history.md), the [changelog](./changelog.md) and the pictures of the README |

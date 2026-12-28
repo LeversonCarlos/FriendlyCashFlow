@@ -126,10 +126,17 @@ test('the month picker jumps to any year and comes back', async () => {
   await page.locator('fcf-month-picker .name').click();
   const calendar = page.locator('mat-datepicker-content');
   await calendar.getByRole('button', { name: /^Escolher o mês e o ano/ }).click();
-  while (!(await calendar.getByRole('button', { name: '2001', exact: true }).isVisible())) {
+  // Each step back is waited for: on a slow machine a second click before the years have changed
+  // goes past the one that is wanted.
+  const years = calendar.locator('.period');
+  const wanted = calendar.getByRole('button', { name: '2001', exact: true });
+  await expect(years).toHaveText(/\d{4}\D+\d{4}/);
+  for (let step = 0; step < 6 && !(await wanted.isVisible()); step++) {
+    const shown = await years.innerText();
     await calendar.getByRole('button', { name: '24 anos antes' }).click();
+    await expect(years).not.toHaveText(shown);
   }
-  await calendar.getByRole('button', { name: '2001', exact: true }).click();
+  await wanted.click();
   await calendar.getByRole('button', { name: 'março de 2001' }).click();
   await expect(calendar).toBeHidden();
   await expect(page).toHaveURL(/m=2001-03/);
