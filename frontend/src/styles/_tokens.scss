@@ -52,9 +52,13 @@
   --fcf-font-display: 'Bricolage Grotesque Variable', var(--fcf-font-text);
 
   --fcf-radius-control: 8px;
-  --fcf-radius-panel: 14px;
-  --fcf-rail-width: 232px;
+  --fcf-radius-panel: 12px;
+  --fcf-rail-width: 220px;
   --fcf-page-width: 1180px;
+  // Heights that repeat: the bar at the top of every screen and the controls that sit on it.
+  --fcf-head-height: 56px;
+  --fcf-control-height: 36px;
+  --fcf-gutter: 24px;
   --fcf-shadow-float: 0 12px 32px -12px light-dark(rgb(19 32 42 / 28%), rgb(0 0 0 / 70%));
 }
 

@@ -35,14 +35,30 @@ export class Formatter {
   private readonly ratio = computed(
     () => new Intl.NumberFormat(this.language(), { style: 'percent', maximumFractionDigits: 0 }),
   );
-  private readonly shortDate = computed(
-    () => new Intl.DateTimeFormat(this.language(), { day: '2-digit', month: 'short' }),
+  private readonly fineRatio = computed(
+    () =>
+      new Intl.NumberFormat(this.language(), {
+        style: 'percent',
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      }),
   );
-  private readonly fullDate = computed(
-    () => new Intl.DateTimeFormat(this.language(), { dateStyle: 'medium' }),
+  private readonly onlyMonth = computed(
+    () => new Intl.DateTimeFormat(this.language(), { month: 'long' }),
+  );
+  private readonly shortDate = computed(
+    () =>
+      new Intl.DateTimeFormat(this.language(), {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+      }),
   );
   private readonly weekday = computed(
     () => new Intl.DateTimeFormat(this.language(), { weekday: 'long', day: 'numeric' }),
+  );
+  private readonly shortWeekday = computed(
+    () => new Intl.DateTimeFormat(this.language(), { weekday: 'short' }),
   );
   private readonly longMonth = computed(
     () => new Intl.DateTimeFormat(this.language(), { month: 'long', year: 'numeric' }),
@@ -77,11 +93,26 @@ export class Formatter {
     return value == null ? '–' : this.ratio().format(value);
   }
 
-  date(iso: IsoDate | null | undefined): string {
-    return iso ? this.fullDate().format(fromIso(iso)) : '';
+  /** A rate with one decimal, "4,8%": for inflation, yields and shares, where the decimal matters. */
+  rate(value: number | null | undefined): string {
+    return value == null ? '–' : this.fineRatio().format(value);
   }
 
-  dayMonth(iso: IsoDate | null | undefined): string {
+  /** How much something grew or shrank against what it is compared with: "▲ 4,8%", "▼ 2,1%". */
+  change(value: number | null | undefined): string {
+    if (value == null) return '–';
+    const arrow = value > 0 ? '▲' : value < 0 ? '▼' : '';
+    // Past ten times as much the exact figure says nothing more: R$ 17 to R$ 3.000 is "a lot".
+    const size = Math.abs(value);
+    const text = size > 9.99 ? `>${this.ratio().format(9.99)}` : this.fineRatio().format(size);
+    return `${arrow} ${text}`.trim();
+  }
+
+  /**
+   * A whole date, the short way of the language: "05/12/2026". It is the only way a date with
+   * its year is written, so that every one reads the same and takes the same room in a column.
+   */
+  date(iso: IsoDate | null | undefined): string {
     return iso ? this.shortDate().format(fromIso(iso)) : '';
   }
 
@@ -89,8 +120,19 @@ export class Formatter {
     return this.weekday().format(fromIso(iso));
   }
 
+  /** "qui", "Thu": beside the number of the day in a statement. */
+  weekdayShort(iso: IsoDate): string {
+    return this.shortWeekday().format(fromIso(iso)).replace('.', '').toLowerCase();
+  }
+
   month({ year, month }: YearMonth): string {
     const text = this.longMonth().format(new Date(year, month - 1, 1));
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  }
+
+  /** "Março": a month of any year, as in what every March usually costs. */
+  monthName(month: number): string {
+    const text = this.onlyMonth().format(new Date(2000, month - 1, 1));
     return text.charAt(0).toUpperCase() + text.slice(1);
   }
 

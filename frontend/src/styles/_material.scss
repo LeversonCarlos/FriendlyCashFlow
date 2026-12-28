@@ -81,9 +81,45 @@ html {
 .mat-mdc-dialog-content {
   --mat-dialog-supporting-text-color: var(--fcf-ink);
 
-  // Floating labels and focus rings reach a few pixels past the first and last field;
-  // without this room they start a scrollbar in a dialog that fits.
-  padding-block: 6px;
+  // Floating labels, focus rings and the touch area of a checkbox reach a few pixels past the
+  // first and last field; without this room they start a scrollbar in a dialog that fits.
+  // Material sets the padding with three classes, so only !important gets through.
+  padding-block: 8px !important;
+}
+
+// Material stops the body of a dialog at 65% of the window, which starts a scrollbar inside a
+// small form with the window half empty. The body takes what the window has left once the title
+// and the buttons (125px together) and a thin margin are counted, and scrolls only past that.
+// Material's own rule has two classes, so this one needs three to win.
+.mat-mdc-dialog-container .mat-mdc-dialog-content.mdc-dialog__content {
+  max-height: calc(100dvh - 140px);
+
+  // On a phone the dialog is the whole screen and there is no margin to keep.
+  @media (max-width: 599px) {
+    max-height: calc(100dvh - 125px);
+  }
+}
+
+// Inside a dialog the fields sit a little closer, so that a form with everything open still fits
+// a laptop window.
+// The buttons of every dialog end where its fields end: the same margin as the body, so the
+// last button and the last field share an edge. One rule, here, for all of them.
+.mat-mdc-dialog-container .mat-mdc-dialog-actions {
+  gap: 8px;
+  padding: 12px 24px 16px;
+
+  // The gap is the whole distance: Material's own 8px after the first button would add to it.
+  .mat-mdc-button-base + .mat-mdc-button-base {
+    margin-left: 0;
+  }
+}
+
+.mat-mdc-dialog-content .form-grid {
+  gap: 12px;
+
+  @media (max-width: 599px) {
+    gap: 10px;
+  }
 }
 
 .mat-mdc-form-field {
@@ -94,4 +130,41 @@ html {
 .mdc-text-field--outlined {
   --mat-form-field-container-height: 48px;
   --mat-form-field-container-vertical-padding: 12px;
+}
+
+// A form field on a line that is not a form (a row of a table): it takes the height of the
+// controls beside it and gives up the line kept underneath for hints. It has no label above,
+// which has no room at this height: what an empty field says is its placeholder.
+.compact-field {
+  .mdc-text-field--outlined {
+    --mat-form-field-container-height: 40px;
+    --mat-form-field-container-vertical-padding: 8px;
+  }
+
+  .mat-mdc-form-field-subscript-wrapper {
+    display: none;
+  }
+}
+
+// On a phone Material gives the sheet of a calendar the height of a grid of days, too.
+.mat-datepicker-content-touch .mat-datepicker-content-container:has(.month-calendar) {
+  height: auto;
+  min-height: 0;
+}
+
+// The calendar of the month picker only ever shows months and years: it does not need the
+// height of a grid of days, nor the year repeated above the months it already has at the top.
+// Material puts the class on the calendar itself and sizes it with two classes, and again for
+// the sheet of a phone: hence three here.
+.mat-datepicker-content .mat-calendar.month-calendar {
+  height: auto;
+  min-height: 0;
+
+  .mat-calendar-body-label {
+    display: none;
+  }
+
+  .mat-calendar-content {
+    padding-bottom: 4px;
+  }
 }
