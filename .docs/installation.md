@@ -1,17 +1,50 @@
 # Cash Flow - Installation
 [GoBack](../README.md)  
 
+## What you need
+Which tools depends on how you want to run it. With Docker, the first two are enough.
+
+| Tool | Needed for | Where to get it | To check it is there |
+| --- | --- | --- | --- |
+| Git | getting the sources | https://git-scm.com/downloads | `git --version` |
+| Docker, with Compose | running with Docker | [Docker Desktop](https://docs.docker.com/get-started/get-docker/) on Windows and macOS (Compose comes with it); on Linux, [Docker Engine](https://docs.docker.com/engine/install/) and its Compose plugin | `docker compose version` |
+| .NET SDK 10 | running from the sources | https://dotnet.microsoft.com/download/dotnet/10.0 | `dotnet --version` |
+| Node.js 22 | running from the sources | https://nodejs.org/en/download | `node --version` |
+| SQL Server | running from the sources | [Express or Developer edition](https://www.microsoft.com/sql-server/sql-server-downloads), both free; LocalDB, which comes with Visual Studio, is enough | |
+
+Without Git, the sources can also be downloaded as a zip from the **Code** button of the repository on GitHub.
+
 ## With Docker
-Requirements: Docker with Compose. The application and a SQL Server of its own (Express edition) come up together:
+The application and a SQL Server of its own (Express edition) come up together.
 
-``` shell
-git clone https://github.com/LeversonCarlos/FriendlyCashFlow.git
-cd FriendlyCashFlow/.docker
-cp .env.example .env      # then choose the database password in it
-docker compose up -d
-```
+1. **Get the sources.**
+   ``` shell
+   git clone https://github.com/LeversonCarlos/FriendlyCashFlow.git
+   cd FriendlyCashFlow/.docker
+   ```
+2. **Make your settings file** from the example. On Windows PowerShell the command is `Copy-Item .env.example .env`.
+   ``` shell
+   cp .env.example .env
+   ```
+3. **Choose the database password**: open `.env` in any editor and fill in `FCF_DB_PASSWORD`. SQL Server asks for at least 8 characters with upper case, lower case and digits; use letters and digits only. Nothing else in the file has to change.
+4. **Bring it up**, with Docker running. The first time takes a few minutes: the image is built and SQL Server is downloaded.
+   ``` shell
+   docker compose up -d
+   ```
+5. **Open http://localhost:8080 and create the first account**: **Create account** on the sign-in screen asks for a name, an e-mail and a password, and you are in.
 
-Open http://localhost:8080 and create the first account: **Create account** on the sign-in screen asks for a name, an e-mail and a password, and you are in. There is no account that comes with the installation and no mail is sent (the e-mail is only the name you sign in with), so there is no mail server to set up; for the same reason a forgotten password cannot be recovered by mail yet. The workspace starts with a wallet and a checking account, in the currency of your language. The Dockerfile, the compose file and `.env` live in `.docker`, and `docker compose` is run from there. What `.env` holds:
+There is no account that comes with the installation and no mail is sent (the e-mail is only the name you sign in with), so there is no mail server to set up; for the same reason a forgotten password cannot be recovered by mail yet. The workspace starts with a wallet and a checking account, in the currency of your language.
+
+Later on, from the same `.docker` folder:
+
+| To | Run |
+| --- | --- |
+| stop it, keeping the data | `docker compose down` |
+| start it again | `docker compose up -d` |
+| update to the newest version | `git pull`, then `docker compose up -d --build` |
+| see what the application is saying | `docker compose logs -f` |
+
+What `.env` holds:
 
 | Variable | What it is |
 | --- | --- |
@@ -41,7 +74,7 @@ What stays out of the build is listed in `.docker/Dockerfile.dockerignore`, whic
 The container speaks plain HTTP on 8080. To publish it, put it behind a proxy that terminates TLS and set `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`, so that the application knows the original request was HTTPS.
 
 ## From the sources
-Requirements: .NET SDK 10, Node 22 and a SQL Server (LocalDB is enough).
+You need the .NET SDK 10, Node.js 22 and a SQL Server from [the table above](#what-you-need).
 
 - **Clone this repo** to your local machine using 
    ``` shell
@@ -115,7 +148,7 @@ cd e2e      && npm ci && npm test     # needs the API and the frontend running
 
 The integration tests create and drop their own `Tests_*` databases on LocalDB, or on the server given in `FCF_TEST_SQLSERVER`.
 
-`npm run showcase` in `e2e/` records a made-up household through the API and takes the pictures of the README (the ones in `resources/screenshots` without `desktop-` or `phone-dark-` in the name) and joins them into `tour.gif`, the animation at the top, which needs `ffmpeg` on the PATH. Those are committed: nothing in them is real.
+`npm run showcase` in `e2e/` records a made-up household through the API, takes the pictures of the README, films a minute of use on a phone (`phone-tour.gif`, the animation at the top) and joins the pictures into `tour.gif`; the two animations need `ffmpeg` on the PATH. All of it goes to `.docs/images` and is committed: nothing in it is real.
 
 `npm run icons` in `e2e/` draws every icon file (the favicon, the icons of the installed application and the one Apple devices use) from the one drawing, `frontend/public/icons/icon.svg`. Run it after changing that drawing, and keep `shared/logo.ts` equal to it: the script refuses to go on when they differ.
 

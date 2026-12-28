@@ -1,10 +1,10 @@
 // Joins the pictures of the showcase into one short animation for the top of the README.
 // It needs ffmpeg on the PATH; the pictures come from `npm run showcase`, which runs this at the end.
 import { spawnSync } from 'node:child_process';
-import { statSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const folder = fileURLToPath(new URL('../../resources/screenshots/', import.meta.url));
+const folder = fileURLToPath(new URL('../../.docs/images/', import.meta.url));
 const SCREENS = ['home', 'entries', 'cards', 'cashflow', 'budget'];
 const SHOWN = 2.8; // seconds a screen stays still
 const FADE = 0.5; // seconds from one screen to the next
@@ -53,3 +53,34 @@ if (run.error)
   );
 if (run.status !== 0) process.exit(run.status ?? 1);
 console.log(`tour.gif ${(statSync(`${folder}tour.gif`).size / 1024).toFixed(0)} KB`);
+
+// The film of the phone: the frames the showcase collected, each shown for as long as it was on the screen.
+const film = fileURLToPath(new URL('../test-results/film/', import.meta.url));
+if (existsSync(`${film}frames.txt`)) {
+  const look =
+    'fps=10,scale=320:-2:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle';
+  const phone = spawnSync(
+    'ffmpeg',
+    [
+      '-y',
+      '-v',
+      'error',
+      '-f',
+      'concat',
+      '-safe',
+      '0',
+      '-i',
+      'frames.txt',
+      '-filter_complex',
+      look,
+      '-loop',
+      '0',
+      `${folder}phone-tour.gif`,
+    ],
+    { cwd: film, stdio: 'inherit' },
+  );
+  if (phone.status !== 0) process.exit(phone.status ?? 1);
+  console.log(`phone-tour.gif ${(statSync(`${folder}phone-tour.gif`).size / 1024).toFixed(0)} KB`);
+} else {
+  console.log('phone-tour.gif was left as it is: run the showcase to film the phone again');
+}

@@ -13,7 +13,7 @@ if (existsSync('.env.local')) process.loadEnvFile('.env.local');
  *             which is never committed: the pictures show whatever data that account holds.
  *
  *   showcase  records a made-up household through the API and takes the pictures of the README
- *             (resources/screenshots), in English. Those are committed: nothing in them is real.
+ *             (.docs/images), in English. Those are committed: nothing in them is real.
  *
  * FCF_BROWSER_CHANNEL picks an installed browser (msedge, chrome) instead of the bundled Chromium.
  * Any of these variables may also be written in a `.env.local` file beside this one.

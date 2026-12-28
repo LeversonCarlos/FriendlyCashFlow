@@ -182,7 +182,7 @@
       ],
       "points": [
         "Um token nunca gerencia pessoas, senhas ou outros tokens, e nunca desfaz alterações.",
-        "A documentação da API fica em /docs, e o guia para agentes em docs/api-for-agents.md."
+        "A documentação da API fica em /docs, e o guia para agentes em .docs/api-for-agents.md."
       ]
     },
     {

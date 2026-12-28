@@ -5,7 +5,7 @@
 #   docker compose up -d
 #
 # Open http://localhost:8080 and create the first account.
-# To use a SQL Server you already have, run the image alone: docs/installation.md shows how.
+# To use a SQL Server you already have, run the image alone: .docs/installation.md shows how.
 
 name: friendly-cash-flow
 

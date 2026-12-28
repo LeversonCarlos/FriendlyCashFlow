@@ -1,7 +1,7 @@
 # Friendly Cash Flow: frontend
 
 The Angular 22 application. How it fits with the rest is in
-[the architecture notes](../docs/architecture.md); how to run everything is in
+[the architecture notes](../.docs/architecture.md); how to run everything is in
 [the README one level up](../README.md).
 
 ```shell

@@ -2,7 +2,7 @@
 
 # The whole application in one image: the API with the compiled frontend inside (wwwroot).
 # It listens on 8080 and needs a SQL Server, named in ConnectionStrings__Default.
-# docker-compose.yml, beside this file, brings one along; docs/installation.md has the settings.
+# docker-compose.yml, beside this file, brings one along; .docs/installation.md has the settings.
 #
 # The files it copies are those of the whole repository, so it is built from the root:
 #   docker build -f .docker/Dockerfile -t friendly-cash-flow .

@@ -6,9 +6,8 @@
 .claude
 .vs
 .vscode
-docs
+.docs
 e2e
-resources
 srcs
 backend/tests
 *.md
