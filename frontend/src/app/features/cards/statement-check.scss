@@ -1,0 +1,272 @@
+// Where the person is: reading the statement, reviewing it, done.
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+  color: var(--fcf-ink-soft);
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .number {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px var(--fcf-line-strong);
+    font-size: 0.86rem;
+    font-weight: 600;
+  }
+
+  .current {
+    color: var(--fcf-ink);
+    font-weight: 600;
+  }
+
+  .current .number,
+  .done .number {
+    background: var(--fcf-brand);
+    box-shadow: none;
+    color: var(--fcf-on-brand);
+  }
+}
+
+mat-progress-bar {
+  margin-bottom: 12px;
+  border-radius: 2px;
+}
+
+.callout {
+  margin: 12px 0;
+}
+
+// The statement comes as a file or as text copied from it: the two ways side by side.
+.source {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  margin-top: 12px;
+
+  @media (max-width: 719px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.drop {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 190px;
+  padding: 16px;
+  border: 1px dashed var(--fcf-line-strong);
+  border-radius: var(--fcf-radius-panel);
+  color: var(--fcf-ink-soft);
+  text-align: center;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-within {
+    border-color: var(--fcf-brand);
+    background: var(--fcf-surface-sunken);
+  }
+
+  &.chosen {
+    border-style: solid;
+    color: var(--fcf-ink);
+  }
+
+  // The field stays in the page for the keyboard; the area around it is what is seen.
+  input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  strong {
+    overflow-wrap: anywhere;
+  }
+}
+
+.paste {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  textarea {
+    flex: 1;
+    min-height: 160px;
+    padding: 10px 12px;
+    border: 1px solid var(--fcf-line-strong);
+    border-radius: var(--fcf-radius-control);
+    background: var(--fcf-surface);
+    color: var(--fcf-ink);
+    font:
+      0.86rem/1.5 ui-monospace,
+      'Cascadia Mono',
+      Consolas,
+      monospace;
+    resize: vertical;
+
+    &:focus {
+      border-color: var(--fcf-brand);
+      outline: 0;
+    }
+  }
+}
+
+.summary {
+  margin: 0 0 4px;
+}
+
+// One line of the statement per row: what the bank says at the left, what will be done with
+// it at the right.
+.review {
+  margin-top: 10px;
+
+  th,
+  td {
+    padding-block: 5px;
+  }
+
+  .box {
+    width: 28px;
+    padding-right: 0;
+
+    input {
+      display: block;
+      width: 17px;
+      height: 17px;
+      margin: 0;
+      accent-color: var(--fcf-brand);
+      cursor: pointer;
+    }
+  }
+
+  .when {
+    width: 10ch;
+    color: var(--fcf-ink-soft);
+    white-space: nowrap;
+  }
+
+  .said {
+    max-width: 280px;
+  }
+
+  td.end {
+    white-space: nowrap;
+  }
+
+  .outcome {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    min-width: 380px;
+    min-height: 40px;
+  }
+
+  // Left alone: the line stays readable, only quieter.
+  .off td {
+    color: var(--fcf-ink-faint);
+  }
+
+  .verb {
+    color: var(--fcf-ink-soft);
+  }
+
+  .words {
+    flex: 1 1 170px;
+    min-width: 0;
+    height: 40px;
+    padding: 0 10px;
+    border: 1px solid var(--fcf-line-strong);
+    border-radius: var(--fcf-radius-control);
+    background: var(--fcf-surface);
+    color: var(--fcf-ink);
+    font: inherit;
+
+    &:focus {
+      border-color: var(--fcf-brand);
+      outline: 0;
+    }
+
+    &:disabled {
+      color: var(--fcf-ink-faint);
+    }
+  }
+
+  // Wide enough for "Group / Category" with the button that empties it.
+  fcf-category-picker {
+    flex: 1.3 1 250px;
+    min-width: 0;
+  }
+
+  select {
+    max-width: 100%;
+  }
+}
+
+.missing {
+  margin-top: 22px;
+
+  .list > li {
+    min-height: 36px;
+    padding-inline: 0;
+  }
+
+  .when {
+    width: 10ch;
+  }
+
+  button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+.finished {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 28px 12px 16px;
+  text-align: center;
+
+  > fcf-icon {
+    color: var(--fcf-income-ink);
+  }
+
+  .meta {
+    justify-content: center;
+  }
+
+  p {
+    max-width: 52ch;
+    margin: 0;
+  }
+}
+
+mat-dialog-actions {
+  fcf-icon {
+    vertical-align: -4px;
+  }
+}

@@ -1,0 +1,318 @@
+<ng-container *transloco="let t">
+  <h2 mat-dialog-title>
+    {{ t('cards.check.title', { month: month, card: data.accountText }) }}
+  </h2>
+
+  <mat-dialog-content>
+    <ol class="steps" [attr.aria-label]="t('cards.check.stepsLabel')">
+      @for (name of steps; track name; let index = $index) {
+        <li
+          [class.current]="step() === name"
+          [class.done]="stepIndex(step()) > index"
+          [attr.aria-current]="step() === name ? 'step' : null"
+        >
+          <span class="number">{{ index + 1 }}</span> {{ t('cards.check.steps.' + name) }}
+        </li>
+      }
+    </ol>
+
+    @if (busy()) {
+      <mat-progress-bar mode="indeterminate" [attr.aria-label]="t('common.loading')" />
+    }
+
+    @switch (step()) {
+      @case ('source') {
+        <p class="muted">{{ t('cards.check.sourceNote') }}</p>
+
+        <div class="source">
+          <label
+            class="drop"
+            [class.chosen]="file()"
+            (dragover)="$event.preventDefault()"
+            (drop)="drop($event)"
+          >
+            <input
+              #chooser
+              type="file"
+              accept=".csv,.ofx,.txt,.pdf"
+              (change)="take(chooser.files)"
+            />
+            <fcf-icon name="upload" [size]="24" />
+            @if (file(); as chosen) {
+              <strong>{{ chosen.name }}</strong>
+              <span class="muted small">{{ t('cards.check.changeFile') }}</span>
+            } @else {
+              <span>{{ t('cards.check.drop') }}</span>
+              <span class="muted small">{{ t('cards.check.formats') }}</span>
+            }
+          </label>
+
+          <label class="paste">
+            <span class="muted">{{ t('cards.check.paste') }}</span>
+            <textarea
+              #text
+              rows="7"
+              spellcheck="false"
+              [value]="pasted()"
+              (input)="paste(text.value)"
+            ></textarea>
+          </label>
+        </div>
+
+        @if (failure(); as message) {
+          <div class="callout critical" role="alert">
+            <fcf-icon name="alert" /> <span>{{ message }}</span>
+          </div>
+        }
+      }
+
+      @case ('review') {
+        @if (reconciliation(); as found) {
+          <p class="meta summary">
+            <span>{{ t('cards.check.summary.lines', { count: found.summary.lines }) }}</span>
+            <span>{{ t('cards.check.summary.matched', { count: found.summary.matched }) }}</span>
+            <span>{{ t('cards.check.summary.new', { count: found.summary.new }) }}</span>
+            <span>{{
+              t('cards.check.summary.ambiguous', { count: found.summary.ambiguous })
+            }}</span>
+            <span>{{ t('cards.check.summary.ignored', { count: found.summary.ignored }) }}</span>
+          </p>
+          <p class="meta summary muted">
+            <span class="num">{{
+              t('cards.check.statementTotal', { value: fmt.money(found.summary.statementTotal) })
+            }}</span>
+            <span class="num">{{
+              t('cards.check.invoiceTotal', { value: fmt.money(found.summary.invoiceTotal) })
+            }}</span>
+            <span class="num" [class.critical]="found.summary.difference !== 0">{{
+              t('cards.check.difference', { value: fmt.money(found.summary.difference) })
+            }}</span>
+          </p>
+
+          @if (parsed(); as statement) {
+            @if (statement.skipped > 0 || statement.warnings.length > 0) {
+              <div class="callout warning">
+                <fcf-icon name="info" />
+                <div class="stack">
+                  @if (statement.skipped > 0) {
+                    <span>{{ t('cards.check.skipped', { count: statement.skipped }) }}</span>
+                  }
+                  @for (warning of statement.warnings; track $index) {
+                    <span>{{ warning }}</span>
+                  }
+                </div>
+              </div>
+            }
+          }
+
+          <div class="table-scroll">
+            <table class="data review">
+              <thead>
+                <tr>
+                  <th class="box"></th>
+                  <th>{{ t('entries.date') }}</th>
+                  <th>{{ t('cards.check.inStatement') }}</th>
+                  <th class="end">{{ t('entries.value') }}</th>
+                  <th>{{ t('cards.check.outcome') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of rows(); track row.line.index) {
+                  @let item = row.line;
+                  <tr [class.off]="item.status === 'ignored' || !row.on()">
+                    <td class="box">
+                      @if (item.status === 'matched' || item.status === 'new') {
+                        <input
+                          #box
+                          type="checkbox"
+                          [checked]="row.on()"
+                          [attr.aria-label]="
+                            t('cards.check.include', { text: item.line.description })
+                          "
+                          (change)="row.on.set(box.checked)"
+                        />
+                      }
+                    </td>
+                    <td class="num when">{{ fmt.date(item.line.date) }}</td>
+                    <td class="said">
+                      {{ item.line.description }}
+                      @if (item.line.installment; as part) {
+                        <span class="muted small num">{{ part.number }}/{{ part.total }}</span>
+                      }
+                    </td>
+                    <td class="end num">{{ fmt.money(item.line.amount) }}</td>
+                    <td>
+                      <div class="outcome">
+                        @switch (item.status) {
+                          @case ('matched') {
+                            <span>{{ t('cards.check.confirms', { text: item.entry?.text }) }}</span>
+                            @if (item.changes; as changes) {
+                              @if (changes.markPaid) {
+                                <span class="tag">{{ t('cards.check.marksPaid') }}</span>
+                              }
+                              @if (changes.value !== undefined) {
+                                <span class="tag warning num">{{
+                                  t('cards.check.valueChange', {
+                                    from: fmt.money(item.entry?.value),
+                                    to: fmt.money(changes.value),
+                                  })
+                                }}</span>
+                              }
+                              @if (changes.text; as better) {
+                                <span class="tag">{{
+                                  t('cards.check.textChange', { text: better })
+                                }}</span>
+                              }
+                              @if (changes.categoryText; as category) {
+                                <span class="tag">{{
+                                  t('cards.check.categoryChange', { text: category })
+                                }}</span>
+                              }
+                            }
+                          }
+                          @case ('new') {
+                            <span class="verb">{{ t('cards.check.create') }}</span>
+                            <input
+                              #words
+                              class="words"
+                              type="text"
+                              maxlength="500"
+                              [value]="row.text()"
+                              [disabled]="!row.on()"
+                              [attr.aria-label]="t('entries.description')"
+                              (input)="row.text.set(words.value)"
+                            />
+                            @if (item.proposal; as proposal) {
+                              <fcf-category-picker
+                                compact
+                                [type]="proposal.type"
+                                [label]="t('entries.category')"
+                                [disabled]="!row.on()"
+                                [(value)]="row.categoryId"
+                              />
+                            }
+                          }
+                          @case ('ambiguous') {
+                            <select
+                              #pick
+                              class="bar-control"
+                              [attr.aria-label]="t('cards.check.choose')"
+                              (change)="row.choice.set(pick.value)"
+                            >
+                              <option value="ignore" [selected]="row.choice() === 'ignore'">
+                                {{ t('cards.check.ignore') }}
+                              </option>
+                              <option value="create" [selected]="row.choice() === 'create'">
+                                {{ t('cards.check.createNew') }}
+                              </option>
+                              @for (candidate of item.candidates; track candidate.entry.id) {
+                                <option
+                                  [value]="candidate.entry.id"
+                                  [selected]="row.choice() === '' + candidate.entry.id"
+                                >
+                                  {{
+                                    t('cards.check.candidate', {
+                                      text: candidate.entry.text,
+                                      date: fmt.date(candidate.entry.dueDate),
+                                      value: fmt.money(candidate.entry.value),
+                                    })
+                                  }}
+                                </option>
+                              }
+                            </select>
+                          }
+                          @default {
+                            <span>{{ t('cards.check.paymentIgnored') }}</span>
+                          }
+                        }
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          @if (found.missing.length > 0) {
+            <section class="missing">
+              <h3>{{ t('cards.check.missingTitle') }}</h3>
+              <p class="muted small">{{ t('cards.check.missingNote') }}</p>
+              <ul class="list">
+                @for (entry of found.missing; track entry.id) {
+                  <li>
+                    <span class="num muted when">{{ fmt.date(entry.dueDate) }}</span>
+                    <button type="button" class="grow title" (click)="open(entry)">
+                      {{ entry.text }}
+                    </button>
+                    <span class="num">{{ fmt.money(entry.value) }}</span>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+        }
+      }
+
+      @case ('done') {
+        @if (result(); as applied) {
+          <div class="finished">
+            <fcf-icon name="paid" [size]="30" />
+            <h3>{{ t('cards.check.doneTitle') }}</h3>
+            <p class="meta">
+              <span>{{ t('cards.check.created', { count: applied.created }) }}</span>
+              <span>{{ t('cards.check.settled', { count: applied.settled }) }}</span>
+              <span>{{ t('cards.check.updated', { count: applied.updated }) }}</span>
+              <span>{{ t('cards.check.ignoredCount', { count: applied.ignored }) }}</span>
+            </p>
+            <p class="muted">{{ t('cards.check.undoNote') }}</p>
+          </div>
+        }
+      }
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions>
+    @switch (step()) {
+      @case ('source') {
+        <span class="spacer"></span>
+        <button matButton type="button" (click)="close()">{{ t('common.cancel') }}</button>
+        <button
+          matButton="filled"
+          type="button"
+          [disabled]="busy() || (!file() && !pasted().trim())"
+          (click)="read()"
+        >
+          {{ t('cards.check.read') }}
+        </button>
+      }
+      @case ('review') {
+        <button matButton type="button" [disabled]="busy()" (click)="step.set('source')">
+          {{ t('cards.check.back') }}
+        </button>
+        <span class="spacer"></span>
+        <button matButton type="button" (click)="close()">{{ t('common.cancel') }}</button>
+        <button
+          matButton="filled"
+          type="button"
+          [disabled]="busy() || changeCount() === 0"
+          (click)="apply()"
+        >
+          {{
+            changeCount() === 1
+              ? t('cards.check.applyOne')
+              : t('cards.check.apply', { count: changeCount() })
+          }}
+        </button>
+      }
+      @case ('done') {
+        <button matButton type="button" (click)="undo()">
+          <fcf-icon name="undo" [size]="18" /> {{ t('cards.check.undoAll') }}
+        </button>
+        <span class="spacer"></span>
+        <button matButton="filled" type="button" (click)="close()">
+          {{ t('common.close') }}
+        </button>
+      }
+    }
+  </mat-dialog-actions>
+</ng-container>
