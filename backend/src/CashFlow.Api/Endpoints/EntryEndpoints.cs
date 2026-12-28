@@ -17,6 +17,9 @@ public sealed class EntrySearchParameters
 {
    /// <summary>Words that must all appear in the description.</summary>
    [FromQuery] public string? Text { get; init; }
+
+   /// <summary>Whole descriptions to include, one parameter for each.</summary>
+   [FromQuery] public string[]? Texts { get; init; }
    [FromQuery] public long[]? AccountIds { get; init; }
 
    /// <summary>Categories to include; their subcategories come along. <c>0</c> adds the entries without a category.</summary>
@@ -36,7 +39,7 @@ public sealed class EntrySearchParameters
 
    public EntryFilter ToFilter() => new()
    {
-      Text = Text, AccountIds = AccountIds, CategoryIds = CategoryIds, Type = ApiV1.ParseEnum<EntryType>(Type, "type"), Paid = Paid, From = From, To = To,
+      Text = Text, Texts = Texts, AccountIds = AccountIds, CategoryIds = CategoryIds, Type = ApiV1.ParseEnum<EntryType>(Type, "type"), Paid = Paid, From = From, To = To,
       MinValue = MinValue, MaxValue = MaxValue, Transfers = Transfers, Uncategorized = Uncategorized
    };
 }
@@ -61,8 +64,8 @@ internal static class EntryEndpoints
 
       entries.MapGet("/facets", ([AsParameters] EntrySearchParameters filter, IDispatcher dispatcher, CancellationToken ct) =>
             dispatcher.Send(new GetEntryFacetsQuery(filter.ToFilter()), ct))
-         .WithSummary("How many of the matching entries each account and each category has")
-         .WithDescription("Takes the filters of the search. The accounts are counted without the account filter and the categories without the category filter, so the answer says what choosing another one would bring.");
+         .WithSummary("How many of the matching entries each account, category and description has")
+         .WithDescription("Takes the filters of the search. Each list is counted without its own filter (the accounts without `accountIds`, the categories without `categoryIds`, the descriptions without `texts`), so the answer says what choosing another one would bring. `texts` holds the 200 descriptions with the most entries.");
 
       entries.MapGet("/export", async ([AsParameters] EntrySearchParameters filter, IDispatcher dispatcher, CancellationToken ct) =>
          {

@@ -4,20 +4,26 @@ using Microsoft.EntityFrameworkCore;
 namespace CashFlow.Application.Entries;
 
 /// <summary>
-/// How the entries a search finds are spread over accounts and over categories, so that the list
-/// of each filter can show only what would bring a result, and how many.
+/// How the entries a search finds are spread over accounts, categories and descriptions, so that
+/// the list of each filter can show only what would bring a result, and how many.
 /// </summary>
 public sealed record GetEntryFacetsQuery(EntryFilter Filter) : IQuery<EntryFacets>;
 
 public sealed record FacetCount(long Id, int Count);
 
+public sealed record TextCount(string Text, int Count);
+
 /// <param name="Accounts">Counted without the account filter: choosing another account widens the list.</param>
 /// <param name="Categories">Counted without the category filter. Each category counts its own entries, not those of its subcategories.</param>
 /// <param name="Uncategorized">Entries without a category, transfers left out.</param>
-public sealed record EntryFacets(IReadOnlyList<FacetCount> Accounts, IReadOnlyList<FacetCount> Categories, int Uncategorized);
+/// <param name="Texts">Counted without the filter of whole descriptions. The ones with the most entries, up to <see cref="GetEntryFacetsHandler.MaxTexts"/>.</param>
+public sealed record EntryFacets(IReadOnlyList<FacetCount> Accounts, IReadOnlyList<FacetCount> Categories, int Uncategorized, IReadOnlyList<TextCount> Texts);
 
 internal sealed class GetEntryFacetsHandler(EntryFilterBuilder filters) : IRequestHandler<GetEntryFacetsQuery, EntryFacets>
 {
+   /// <summary>People repeat descriptions, but a long history still has thousands: the list is for the common ones.</summary>
+   public const int MaxTexts = 200;
+
    public async Task<EntryFacets> Handle(GetEntryFacetsQuery request, CancellationToken ct)
    {
       // Each list ignores its own filter, as the filters of a spreadsheet do: otherwise ticking
@@ -37,6 +43,14 @@ internal sealed class GetEntryFacetsHandler(EntryFilterBuilder filters) : IReque
          .ToListAsync(ct);
       var uncategorized = await anyCategory.WithoutTransfers().CountAsync(x => x.CategoryID == null, ct);
 
-      return new EntryFacets(accounts, categories, uncategorized);
+      var anyText = await filters.ApplyAsync(request.Filter with { Texts = null }, ct);
+      var texts = await anyText
+         .GroupBy(x => x.Text)
+         .Select(g => new { Text = g.Key, Count = g.Count() })
+         .OrderByDescending(x => x.Count).ThenBy(x => x.Text)
+         .Take(MaxTexts)
+         .ToListAsync(ct);
+
+      return new EntryFacets(accounts, categories, uncategorized, [.. texts.Select(x => new TextCount(x.Text, x.Count))]);
    }
 }

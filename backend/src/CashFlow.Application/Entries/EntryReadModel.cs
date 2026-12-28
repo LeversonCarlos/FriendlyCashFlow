@@ -12,16 +12,20 @@ public sealed class EntryMapper(Lookups lookups, DateConvention dates)
 {
    public async Task<List<EntryDto>> MapAsync(IEnumerable<Entry> entries, CancellationToken ct = default)
    {
+      var list = entries as IReadOnlyCollection<Entry> ?? [.. entries];
       var accounts = await lookups.AccountsAsync(ct);
       var categories = await lookups.CategoriesAsync(ct);
+      var open = await lookups.OpenSeriesAsync([.. list.Where(x => x.RecurrencyID.HasValue).Select(x => x.RecurrencyID!.Value).Distinct()], ct);
       var today = dates.Today;
-      return [.. entries.Select(entry => Map(entry, accounts, categories, today))];
+      return [.. list.Select(entry => Map(entry, accounts, categories, open, today))];
    }
 
    public async Task<EntryDto> MapAsync(Entry entry, CancellationToken ct = default) => (await MapAsync([entry], ct))[0];
 
-   private static EntryDto Map(Entry entry, Dictionary<long, Account> accounts, Dictionary<long, Category> categories, DateOnly today)
+   private static EntryDto Map(Entry entry, Dictionary<long, Account> accounts, Dictionary<long, Category> categories, HashSet<long> open, DateOnly today)
    {
+      // A series without an end is stored a year ahead at a time: "3 of 12" would promise an end it does not have.
+      var total = entry.RecurrencyID is { } series && open.Contains(series) ? null : entry.RecurrencyTotal;
       var due = DateConvention.ToDate(entry.DueDate);
       var account = entry.AccountID.HasValue ? accounts.GetValueOrDefault(entry.AccountID.Value) : null;
       var category = entry.CategoryID.HasValue ? categories.GetValueOrDefault(entry.CategoryID.Value) : null;
@@ -30,7 +34,7 @@ public sealed class EntryMapper(Lookups lookups, DateConvention dates)
          DateConvention.ToDate(entry.SearchDate), due, DateConvention.ToDate(entry.PayDate),
          entry.EntryValue, entry.SignedValue, entry.Paid, Overdue: !entry.Paid && due < today,
          entry.AccountID, account?.Text, entry.CategoryID, category?.HierarchyText,
-         entry.RecurrencyID, entry.RecurrencyItem, entry.RecurrencyTotal, entry.IsTransfer ? entry.TransferID : null);
+         entry.RecurrencyID, entry.RecurrencyItem, total, entry.IsTransfer ? entry.TransferID : null);
    }
 }
 
@@ -38,6 +42,7 @@ public sealed class EntryMapper(Lookups lookups, DateConvention dates)
 public sealed class EntryFilterBuilder(IAppDbContext db, Lookups lookups)
 {
    private const int MaxTerms = 8;
+   private const int MaxTexts = 200;
 
    public async Task<IQueryable<Entry>> ApplyAsync(EntryFilter filter, CancellationToken ct = default)
    {
@@ -45,6 +50,12 @@ public sealed class EntryFilterBuilder(IAppDbContext db, Lookups lookups)
 
       foreach (var term in Terms(filter.Text))
          query = query.Where(x => x.Text.Contains(term));
+
+      if (filter.Texts is { Length: > 0 })
+      {
+         var texts = filter.Texts.Where(x => !string.IsNullOrWhiteSpace(x)).Take(MaxTexts).ToArray();
+         query = query.Where(x => texts.Contains(x.Text));
+      }
 
       if (filter.AccountIds is { Length: > 0 })
       {

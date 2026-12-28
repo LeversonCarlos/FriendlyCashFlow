@@ -93,6 +93,23 @@ public class EntryTests(ApiFactory api)
    }
 
    [Fact]
+   public async Task A_series_without_an_end_does_not_say_how_many_there_are()
+   {
+      var ana = await api.RegisterAsync();
+      var account = await ana.Account("Conta");
+      var category = await ana.Category("Internet");
+      await ana.Expense(account.Id, 99.9m, new DateOnly(2026, 1, 15), "Internet", category.Id, recurrence: new RecurrenceInput(RecurrenceType.Monthly, 0));
+
+      // It is stored a year ahead and numbered as it goes; "1 of 12" would promise an end it does not have.
+      var series = (await ana.Get<EntrySearchResult>("entries?text=Internet&sort=date")).Items;
+      Assert.True(series.Count >= 12);
+      Assert.Equal((short?)1, series[0].RecurrenceItem);
+      Assert.All(series, x => Assert.NotNull(x.RecurrenceId));
+      Assert.All(series, x => Assert.Null(x.RecurrenceTotal));
+      Assert.All((await ana.Get<MonthFlowDto>("entries/month?year=2026&month=1")).Entries, x => Assert.Null(x.RecurrenceTotal));
+   }
+
+   [Fact]
    public async Task A_purchase_can_be_split_in_installments_that_add_up_to_the_total()
    {
       var ana = await api.RegisterAsync();
@@ -149,6 +166,82 @@ public class EntryTests(ApiFactory api)
       Assert.All(kept, x => Assert.True(x.Paid || x.DueDate < today));
       var ended = Assert.Single(await ana.Get<List<RecurrenceDto>>("recurrences"));
       Assert.Equal((false, 2, 1), (ended.OpenEnded, ended.Total, ended.Remaining));
+   }
+
+   [Fact]
+   public async Task A_series_is_reviewed_in_length_and_value_without_touching_what_was_settled()
+   {
+      var ana = await api.RegisterAsync();
+      var account = await ana.Account("Conta");
+      var category = await ana.Category("Cursos");
+      await ana.Expense(account.Id, 30m, new DateOnly(2026, 1, 15), "Curso", category.Id, recurrence: new RecurrenceInput(RecurrenceType.Monthly, 5));
+      var series = Assert.Single(await ana.Get<List<RecurrenceDto>>("recurrences"));
+      // In the order of the schedule: the list of entries goes by the day each one was settled.
+      async Task<List<EntryDto>> Entries() => [.. (await ana.Get<EntrySearchResult>("entries?text=Curso&pageSize=100")).Items.OrderBy(x => x.DueDate)];
+      await ana.Call(HttpMethod.Post, $"entries/{(await Entries())[0].Id}/pay");
+
+      // Three more installments, shaped like the last one.
+      await ana.Call(HttpMethod.Put, $"recurrences/{series.Id}", new { count = 8 });
+      var longer = await Entries();
+      Assert.Equal(8, longer.Count);
+      Assert.Equal(Enumerable.Range(1, 8).Select(x => (short?)x), longer.Select(x => x.RecurrenceItem));
+      Assert.All(longer, x => Assert.Equal(((short?)8, 30m, category.Id), (x.RecurrenceTotal, x.Value, x.CategoryId)));
+      Assert.Equal(new DateOnly(2026, 8, 15), longer[^1].DueDate);
+
+      // A new value reaches what is still open; what was paid keeps what was paid.
+      await ana.Call(HttpMethod.Put, $"recurrences/{series.Id}", new { value = 45m });
+      Assert.Equal([30m, 45m, 45m, 45m, 45m, 45m, 45m, 45m], (await Entries()).Select(x => x.Value));
+      Assert.Equal(45m, Assert.Single(await ana.Get<List<RecurrenceDto>>("recurrences")).Value);
+
+      // Fewer: the series loses its end, unless something there was already settled.
+      await ana.Call(HttpMethod.Put, $"recurrences/{series.Id}", new { count = 3 });
+      var shorter = await Entries();
+      Assert.Equal(3, shorter.Count);
+      Assert.All(shorter, x => Assert.Equal((short?)3, x.RecurrenceTotal));
+      await ana.Call(HttpMethod.Post, $"entries/{shorter[2].Id}/pay");
+      var refused = await ana.Fail(HttpStatusCode.BadRequest, HttpMethod.Put, $"recurrences/{series.Id}", new { count = 2 });
+      Assert.Contains("count", refused.Errors!.Keys);
+      await ana.Fail(HttpStatusCode.BadRequest, HttpMethod.Put, $"recurrences/{series.Id}", new { count = 1 });
+      Assert.Equal(3, (await Entries()).Count);
+
+      // Without an end: scheduled a year ahead, like a bill that was born open-ended.
+      await ana.Call(HttpMethod.Put, $"recurrences/{series.Id}", new { count = 0 });
+      var open = Assert.Single(await ana.Get<List<RecurrenceDto>>("recurrences"));
+      var today = DateOnly.FromDateTime(DateTime.Today);
+      Assert.True(open.OpenEnded);
+      Assert.InRange(open.LastDueDate, today.AddMonths(11), today.AddMonths(12));
+      Assert.Equal(open.Total, (await Entries()).Count);
+
+      // And with an end again, counting what already happened.
+      await ana.Call(HttpMethod.Put, $"recurrences/{series.Id}", new { count = 6 });
+      var closed = Assert.Single(await ana.Get<List<RecurrenceDto>>("recurrences"));
+      Assert.Equal((false, 6, 4), (closed.OpenEnded, closed.Total, closed.Remaining));
+
+      var bia = await api.RegisterAsync("Bia");
+      await bia.Fail(HttpStatusCode.NotFound, HttpMethod.Put, $"recurrences/{series.Id}", new { count = 4 });
+   }
+
+   [Fact]
+   public async Task Ticking_a_purchase_on_a_card_keeps_it_on_the_day_its_invoice_is_due()
+   {
+      var ana = await api.RegisterAsync();
+      var account = await ana.Account("Conta");
+      var card = await ana.Account("Cartão", AccountType.CreditCard);
+      var purchase = await ana.Expense(card.Id, 50m, March10, "Livraria");
+      var bill = await ana.Expense(account.Id, 50m, March10, "Luz");
+
+      // On a card the box says the purchase was checked; the money leaves when the invoice is paid.
+      var ticked = await ana.Post<EntryDto>($"entries/{purchase.Id}/pay");
+      Assert.Equal((true, March10, (DateOnly?)March10), (ticked.Paid, ticked.Date, ticked.PayDate));
+      await ana.Call(HttpMethod.Post, $"entries/{purchase.Id}/unpay");
+      Assert.Equal(March10, (await ana.Post<EntryDto>($"entries/{purchase.Id}/pay")).Date);
+
+      // Anywhere else, paying without saying when is paying today; a day that is given is always kept.
+      var paid = await ana.Post<EntryDto>($"entries/{bill.Id}/pay");
+      Assert.Equal(DateOnly.FromDateTime(DateTime.Today), paid.PayDate);
+      await ana.Call(HttpMethod.Post, $"entries/{purchase.Id}/unpay");
+      var dated = await ana.Post<EntryDto>($"entries/{purchase.Id}/pay", new { payDate = new DateOnly(2026, 3, 2) });
+      Assert.Equal(new DateOnly(2026, 3, 2), dated.PayDate);
    }
 
    [Fact]
@@ -237,6 +330,35 @@ public class EntryTests(ApiFactory api)
       var loose = await ana.Get<EntrySearchResult>($"entries?categoryIds=0&categoryIds={food.Id}");
       Assert.Equal(4, loose.Total);
       Assert.Equal("Sem categoria", Assert.Single((await ana.Get<EntrySearchResult>("entries?categoryIds=0")).Items).Text);
+   }
+
+   [Fact]
+   public async Task Whole_descriptions_are_a_filter_and_a_list_to_tick()
+   {
+      var ana = await api.RegisterAsync();
+      var bank = await ana.Account("Conta");
+      var pocket = await ana.Account("Bolso");
+      await ana.Expense(bank.Id, 10m, March10, "Padaria");
+      await ana.Expense(bank.Id, 12m, March10, "Padaria");
+      await ana.Expense(pocket.Id, 14m, March10, "Padaria");
+      await ana.Expense(bank.Id, 30m, March10, "Padaria da esquina");
+      await ana.Expense(pocket.Id, 50m, March10, "Farmácia");
+
+      // The most repeated first; the whole description, not the words in it.
+      var all = await ana.Get<EntryFacets>("entries/facets");
+      Assert.Equal([("Padaria", 3), ("Farmácia", 1), ("Padaria da esquina", 1)], all.Texts.Select(x => (x.Text, x.Count)));
+
+      var bakery = await ana.Get<EntrySearchResult>("entries?texts=Padaria");
+      Assert.Equal(3, bakery.Total);
+      Assert.Equal(4, (await ana.Get<EntrySearchResult>("entries?texts=Padaria&texts=Farm%C3%A1cia")).Total);
+
+      // Ticking one description keeps the others on the list, and narrows the accounts.
+      var ticked = await ana.Get<EntryFacets>("entries/facets?texts=Farm%C3%A1cia");
+      Assert.Equal(3, ticked.Texts.Count);
+      Assert.Equal((pocket.Id, 1), Assert.Single(ticked.Accounts.Select(x => (x.Id, x.Count))));
+
+      var inBank = await ana.Get<EntryFacets>($"entries/facets?accountIds={bank.Id}");
+      Assert.Equal([("Padaria", 2), ("Padaria da esquina", 1)], inBank.Texts.Select(x => (x.Text, x.Count)));
    }
 
    [Fact]

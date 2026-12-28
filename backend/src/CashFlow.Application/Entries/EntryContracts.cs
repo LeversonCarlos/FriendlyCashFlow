@@ -5,6 +5,7 @@ namespace CashFlow.Application.Entries;
 /// <param name="Date">Effective date: the pay date when paid, the due date otherwise.</param>
 /// <param name="Value">Amount, always positive.</param>
 /// <param name="SignedValue">Amount with sign: negative for expenses.</param>
+/// <param name="RecurrenceTotal">How many entries the series has; absent when the series has no end.</param>
 /// <param name="Balance">Month view only: running balance counting paid and unpaid entries.</param>
 /// <param name="PaidBalance">Month view only: running balance counting paid entries only.</param>
 public sealed record EntryDto(
@@ -55,6 +56,9 @@ public sealed record EntryFilter
 {
    /// <summary>Words that must all appear in the description.</summary>
    public string? Text { get; init; }
+
+   /// <summary>Whole descriptions to include, as ticked in the list of a column.</summary>
+   public string[]? Texts { get; init; }
    public long[]? AccountIds { get; init; }
 
    /// <summary>Stands in the list of categories for "entries without a category".</summary>
