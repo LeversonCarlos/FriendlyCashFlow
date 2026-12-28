@@ -1,0 +1,99 @@
+// What the reports share. Each report is its own component; they are laid out the same way:
+// a line of controls when it has choices, the figures that answer its question, the chart,
+// and the table with every number behind it.
+
+.report {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: min(100%, 1180px);
+
+  // The question the report answers, said once, in the words of who asks it.
+  > .question {
+    color: var(--fcf-ink-soft);
+  }
+
+  > .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+  }
+
+  > .figures {
+    border-block: 1px solid var(--fcf-line);
+  }
+
+  .chart {
+    height: 280px;
+  }
+
+  .note {
+    color: var(--fcf-ink-soft);
+    font-size: 0.86rem;
+  }
+
+  table.data {
+    th:first-child,
+    td:first-child {
+      padding-left: 0;
+    }
+
+    th:last-child,
+    td:last-child {
+      padding-right: 0;
+    }
+  }
+
+  // A category that opens into its subcategories.
+  .drill {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--fcf-brand-strong);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+
+    fcf-icon {
+      vertical-align: -2px;
+    }
+  }
+
+  .trail {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+
+    button {
+      padding: 2px 6px;
+      border: 0;
+      border-radius: 6px;
+      background: none;
+      color: var(--fcf-brand-strong);
+      font: inherit;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      color: var(--fcf-ink);
+      font-weight: 600;
+      cursor: default;
+    }
+  }
+
+  // More or less than the thing it is compared with. The arrow says the direction; the colour
+  // says whether that is good, which depends on what is being measured.
+  .delta {
+    white-space: nowrap;
+
+    &.better {
+      color: var(--fcf-income-ink);
+    }
+
+    &.worse {
+      color: var(--fcf-critical-ink);
+    }
+  }
+}

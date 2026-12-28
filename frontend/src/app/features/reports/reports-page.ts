@@ -5,277 +5,161 @@ import {
   effect,
   inject,
   signal,
-  untracked,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatSelectModule } from '@angular/material/select';
-import { MatTooltipModule } from '@angular/material/tooltip';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { InsightsApi } from '../../core/api/insights.api';
-import {
-  CashflowReport,
-  CategoryReport,
-  CategoryReportItem,
-  Commitments,
-  EntryType,
-  NetWorthReport,
-} from '../../core/api/models';
-import { YearMonth, addMonths, currentMonth, firstDay, lastDay } from '../../core/format/dates';
-import { Formatter } from '../../core/format/formatter';
-import { Catalog } from '../../core/ledger/catalog';
-import { Loadable } from '../../core/loadable';
-import { Translator } from '../../core/translator';
-import { Chart } from '../../shared/charts/chart';
-import { ChartTheme } from '../../shared/charts/chart-theme';
-import { Series, cartesian } from '../../shared/charts/options';
-import { Icon } from '../../shared/icon';
-import { LoadState } from '../../shared/load-state';
+import { DateRange, RangePreset, presetRange } from '../../core/format/ranges';
+import { RangePicker } from '../../shared/range-picker';
+import { CashflowReport } from './cashflow-report';
+import { CategoriesReport } from './categories-report';
+import { CommitmentsReport } from './commitments-report';
+import { CompareReport } from './compare-report';
+import { NetWorthReport } from './net-worth-report';
+import { RecurringReport } from './recurring-report';
+import { SeasonalityReport } from './seasonality-report';
+import { YearsReport } from './years-report';
 
-type Report = 'cashflow' | 'categories' | 'netWorth' | 'commitments';
-type Period = 'last6' | 'last12' | 'last24' | 'thisYear' | 'lastYear';
+const REPORTS = [
+  'cashflow',
+  'years',
+  'categories',
+  'compare',
+  'seasonality',
+  'recurring',
+  'netWorth',
+  'commitments',
+] as const;
+type Report = (typeof REPORTS)[number];
 
-const REPORTS: Report[] = ['cashflow', 'categories', 'netWorth', 'commitments'];
-const PERIODS: Period[] = ['last6', 'last12', 'last24', 'thisYear', 'lastYear'];
-/** Categories drawn on their own in the monthly chart; the rest are summed as "Other". */
-const CHARTED_CATEGORIES = 5;
+/** Reports read month by month and reports read year by year keep a period each. */
+type Scale = 'months' | 'years';
 
-interface Crumb {
-  id: number | null;
-  text: string;
-}
+const PRESETS: Record<Scale, RangePreset[]> = {
+  months: ['last6', 'last12', 'last24', 'thisYear', 'lastYear'],
+  years: ['last5Years', 'last10Years', 'everything'],
+};
 
-/** Four questions about the money: how it flowed, where it went, what is left and what is already committed. */
+/**
+ * One question per tab. The period sits on the bar, where the month sits on the other screens,
+ * and each report keeps to itself: its own request, its own chart, its own table.
+ */
 @Component({
   selector: 'fcf-reports-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    FormsModule,
-    MatButtonModule,
-    MatFormFieldModule,
-    MatSelectModule,
-    MatTooltipModule,
     TranslocoDirective,
-    Chart,
-    Icon,
-    LoadState,
+    RangePicker,
+    CashflowReport,
+    CategoriesReport,
+    CommitmentsReport,
+    CompareReport,
+    NetWorthReport,
+    RecurringReport,
+    SeasonalityReport,
+    YearsReport,
   ],
-  templateUrl: './reports-page.html',
-  styleUrl: './reports-page.scss',
+  template: `
+    <div class="screen" *transloco="let t">
+      <header class="screen-head">
+        <h1>{{ t('reports.title') }}</h1>
+        <div class="tools">
+          @if (scale(); as scale) {
+            @if (scale === 'months') {
+              <fcf-range-picker [(range)]="months" [presets]="presets.months" />
+            } @else {
+              <fcf-range-picker [(range)]="years" [presets]="presets.years" />
+            }
+          }
+        </div>
+      </header>
+
+      <nav class="screen-strip tab-line" role="tablist">
+        @for (option of reports; track option) {
+          <button
+            type="button"
+            role="tab"
+            [attr.aria-selected]="report() === option"
+            (click)="report.set(option)"
+          >
+            {{ t('reports.tabs.' + option) }}
+          </button>
+        }
+      </nav>
+
+      <div class="screen-body padded">
+        <p class="question">{{ t('reports.questions.' + report()) }}</p>
+        @switch (report()) {
+          @case ('cashflow') {
+            <fcf-cashflow-report [range]="months()" />
+          }
+          @case ('years') {
+            <fcf-years-report [range]="years()" />
+          }
+          @case ('categories') {
+            <fcf-categories-report
+              [range]="categoriesView() === 'years' ? years() : months()"
+              [(view)]="categoriesView"
+            />
+          }
+          @case ('compare') {
+            <fcf-compare-report [range]="months()" />
+          }
+          @case ('seasonality') {
+            <fcf-seasonality-report [range]="years()" />
+          }
+          @case ('recurring') {
+            <fcf-recurring-report />
+          }
+          @case ('netWorth') {
+            <fcf-net-worth-report [range]="months()" />
+          }
+          @case ('commitments') {
+            <fcf-commitments-report />
+          }
+        }
+      </div>
+    </div>
+  `,
+  styles: `
+    .question {
+      margin: 0 0 16px;
+      color: var(--fcf-ink-soft);
+    }
+  `,
 })
 export class ReportsPage {
-  private readonly api = inject(InsightsApi);
   private readonly router = inject(Router);
-  private readonly catalog = inject(Catalog);
-  private readonly translator = inject(Translator);
-  private readonly chartTheme = inject(ChartTheme);
-  protected readonly fmt = inject(Formatter);
+  private readonly opened = inject(ActivatedRoute).snapshot.queryParamMap.get('report');
 
   protected readonly reports = REPORTS;
-  protected readonly periods = PERIODS;
-  protected readonly report = signal<Report>('cashflow');
-  protected readonly period = signal<Period>('last12');
-  protected readonly type = signal<EntryType>('expense');
-  protected readonly trail = signal<Crumb[]>([]);
-  protected readonly horizon = signal(12);
-
-  protected readonly cashflow = new Loadable<CashflowReport>();
-  protected readonly categories = new Loadable<CategoryReport>();
-  protected readonly netWorth = new Loadable<NetWorthReport>();
-  protected readonly commitments = new Loadable<Commitments>();
-
-  protected readonly range = computed(() => {
-    const now = currentMonth();
-    const months: Record<Period, [YearMonth, YearMonth]> = {
-      last6: [addMonths(now, -5), now],
-      last12: [addMonths(now, -11), now],
-      last24: [addMonths(now, -23), now],
-      thisYear: [
-        { year: now.year, month: 1 },
-        { year: now.year, month: 12 },
-      ],
-      lastYear: [
-        { year: now.year - 1, month: 1 },
-        { year: now.year - 1, month: 12 },
-      ],
-    };
-    const [from, to] = months[this.period()];
-    return { from: firstDay(from), to: lastDay(to) };
-  });
-
-  protected readonly largestShare = computed(() =>
-    Math.max(0.0001, ...(this.categories.value()?.items ?? []).map((item) => item.share)),
+  protected readonly presets = PRESETS;
+  protected readonly report = signal<Report>(
+    REPORTS.find((report) => report === this.opened) ?? 'cashflow',
   );
-  protected readonly latestNetWorth = computed(() => this.netWorth.value()?.months.at(-1) ?? null);
+  protected readonly months = signal<DateRange>(presetRange('last12'));
+  protected readonly years = signal<DateRange>(presetRange('last10Years'));
+  protected readonly categoriesView = signal<'period' | 'years'>('period');
 
-  protected readonly cashflowChart = computed(() => {
-    const months = this.cashflow.value()?.months ?? [];
-    return this.chart(months, [
-      {
-        name: this.translator.text('entries.income'),
-        values: months.map((m) => m.income),
-        color: 0,
-      },
-      {
-        name: this.translator.text('entries.expense'),
-        values: months.map((m) => m.expense),
-        color: 1,
-      },
-    ]);
-  });
-
-  /** The largest categories month by month, stacked; the smaller ones become one "Other" segment. */
-  protected readonly categoriesChart = computed(() => {
-    const report = this.categories.value();
-    const months = report?.months ?? [];
-    const items = report?.items ?? [];
-    const charted = items.slice(0, CHARTED_CATEGORIES);
-    const others = items.slice(CHARTED_CATEGORIES);
-    const bars: Series[] = charted.map((item, index) => ({
-      name: item.text,
-      values: item.monthly,
-      color: index,
-      stack: 'total',
-    }));
-    if (others.length > 0) {
-      bars.push({
-        name: this.translator.text('reports.otherCategories'),
-        values: months.map((_, month) =>
-          others.reduce((sum, item) => sum + item.monthly[month], 0),
-        ),
-        color: CHARTED_CATEGORIES,
-        stack: 'total',
-      });
+  /** Which period the report on screen reads, or none when it has a horizon of its own. */
+  protected readonly scale = computed<Scale | null>(() => {
+    switch (this.report()) {
+      case 'years':
+      case 'seasonality':
+        return 'years';
+      case 'categories':
+        return this.categoriesView() === 'years' ? 'years' : 'months';
+      case 'recurring':
+      case 'commitments':
+        return null;
+      default:
+        return 'months';
     }
-    return this.chart(months, bars);
-  });
-
-  protected readonly netWorthChart = computed(() => {
-    const months = this.netWorth.value()?.months ?? [];
-    return this.chart(
-      months,
-      [],
-      [
-        {
-          name: this.translator.text('reports.balance'),
-          values: months.map((m) => m.balance),
-          color: 0,
-        },
-      ],
-    );
-  });
-
-  protected readonly commitmentsChart = computed(() => {
-    const months = this.commitments.value()?.months ?? [];
-    return this.chart(
-      months,
-      [
-        {
-          name: this.translator.text('reports.installments'),
-          values: months.map((m) => m.installments),
-          color: 1,
-          stack: 'out',
-        },
-        {
-          name: this.translator.text('reports.fixed'),
-          values: months.map((m) => m.fixed),
-          color: 2,
-          stack: 'out',
-        },
-        {
-          name: this.translator.text('reports.oneOff'),
-          values: months.map((m) => m.oneOff),
-          color: 3,
-          stack: 'out',
-        },
-      ],
-      [
-        {
-          name: this.translator.text('reports.expectedIncome'),
-          values: months.map((m) => m.income),
-          color: 0,
-        },
-      ],
-    );
   });
 
   constructor() {
+    // The tab stays in the address so a reload comes back to the same report.
     effect(() => {
-      this.catalog.ledgerRevision();
-      // Everything the report on screen depends on.
-      this.report();
-      this.range();
-      this.type();
-      this.trail();
-      this.horizon();
-      untracked(() => this.load());
+      void this.router.navigate([], { replaceUrl: true, queryParams: { report: this.report() } });
     });
-  }
-
-  protected load(): void {
-    const { from, to } = this.range();
-    switch (this.report()) {
-      case 'cashflow':
-        void this.cashflow.load(() => this.api.cashflow(from, to));
-        break;
-      case 'categories': {
-        const parentId = this.trail().at(-1)?.id ?? null;
-        void this.categories.load(() => this.api.categories(from, to, this.type(), parentId));
-        break;
-      }
-      case 'netWorth':
-        void this.netWorth.load(() => this.api.netWorth(from, to));
-        break;
-      case 'commitments':
-        void this.commitments.load(() => this.api.commitments(this.horizon()));
-        break;
-    }
-  }
-
-  protected chooseType(type: EntryType): void {
-    this.type.set(type);
-    this.trail.set([]);
-  }
-
-  /** Opens a category to see what it is made of. */
-  protected drill(item: CategoryReportItem): void {
-    if (item.hasChildren && item.categoryId) {
-      this.trail.update((trail) => [...trail, { id: item.categoryId!, text: item.text }]);
-    }
-  }
-
-  protected climb(depth: number): void {
-    this.trail.update((trail) => trail.slice(0, depth));
-  }
-
-  protected seeEntries(item: CategoryReportItem): void {
-    const { from, to } = this.range();
-    void this.router.navigate(['/entries'], {
-      queryParams: {
-        view: 'search',
-        type: this.type(),
-        from,
-        to,
-        ...(item.categoryId ? { category: item.categoryId } : { uncategorized: true }),
-      },
-    });
-  }
-
-  private chart(months: YearMonth[], bars: Series[], lines: Series[] = []) {
-    const spansYears = new Set(months.map((month) => month.year)).size > 1;
-    return cartesian(
-      {
-        categories: months.map((month) =>
-          this.fmt.monthShort(month, spansYears && month.month === 1),
-        ),
-        bars,
-        lines,
-        money: (value) => this.fmt.money(value),
-        compact: (value) => this.fmt.compact(value),
-      },
-      this.chartTheme.colors(),
-    );
   }
 }
