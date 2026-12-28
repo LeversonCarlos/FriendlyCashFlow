@@ -27,6 +27,48 @@ internal static class Translations
       ["Esta operação exige um usuário autenticado com senha; tokens de API não podem executá-la."] =
          "This operation requires a user signed in with a password; API tokens cannot perform it.",
 
+      // ---- invoices and statements ----
+      ["Esta conta não é um cartão de crédito."] = "This account is not a credit card.",
+      ["Esta fatura não tem valor em aberto."] = "This invoice has nothing left to pay.",
+      ["Para contar nesta fatura, o pagamento deve ficar entre {0} e {1}."] = "To count for this invoice, the payment must fall between {0} and {1}.",
+      ["Envie o arquivo ou o texto do extrato."] = "Send the statement file or its text.",
+      ["O extrato tem mais de {0} linhas; as demais foram ignoradas."] = "The statement has more than {0} lines; the rest were ignored.",
+      ["O arquivo é grande demais (máximo de {0} MB)."] = "The file is too large (maximum of {0} MB).",
+      ["Não foi possível ler este PDF. Copie o texto da fatura e cole aqui."] = "This PDF could not be read. Copy the text of the invoice and paste it here.",
+      ["Envie ao menos uma linha do extrato."] = "Send at least one statement line.",
+      ["Envie no máximo {0} linhas por vez."] = "Send at most {0} lines at a time.",
+      ["Cada linha precisa de descrição e valor."] = "Every line needs a description and an amount.",
+      ["Envie ao menos uma decisão."] = "Send at least one decision.",
+      ["Envie no máximo {0} decisões por vez."] = "Send at most {0} decisions at a time.",
+      ["Lançamento não encontrado."] = "Entry not found.",
+      ["{0}: {1} criados, {2} conferidos, {3} atualizados"] = "{0}: {1} created, {2} confirmed, {3} updated",
+
+      // ---- operations and undo ----
+      ["O identificador da operação deve ter de 1 a 64 caracteres: letras, números, ponto, hífen ou sublinhado."] =
+         "The operation id must have 1 to 64 characters: letters, digits, dot, hyphen or underscore.",
+      ["A nota da operação deve ter no máximo {0} caracteres."] = "The operation note must have at most {0} characters.",
+      ["Informe os registros ou a operação a desfazer."] = "Tell which records or which operation to undo.",
+      ["Envie no máximo {0} registros por vez."] = "Send at most {0} records at a time.",
+      ["Este tipo de registro não guarda o estado anterior."] = "This kind of record does not keep the previous state.",
+      ["A outra ponta desta transferência não pôde ser desfeita."] = "The other leg of this transfer could not be undone.",
+      ["Nenhum lançamento desta série foi restaurado."] = "No entry of this series was restored.",
+      ["{0} alterações desfeitas, {1} conflitos"] = "{0} changes undone, {1} conflicts",
+      ["O lançamento já existe novamente."] = "The entry already exists again.",
+      ["O lançamento não existe mais."] = "The entry no longer exists.",
+      ["O lançamento foi alterado depois desta operação."] = "The entry was changed after this operation.",
+      ["A conta deste lançamento não existe mais."] = "The account of this entry no longer exists.",
+      ["A categoria deste lançamento não existe mais."] = "The category of this entry no longer exists.",
+      ["A série já existe novamente."] = "The series already exists again.",
+      ["A série ainda tem lançamentos."] = "The series still has entries.",
+      ["A série não existe mais."] = "The series no longer exists.",
+      ["A série foi alterada depois desta operação."] = "The series was changed after this operation.",
+      ["Já existe um orçamento para esta categoria."] = "This category already has a budget.",
+      ["A categoria deste orçamento não existe mais."] = "The category of this budget no longer exists.",
+      ["O orçamento não existe mais."] = "The budget no longer exists.",
+      ["O orçamento foi alterado depois desta operação."] = "The budget was changed after this operation.",
+      ["Série de lançamentos"] = "Series of entries",
+      ["Registro de auditoria"] = "Audit record",
+
       // ---- nouns used by "not found" ----
       ["Conta"] = "Account",
       ["Categoria"] = "Category",

@@ -43,6 +43,7 @@ internal static class ApiSetup
       services.AddApiRateLimiting(configuration);
       services.AddApiDocumentation();
       services.AddHostedService<OpenSeriesScheduler>();
+      services.AddHostedService<IndexRatesRefresher>();
 
       services.Configure<RequestLocalizationOptions>(options =>
       {
@@ -57,7 +58,7 @@ internal static class ApiSetup
       var origins = configuration.GetSection("Cors:Origins").Get<string[]>() ?? [];
       services.AddCors(options => options.AddPolicy(CorsPolicy, policy =>
       {
-         if (origins.Length > 0) policy.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod().AllowCredentials();
+         if (origins.Length > 0) policy.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod().AllowCredentials().WithExposedHeaders(OperationHeaders.Id);
       }));
 
       services.Configure<ForwardedHeadersOptions>(options =>
@@ -92,6 +93,7 @@ internal static class ApiSetup
       app.UseCors(CorsPolicy);
       app.UseAuthentication();
       app.UseCurrentUser();
+      app.UseOperationContext();
       app.UseRateLimiter();
       app.UseAuthorization();
 

@@ -17,6 +17,8 @@ internal static class ApiV1
       secured.MapWorkspaces();
       secured.MapApiTokens();
       secured.MapAccounts();
+      secured.MapInvoices();
+      secured.MapStatements();
       secured.MapCategories();
       secured.MapEntries();
       secured.MapTransfers();

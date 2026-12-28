@@ -1,7 +1,12 @@
 using CashFlow.Application.Abstractions;
+using CashFlow.Application.Auditing;
+using CashFlow.Application.Insights;
+using CashFlow.Infrastructure.Insights;
 using CashFlow.Application.Ledger;
 using CashFlow.Infrastructure.Persistence;
+using CashFlow.Application.Statements;
 using CashFlow.Infrastructure.Security;
+using CashFlow.Infrastructure.Statements;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using Microsoft.Extensions.Configuration;
@@ -31,6 +36,13 @@ public static class DependencyInjection
       services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
       services.AddSingleton<ILegacyPasswordHasher, LegacyPasswordHasher>();
       services.AddSingleton<IAccessTokenIssuer, JwtAccessTokenIssuer>();
+      services.AddSingleton<IPdfTextReader, PdfTextReader>();
+      services.AddHttpClient<IIndexRateSource, BancoCentralIndexSource>(http =>
+      {
+         http.BaseAddress = new Uri(BancoCentralIndexSource.BaseAddress);
+         http.Timeout = BancoCentralIndexSource.Timeout;
+         http.MaxResponseContentBufferSize = BancoCentralIndexSource.MaxResponseBytes;
+      });
       return services;
    }
 }
@@ -55,6 +67,6 @@ internal sealed class DesignTimeContextFactory : IDesignTimeDbContextFactory<App
          ?? @"Server=(localdb)\MSSQLLocalDB;Database=FriendlyCashFlowV8;Trusted_Connection=True;TrustServerCertificate=True";
       var options = new DbContextOptionsBuilder<AppDbContext>();
       SqlServer.UseSqlServer(options, connectionString, SqlServer.DefaultCompatibilityLevel);
-      return new AppDbContext(options.Options, new CurrentUser(), new LedgerChanges());
+      return new AppDbContext(options.Options, new CurrentUser(), new LedgerChanges(), new ChangeJournal());
    }
 }

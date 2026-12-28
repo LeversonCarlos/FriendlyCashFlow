@@ -1,12 +1,15 @@
 using CashFlow.Application.Abstractions;
 using CashFlow.Application.ApiTokens;
+using CashFlow.Application.Auditing;
 using CashFlow.Application.Budgets;
 using CashFlow.Application.Common;
 using CashFlow.Application.Entries;
 using CashFlow.Application.Identity;
 using CashFlow.Application.Insights;
+using CashFlow.Application.Invoices;
 using CashFlow.Application.Ledger;
 using CashFlow.Application.Messaging;
+using CashFlow.Application.Statements;
 using CashFlow.Application.Transfers;
 using CashFlow.Application.Workspaces;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,6 +33,9 @@ public static class DependencyInjection
       services.AddHandlersAndValidators();
 
       services.AddSingleton<DateConvention>();
+      services.AddScoped<UnitOfWork>();
+      services.AddScoped<OperationContext>();
+      services.AddScoped<ChangeJournal>();
       services.AddScoped<LedgerChanges>();
       services.AddScoped<LedgerReconciler>();
       services.AddScoped<AuditTrail>();
@@ -40,6 +46,11 @@ public static class DependencyInjection
       services.AddScoped<TransferLegs>();
       services.AddScoped<LedgerStatistics>();
       services.AddScoped<BudgetCalculator>();
+      services.AddScoped<InvoiceReader>();
+      services.AddSingleton<IndexRateUpdater>();
+      services.AddScoped<IndexRates>();
+      services.AddScoped<StatementPeriod>();
+      services.AddScoped<DescriptionMemory>();
 
       services.AddScoped<Sessions>();
       services.AddScoped<WorkspaceDirectory>();
