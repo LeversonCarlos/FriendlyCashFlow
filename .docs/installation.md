@@ -157,9 +157,8 @@ The integration tests create and drop their own `Tests_*` databases on LocalDB, 
 ## Automation
 | Workflow | When | What |
 | --- | --- | --- |
-| `ci.yml` | pull requests, and pushes to `main` and to a version branch (`v7`) | backend build and tests, frontend formatting, dictionaries, tests and build, the container built and started with its database, then the end-to-end journey |
-| `release.yml` | a version tag (`v7.0.0`) | packages the API with the frontend inside and attaches it to a GitHub release |
+| `pull-request.yml` | every pull request | backend build and tests, frontend formatting, dictionaries, tests and build, the container built and started with its database, then the end-to-end journey |
+| `release.yml` | every merge into `main` | numbers the version by the run (`v7.0.x`), packages the API with the frontend inside, attaches it to a GitHub release and publishes it to the web app on Azure with the `AZURE_*` secrets of the repository |
 | `codeql.yml` | pushes, pull requests, weekly | security analysis of the C# and TypeScript |
-| `dependabot.yml` | weekly | grouped updates for NuGet, npm and the actions |
 
 GitHub reads workflows only from `.github/workflows`, so they stay there; the files of the container live in `.docker`.

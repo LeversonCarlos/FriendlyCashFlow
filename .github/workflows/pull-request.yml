@@ -1,35 +1,36 @@
-name: CI
+name: Pull Request
 
-on:
-  pull_request:
-    paths:
-      - 'backend/**'
-      - 'frontend/**'
-      - 'e2e/**'
-      - '.github/workflows/ci.yml'
-      - '.github/actions/**'
-      - '.docker/**'
-  push:
-    branches: [main, 'v[0-9]+']
-    paths:
-      - 'backend/**'
-      - 'frontend/**'
-      - 'e2e/**'
-      - '.github/workflows/ci.yml'
-      - '.github/actions/**'
-      - '.docker/**'
+# What a pull request has to pass before it is merged. What runs after the merge is release.yml.
+on: [pull_request]
 
 permissions:
   contents: read
 
+# The jobs that need a database start a SQL Server of their own as a service. It is thrown away
+# with the run, so its password only has to differ from one run to the next.
+env:
+  FCF_SQLSERVER: Server=localhost,1433;User Id=sa;Password=Ci${{ github.run_id }}aA1x;TrustServerCertificate=True
+
 concurrency:
-  group: ci-${{ github.ref }}
+  group: pull-request-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   backend:
     name: Backend
     runs-on: ubuntu-latest
+    services:
+      sql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: Y
+          MSSQL_SA_PASSWORD: Ci${{ github.run_id }}aA1x
+        ports: ['1433:1433']
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P Ci${{ github.run_id }}aA1x -Q 'SELECT 1' -b"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 30
     defaults:
       run:
         working-directory: backend
@@ -48,8 +49,6 @@ jobs:
 
       - name: Unit tests
         run: dotnet test tests/CashFlow.UnitTests --configuration Release --no-build
-
-      - uses: ./.github/actions/sql-server
 
       - name: Integration tests
         run: dotnet test tests/CashFlow.IntegrationTests --configuration Release --no-build
@@ -126,6 +125,18 @@ jobs:
     name: End to end
     needs: [backend, frontend]
     runs-on: ubuntu-latest
+    services:
+      sql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: Y
+          MSSQL_SA_PASSWORD: Ci${{ github.run_id }}aA1x
+        ports: ['1433:1433']
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P Ci${{ github.run_id }}aA1x -Q 'SELECT 1' -b"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 30
     steps:
       - uses: actions/checkout@v4
 
@@ -140,8 +151,6 @@ jobs:
           cache-dependency-path: |
             frontend/package-lock.json
             e2e/package-lock.json
-
-      - uses: ./.github/actions/sql-server
 
       - name: Start the API
         working-directory: backend

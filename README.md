@@ -14,7 +14,7 @@ Friendly Cash Flow is an open source cash flow application for a household, or a
 [![License](https://img.shields.io/:License-MIT-blue.svg?style=flat)](./LICENSE)
 [![Backend](https://img.shields.io/:Backend-.NET%2010-yellow.svg?style=flat)](https://learn.microsoft.com/aspnet/core)
 [![Frontend](https://img.shields.io/:Frontend-Angular%2022-yellow.svg?style=flat)](https://angular.dev)
-[![CI](https://github.com/LeversonCarlos/FriendlyCashFlow/actions/workflows/ci.yml/badge.svg)](https://github.com/LeversonCarlos/FriendlyCashFlow/actions/workflows/ci.yml)
+[![Release](https://github.com/LeversonCarlos/FriendlyCashFlow/actions/workflows/release.yml/badge.svg)](https://github.com/LeversonCarlos/FriendlyCashFlow/actions/workflows/release.yml)
 
 <br clear="right" />
 

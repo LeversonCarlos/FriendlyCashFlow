@@ -1,13 +1,22 @@
 name: Release
 
-# A version tag such as v7.0.0 builds the API with the frontend inside (wwwroot) and attaches the
-# package to a GitHub release. Nothing is deployed from here.
+# Every merge into main becomes a version, numbered by the run as the releases before it: the API
+# is built with the frontend inside (wwwroot), the package is attached to a GitHub release and
+# then published to the web app on Azure.
 on:
   push:
-    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+    branches: [main]
+
+env:
+  FCF_VERSION: '7.0.${{ github.run_number }}'
 
 permissions:
   contents: write
+
+# One release at a time: a second merge waits for the first to be published.
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   package:
@@ -15,9 +24,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Version from the tag
-        run: echo "FCF_VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
 
       - uses: actions/setup-node@v4
         with:
@@ -53,7 +59,66 @@ jobs:
 
       - name: Release
         run: |
-          gh release create "$GITHUB_REF_NAME" "friendly-cash-flow-$FCF_VERSION.zip" \
-            --title "Friendly Cash Flow $FCF_VERSION" --generate-notes
+          gh release create "v$FCF_VERSION" "friendly-cash-flow-$FCF_VERSION.zip" \
+            --target "$GITHUB_SHA" --title "v$FCF_VERSION" --notes-file .docs/changelog.md
         env:
           GH_TOKEN: ${{ github.token }}
+
+      - name: Package for the deploy
+        uses: actions/upload-artifact@v4
+        with:
+          name: package
+          path: package
+          retention-days: 1
+
+  # The package goes to the web app the releases have always gone to. What belongs to that
+  # installation (database, signing key, the salt of the passwords made before this version)
+  # comes from the secrets of the repository and is written beside the package, never into it.
+  deploy:
+    name: Deploy
+    needs: [package]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: package
+          path: package
+
+      - name: Settings of the installation
+        run: |
+          missing=""
+          [ -n "$FCF_PROFILE" ] || missing="$missing AZURE_PUBLISH_PROFILE"
+          [ -n "$FCF_HOST" ] || missing="$missing AZURE_HOST_URL"
+          [ -n "$FCF_DATABASE" ] || missing="$missing AZURE_DATABASE_CONNSTR"
+          [ -n "$FCF_KEY" ] || missing="$missing AZURE_IDENTITY_TOKEN_SECRET"
+          [ -n "$FCF_SALT" ] || missing="$missing AZURE_IDENTITY_PASSWORDSALT"
+          if [ -n "$missing" ]; then
+            echo "::error::Nothing was published. Secrets missing in the repository:$missing"
+            exit 1
+          fi
+          if [ "${#FCF_KEY}" -lt 32 ]; then
+            echo "::error::Nothing was published. AZURE_IDENTITY_TOKEN_SECRET needs at least 32 characters."
+            exit 1
+          fi
+          jq --null-input --arg database "$FCF_DATABASE" --arg key "$FCF_KEY" --arg salt "$FCF_SALT" \
+            '{ConnectionStrings: {Default: $database}, Auth: {JwtSecret: $key}, Compatibility: {LegacyPasswordSalt: $salt}}' \
+            > package/appsettings.Production.json
+        env:
+          FCF_PROFILE: ${{ secrets.AZURE_PUBLISH_PROFILE }}
+          FCF_HOST: ${{ secrets.AZURE_HOST_URL }}
+          FCF_DATABASE: ${{ secrets.AZURE_DATABASE_CONNSTR }}
+          FCF_KEY: ${{ secrets.AZURE_IDENTITY_TOKEN_SECRET }}
+          FCF_SALT: ${{ secrets.AZURE_IDENTITY_PASSWORDSALT }}
+
+      - name: Deploy
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: friendlyCashFlow
+          publish-profile: ${{ secrets.AZURE_PUBLISH_PROFILE }}
+          package: package
+
+      - name: It answers
+        run: |
+          timeout 300 bash -c 'until curl --fail --silent --max-time 30 "${FCF_HOST%/}/health" > /dev/null; do sleep 5; done'
+        env:
+          FCF_HOST: ${{ secrets.AZURE_HOST_URL }}
