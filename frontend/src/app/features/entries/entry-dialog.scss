@@ -1,0 +1,63 @@
+// Shared by the forms of an entry and of a transfer.
+
+h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  // The one thing that says at a glance which form this is: money going out or coming in.
+  .kind {
+    color: var(--fcf-critical-ink);
+  }
+
+  .series {
+    font-size: 0.86rem;
+    font-weight: 400;
+  }
+}
+
+:host(.income) h2 .kind {
+  color: var(--fcf-income-ink);
+}
+
+.suggestion {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+
+  .text {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+// The day it was paid opens under its own question and leaves the place beside it empty.
+.alone {
+  grid-column: 1;
+}
+
+.repeat {
+  padding: 12px 12px 2px;
+  border: 1px solid var(--fcf-line);
+  border-radius: 10px;
+  background: var(--fcf-surface-sunken);
+
+  .form-grid {
+    align-items: center;
+  }
+}
+
+.scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.danger {
+  --mat-button-text-label-text-color: var(--fcf-critical-ink);
+}

@@ -1,0 +1,265 @@
+// Three panes fill what is left of the window under the figures. Each one scrolls on its own
+// when it has more than fits; the page itself never does.
+.board {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) minmax(190px, 0.62fr);
+  grid-template-areas:
+    'open accounts'
+    'open ahead';
+  gap: 1px;
+  min-height: 0;
+  background: var(--fcf-line);
+}
+
+.pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--fcf-surface);
+
+  > header {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    height: 44px;
+    padding: 0 12px 0 var(--fcf-gutter);
+  }
+
+  .scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+}
+
+.open {
+  grid-area: open;
+}
+
+.accounts {
+  grid-area: accounts;
+}
+
+.ahead {
+  grid-area: ahead;
+
+  > header {
+    padding-right: var(--fcf-gutter);
+  }
+
+  .lowest {
+    color: var(--fcf-ink-soft);
+    font-size: 0.88rem;
+    white-space: nowrap;
+
+    &.critical {
+      color: var(--fcf-critical-ink);
+    }
+  }
+
+  fcf-chart {
+    flex: 1;
+    min-height: 0;
+    padding: 0 12px 8px;
+  }
+}
+
+// The month the figures are about, where the month selector used to be: this screen is always now.
+.today {
+  font-size: 0.92rem;
+}
+
+.figure.budget {
+  color: inherit;
+  text-decoration: none;
+
+  &:hover .label {
+    color: var(--fcf-brand);
+    text-decoration: underline;
+  }
+
+  // The note may be a sentence with the name of a category: it wraps where a number would not.
+  .note {
+    white-space: normal;
+  }
+
+  .note.critical {
+    color: var(--fcf-critical-ink);
+  }
+}
+
+.quiet {
+  padding: 20px var(--fcf-gutter);
+  color: var(--fcf-ink-soft);
+}
+
+.part {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px var(--fcf-gutter) 4px;
+  color: var(--fcf-ink-soft);
+  font-size: 0.82rem;
+  font-weight: 500;
+
+  &.late {
+    color: var(--fcf-critical-ink);
+  }
+}
+
+.due {
+  display: grid;
+  // A whole date is ten figures wide; its column is never narrower than that.
+  // The value has a fixed room too, so that the accounts line up from one row to the next.
+  grid-template-columns: 30px 10ch minmax(0, 1fr) minmax(0, 0.7fr) 14ch;
+  align-items: center;
+  column-gap: 12px;
+  height: 36px;
+  padding: 0 var(--fcf-gutter);
+  border-top: 1px solid var(--fcf-line);
+
+  &:hover {
+    background: var(--fcf-surface-sunken);
+  }
+
+  .when,
+  .where {
+    color: var(--fcf-ink-soft);
+    font-size: 0.88rem;
+    white-space: nowrap;
+  }
+
+  .where {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .what {
+    overflow: hidden;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .value {
+    font-weight: 500;
+    text-align: right;
+    white-space: nowrap;
+  }
+}
+
+// Accounts: name, what it has now, what it will have when the month ends.
+.accounts {
+  .columns,
+  .type,
+  .account {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 120px 120px;
+    column-gap: 12px;
+    align-items: center;
+    text-align: right;
+  }
+
+  .columns {
+    flex: 0 0 252px;
+    grid-template-columns: 120px 120px;
+    padding-right: calc(var(--fcf-gutter) - 12px);
+    font-size: 0.8rem;
+  }
+
+  .name {
+    overflow: hidden;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .type {
+    height: 34px;
+    padding: 0 var(--fcf-gutter);
+    border-top: 1px solid var(--fcf-line);
+    font-weight: 600;
+
+    fcf-icon {
+      margin-right: 6px;
+      color: var(--fcf-ink-soft);
+    }
+  }
+
+  .account {
+    width: 100%;
+    height: 32px;
+    padding: 0 var(--fcf-gutter) 0 calc(var(--fcf-gutter) + 24px);
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--fcf-surface-sunken);
+    }
+  }
+}
+
+.empty .actions {
+  justify-content: center;
+}
+
+// On a narrow window the panes stack and the screen scrolls as one.
+@media (max-width: 959px) {
+  .board {
+    display: block;
+    overflow-y: auto;
+  }
+
+  .pane .scroll {
+    overflow: visible;
+  }
+
+  .ahead fcf-chart {
+    height: 220px;
+  }
+
+  .ahead > header {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 44px;
+    padding-block: 6px;
+  }
+
+  .due {
+    grid-template-columns: 30px 10ch minmax(0, 1fr) auto;
+
+    .where {
+      display: none;
+    }
+  }
+
+  .accounts {
+    .columns,
+    .type,
+    .account {
+      grid-template-columns: minmax(0, 1fr) 104px;
+
+      > :last-child {
+        display: none;
+      }
+    }
+
+    .columns {
+      flex-basis: auto;
+      grid-template-columns: 104px;
+    }
+  }
+}

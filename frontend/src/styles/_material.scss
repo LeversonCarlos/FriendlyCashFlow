@@ -1,0 +1,278 @@
+@use '@angular/material' as mat;
+
+// Angular Material 3, dressed in the tokens of the application: the components keep their
+// behaviour and accessibility, the colours, shapes and type come from `_tokens.scss`.
+
+html {
+  @include mat.theme(
+    (
+      color: mat.$cyan-palette,
+      typography: (
+        plain-family: var(--fcf-font-text),
+        brand-family: var(--fcf-font-display),
+        bold-weight: 600,
+        medium-weight: 500,
+        regular-weight: 400,
+      ),
+      density: -1,
+    )
+  );
+
+  --mat-sys-primary: var(--fcf-brand);
+  --mat-sys-on-primary: var(--fcf-on-brand);
+  --mat-sys-primary-container: var(--fcf-brand-soft);
+  --mat-sys-on-primary-container: var(--fcf-brand-strong);
+  --mat-sys-secondary: var(--fcf-brand);
+  --mat-sys-secondary-container: var(--fcf-brand-soft);
+  --mat-sys-on-secondary-container: var(--fcf-brand-strong);
+  --mat-sys-tertiary: var(--fcf-accent);
+  --mat-sys-background: var(--fcf-paper);
+  --mat-sys-on-background: var(--fcf-ink);
+  --mat-sys-surface: var(--fcf-surface);
+  --mat-sys-on-surface: var(--fcf-ink);
+  --mat-sys-on-surface-variant: var(--fcf-ink-soft);
+  --mat-sys-surface-container-lowest: var(--fcf-surface);
+  --mat-sys-surface-container-low: var(--fcf-surface);
+  --mat-sys-surface-container: var(--fcf-surface-raised);
+  --mat-sys-surface-container-high: var(--fcf-surface-raised);
+  --mat-sys-surface-container-highest: var(--fcf-surface-sunken);
+  --mat-sys-surface-variant: var(--fcf-surface-sunken);
+  --mat-sys-outline: var(--fcf-line-strong);
+  --mat-sys-outline-variant: var(--fcf-line);
+  --mat-sys-error: var(--fcf-critical-ink);
+  --mat-sys-inverse-surface: light-dark(#13202a, #e7eef2);
+  --mat-sys-inverse-on-surface: light-dark(#f1f4f6, #13202a);
+  --mat-sys-inverse-primary: light-dark(#7fcde2, #0b5266);
+
+  --mat-sys-corner-extra-small: 6px;
+  --mat-sys-corner-small: var(--fcf-radius-control);
+  --mat-sys-corner-medium: 10px;
+  --mat-sys-corner-large: var(--fcf-radius-panel);
+  --mat-sys-corner-extra-large: 18px;
+
+  @include mat.button-overrides(
+    (
+      filled-container-shape: var(--fcf-radius-control),
+      outlined-container-shape: var(--fcf-radius-control),
+      text-container-shape: var(--fcf-radius-control),
+      tonal-container-shape: var(--fcf-radius-control),
+      protected-container-shape: var(--fcf-radius-control),
+    )
+  );
+}
+
+// A button with an icon beside its words is one centred row, in every button there is.
+.mat-mdc-button-base > .mdc-button__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+// A button that is only an icon centres the glyph it holds, whatever its size. Material pads
+// the button for a glyph of 24px and leaves a smaller one off centre.
+.mat-mdc-icon-button.mat-mdc-button-base {
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+}
+
+// Material lays an invisible 48px area over buttons, boxes and radios for fingers. It is wider
+// than the control, so one that sits at the edge of something that scrolls (the last cell of a
+// table, the end of a dialog) starts a scrollbar for a few pixels nobody sees. With a mouse the
+// area serves nothing; inside a table the line is already the size of a finger.
+@media (hover: hover) and (pointer: fine) {
+  .mat-mdc-button-touch-target,
+  .mat-mdc-checkbox-touch-target,
+  .mat-mdc-radio-touch-target {
+    display: none;
+  }
+}
+
+table.data .mat-mdc-button-touch-target {
+  display: none;
+}
+
+// Every line of a menu is one row: an icon, its words and, sometimes, something that closes the
+// line. Laid out here, once, so that no menu centres its icons by hand.
+.mat-mdc-menu-item .mat-mdc-menu-item-text {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+// Everything Material floats over the page gets the same edge and the same shadow as the sheets
+// of the bar controls (`.popover`), and a dialog dims the page behind it: without them a form
+// opened over a dark list has nothing that says where it ends.
+html {
+  --mat-dialog-container-color: var(--fcf-surface-raised);
+  --mat-dialog-container-elevation-shadow: var(--fcf-shadow-float);
+  --mat-menu-container-elevation-shadow: var(--fcf-shadow-float);
+  --mat-select-container-elevation-shadow: var(--fcf-shadow-float);
+  --mat-autocomplete-container-elevation-shadow: var(--fcf-shadow-float);
+  --mat-datepicker-calendar-container-elevation-shadow: var(--fcf-shadow-float);
+}
+
+.mat-mdc-dialog-container .mat-mdc-dialog-surface,
+.mat-mdc-menu-panel,
+div.mat-mdc-select-panel,
+div.mat-mdc-autocomplete-panel,
+.mat-datepicker-content {
+  border: 1px solid var(--fcf-float-edge);
+}
+
+.cdk-overlay-dark-backdrop {
+  background: var(--fcf-scrim);
+}
+
+// The small switch of a line of a list (see `StateSwitch`): Material's switch at the height of
+// the line. The handle is placed by its margins alone, so they are given for every state.
+.mat-mdc-slide-toggle.compact {
+  --mat-slide-toggle-track-width: 30px;
+  --mat-slide-toggle-track-height: 18px;
+  --mat-slide-toggle-handle-width: 30px;
+  --mat-slide-toggle-track-outline-width: 1.5px;
+  --mat-slide-toggle-selected-track-outline-width: 1.5px;
+  --mat-slide-toggle-unselected-handle-size: 10px;
+  --mat-slide-toggle-unselected-handle-horizontal-margin: 0 4px;
+  --mat-slide-toggle-selected-handle-size: 12px;
+  --mat-slide-toggle-selected-handle-horizontal-margin: 0 14px;
+  --mat-slide-toggle-pressed-handle-size: 14px;
+  --mat-slide-toggle-unselected-pressed-handle-horizontal-margin: 0 2px;
+  --mat-slide-toggle-selected-pressed-handle-horizontal-margin: 0 13px;
+  --mat-slide-toggle-state-layer-size: 28px;
+  --mat-slide-toggle-touch-target-display: none;
+
+  --mat-slide-toggle-track-outline-color: var(--fcf-line-strong);
+  --mat-slide-toggle-unselected-track-color: transparent;
+  --mat-slide-toggle-unselected-hover-track-color: transparent;
+  --mat-slide-toggle-unselected-focus-track-color: transparent;
+  --mat-slide-toggle-unselected-pressed-track-color: transparent;
+  --mat-slide-toggle-unselected-handle-color: var(--fcf-ink-faint);
+  --mat-slide-toggle-unselected-hover-handle-color: var(--fcf-ink-soft);
+  --mat-slide-toggle-unselected-focus-handle-color: var(--fcf-ink-soft);
+  --mat-slide-toggle-unselected-pressed-handle-color: var(--fcf-ink-soft);
+  --mat-slide-toggle-selected-track-color: var(--fcf-brand);
+  --mat-slide-toggle-selected-hover-track-color: var(--fcf-brand);
+  --mat-slide-toggle-selected-focus-track-color: var(--fcf-brand);
+  --mat-slide-toggle-selected-pressed-track-color: var(--fcf-brand);
+  --mat-slide-toggle-selected-track-outline-color: var(--fcf-brand);
+  --mat-slide-toggle-selected-handle-color: var(--fcf-on-brand);
+  --mat-slide-toggle-selected-hover-handle-color: var(--fcf-on-brand);
+  --mat-slide-toggle-selected-focus-handle-color: var(--fcf-on-brand);
+  --mat-slide-toggle-selected-pressed-handle-color: var(--fcf-on-brand);
+
+  display: inline-flex;
+}
+
+.fcf-snack-error {
+  --mat-snack-bar-container-color: var(--fcf-critical);
+  --mat-snack-bar-supporting-text-color: #fff;
+  --mat-snack-bar-button-color: #fff;
+}
+
+// Dialogs take the whole screen on a phone, where a floating sheet would waste the little space there is.
+@media (max-width: 599px) {
+  .cdk-overlay-pane.mat-mdc-dialog-panel {
+    --mat-dialog-container-shape: 0;
+
+    .mat-mdc-dialog-surface {
+      border: 0;
+    }
+
+    max-width: 100vw !important;
+    width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+  }
+}
+
+.mat-mdc-dialog-content {
+  --mat-dialog-supporting-text-color: var(--fcf-ink);
+
+  // Floating labels, focus rings and the touch area of a checkbox reach a few pixels past the
+  // first and last field; without this room they start a scrollbar in a dialog that fits.
+  // Material sets the padding with three classes, so only !important gets through.
+  padding-block: 8px !important;
+}
+
+// Material stops the body of a dialog at 65% of the window, which starts a scrollbar inside a
+// small form with the window half empty. The body takes what the window has left once the title
+// and the buttons (125px together) and a thin margin are counted, and scrolls only past that.
+// Material's own rule has two classes, so this one needs three to win.
+.mat-mdc-dialog-container .mat-mdc-dialog-content.mdc-dialog__content {
+  max-height: calc(100dvh - 140px);
+
+  // On a phone the dialog is the whole screen and there is no margin to keep.
+  @media (max-width: 599px) {
+    max-height: calc(100dvh - 125px);
+  }
+}
+
+// Inside a dialog the fields sit a little closer, so that a form with everything open still fits
+// a laptop window.
+// The buttons of every dialog end where its fields end: the same margin as the body, so the
+// last button and the last field share an edge. One rule, here, for all of them.
+.mat-mdc-dialog-container .mat-mdc-dialog-actions {
+  gap: 8px;
+  padding: 12px 24px 16px;
+
+  // The gap is the whole distance: Material's own 8px after the first button would add to it.
+  .mat-mdc-button-base + .mat-mdc-button-base {
+    margin-left: 0;
+  }
+}
+
+.mat-mdc-dialog-content .form-grid {
+  gap: 12px;
+
+  @media (max-width: 599px) {
+    gap: 10px;
+  }
+}
+
+.mat-mdc-form-field {
+  width: 100%;
+}
+
+// Text fields are the commonest control here: one notch more compact than the rest.
+.mdc-text-field--outlined {
+  --mat-form-field-container-height: 48px;
+  --mat-form-field-container-vertical-padding: 12px;
+}
+
+// A form field on a line that is not a form (a row of a table): it takes the height of the
+// controls beside it and gives up the line kept underneath for hints. It has no label above,
+// which has no room at this height: what an empty field says is its placeholder.
+.compact-field {
+  .mdc-text-field--outlined {
+    --mat-form-field-container-height: 40px;
+    --mat-form-field-container-vertical-padding: 8px;
+  }
+
+  .mat-mdc-form-field-subscript-wrapper {
+    display: none;
+  }
+}
+
+// On a phone Material gives the sheet of a calendar the height of a grid of days, too.
+.mat-datepicker-content-touch .mat-datepicker-content-container:has(.month-calendar) {
+  height: auto;
+  min-height: 0;
+}
+
+// The calendar of the month picker only ever shows months and years: it does not need the
+// height of a grid of days, nor the year repeated above the months it already has at the top.
+// Material puts the class on the calendar itself and sizes it with two classes, and again for
+// the sheet of a phone: hence three here.
+.mat-datepicker-content .mat-calendar.month-calendar {
+  height: auto;
+  min-height: 0;
+
+  .mat-calendar-body-label {
+    display: none;
+  }
+
+  .mat-calendar-content {
+    padding-bottom: 4px;
+  }
+}

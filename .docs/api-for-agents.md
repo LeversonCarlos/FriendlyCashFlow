@@ -1,0 +1,187 @@
+# The API for programs and AI agents
+
+Everything the application does goes through `/api/v1`, and a program can use the same API
+with a token instead of a password. It never needs access to the database.
+
+The reference, with every route, field and example, is served by the API itself at `/docs`
+(OpenAPI document at `/openapi/v1.json`). This page is the short version.
+
+## Getting a token
+
+A person signs in, opens **Configurações → Tokens de API**, names the token, and chooses:
+
+* **permission**: read only, or read and write;
+* **expiry**: 30, 90 or 365 days, or none.
+
+The secret starts with `fcf_` and is shown once. It belongs to the workspace that was open
+when it was created and can be revoked on the same screen at any time.
+
+```shell
+curl -H "Authorization: Bearer fcf_..." https://your-host/api/v1/dashboard
+```
+
+## What a token can and cannot do
+
+| | Read-only token | Read-write token |
+| --- | --- | --- |
+| Read accounts, categories, entries, budgets, reports, dashboard | yes | yes |
+| Record, change and delete entries and transfers; bulk changes | no | yes |
+| Change accounts, categories, budgets; change or end a recurrence | no | yes |
+| Read credit card invoices | yes | yes |
+| Pay an invoice; read, reconcile and apply a statement | no | yes |
+| Read which language model the workspace uses (`GET /assistant`: host and model, never the key) | yes | yes |
+| People of the workspace, passwords, other tokens, import, audit log and undo, choosing the language model | never | never |
+
+A refused call answers `403`. Calls are limited per token and per minute: over the limit the
+answer is `429` with the code `too_many_requests` and a `Retry-After` header. Every change is
+written to the audit log under the name of the token.
+
+## Rounds of work: say what you are doing
+
+Two optional request headers group everything a program does in one sitting, so the owner can
+find it in **Configurações → Auditoria** and undo it as a whole:
+
+| Header | Meaning |
+| --- | --- |
+| `X-Operation-Id` | 1 to 64 characters (`A-Z a-z 0-9 . _ -`). Every change sent with the same id is one round. Without it, each call is a round of its own; the id used comes back in the same response header. |
+| `X-Operation-Note` | Up to 200 characters, percent-encoded when not ASCII: what the round is, in words a person will read. |
+
+```shell
+curl -X POST https://your-host/api/v1/entries \
+  -H "Authorization: Bearer fcf_..." \
+  -H "X-Operation-Id: fatura-2026-12" -H "X-Operation-Note: Fatura%20de%20dezembro" \
+  -H "Content-Type: application/json" -d '{ "type": "expense", "text": "Mercado", "value": 182.40, "dueDate": "2026-12-27", "accountId": 12 }'
+```
+
+The audit trail keeps, for every change to an entry, a series or a budget, how it was before and
+after. The owner (signed in, never a token) lists the rounds at `GET /workspace/audit/operations`,
+filters `GET /workspace/audit` by `operationId`, `actor`, `tokenId`, `entity`, `entityId` or dates,
+and reverts with `POST /workspace/audit/undo` (`{ "operationId": "..." }` or `{ "ids": [...] }`,
+`dryRun: true` to see first). A change is not undone when the record was changed again afterwards:
+it is reported as a conflict and left alone. Changes to accounts and categories are logged but
+cannot be undone from the trail.
+
+## A good first minute
+
+| Call | Why |
+| --- | --- |
+| `GET /me` | who the token is, what it may do and the currency the workspace is kept in |
+| `GET /accounts`, `GET /categories` | the ids every entry refers to |
+| `GET /dashboard` | balance today and forecast for the end of the month per account, what is overdue, what is coming, the balance day by day for the next 30 days (`ahead`) and how the month stands against the budget (`budget`) |
+| `GET /insights/month` | indicators of a month, top expenses, budget and written insights |
+| `GET /entries/month?year=2026&month=12` | the statement of a month, with the running balance; repeat `accountIds=` to look at some accounts together |
+| `GET /entries?text=...` | search across months. `text` is words the description must contain; repeat `texts=` to keep whole descriptions, `accountIds=` and `categoryIds=` for accounts and categories (`0` is "no category") |
+| `GET /entries/facets?text=...` | for the same filters, how many matches each account, each category and each description has (`texts`: the 200 most repeated). Each list is counted without its own filter, so it says what ticking another one would bring |
+| `GET /patterns?type=expense&text=...` | how the workspace usually records that description: reuse its category and account |
+
+## Recording
+
+```http
+POST /api/v1/entries
+Content-Type: application/json
+
+{
+  "type": "expense",
+  "text": "Mercado da semana",
+  "value": 182.40,
+  "dueDate": "2026-12-27",
+  "accountId": 12,
+  "categoryId": 34,
+  "paid": true
+}
+```
+
+* `value` is always positive; `type` (`expense` or `income`) gives the sign.
+* Dates are calendar dates, `yyyy-MM-dd`.
+* `POST /entries/batch` records several at once; `POST /entries/bulk-update` and
+  `POST /entries/bulk-delete` change or remove many by id, all or nothing.
+* `POST /transfers` moves money between two accounts.
+* `recurrence` on an entry (`{ "type": "monthly", "count": 10, "splitTotal": true }`) records a
+  series; `count: 0` is a series without an end, and needs a category. Entries of a series carry
+  `recurrenceId` and `recurrenceItem`; `recurrenceTotal` is absent when the series has no end.
+* `GET /recurrences` lists the series still running. `PUT /recurrences/{id}` with
+  `{ "count": 12 }` gives it more or fewer entries (`0` removes its end) and `{ "value": 99.90 }`
+  reprices what is still open; what was already paid is never touched. `POST /recurrences/{id}/end`
+  removes what is still open.
+
+## Credit cards: invoices and statements
+
+A credit card is an account of type `creditCard` with a `dueDay` (and, ideally, a `closingDay`).
+Its invoice of a month is everything due on the card in that month; paying it is a transfer from
+another account.
+
+| Call | What it does |
+| --- | --- |
+| `GET /accounts/{id}/invoices?year=2026` | the invoices of the year: total, paid, open, status |
+| `GET /accounts/{id}/invoices/2026/12` | one invoice with its entries and payments |
+| `POST /accounts/{id}/invoices/2026/12/pay` | `{ "fromAccountId": 3 }` pays what is open; `amount` and `date` are optional |
+
+Reconciling a statement takes three calls. Only the last one writes.
+
+1. **Read** it: `POST /statements/parse` with JSON `{ "text": "...", "year": 2026, "month": 12 }`
+   (text copied from the PDF, or the content of a CSV/OFX), with `multipart/form-data` and a
+   `file` (CSV, OFX, TXT or PDF, up to 5 MB), or with the file itself as the body and
+   `?year=&month=`. The answer is a list of lines: `date`, `description`, `amount` (positive is a
+   charge, negative a credit), `kind` (`purchase`, `refund`, `payment`) and `installment` when
+   the description says "PARCELA 03/10". `year`/`month` are the invoice: they give the year to
+   dates written as `dd/mm`. Add `"assisted": true` (or `?assisted=true` with a file) to have the
+   language model of the workspace read it instead of the rules: the text of the statement is then
+   sent to the host `GET /assistant` names, the answer says `format: "assistant"`, and the call
+   fails with a validation error on `assisted` when no model is set. Use it when the rules return
+   no lines, and tell the person where the text went.
+2. **Compare**: `POST /statements/reconcile` with `{ accountId, year, month, lines }`. Each line
+   comes back as `matched` (with the entry and what applying would change), `new` (with a proposed
+   description and category, and how confident the proposal is), `ambiguous` (several entries
+   could be it: choose one) or `ignored` (the payment of the previous invoice). `missing` lists
+   what is recorded for that invoice and is not on the statement. Every line carries a
+   `decision` ready to be sent back.
+3. **Apply**: `POST /statements/apply` with `{ accountId, year, month, decisions }`. A decision is
+   `create`, `settle` (mark as paid), `update` (fix value, description or category, and mark as
+   paid) or `ignore`. Review the suggested decisions, change what you know better, keep
+   `statementText` so the workspace learns how it calls that description, and send them all at
+   once: it is one round, all or nothing, and the answer has the `operationId` that undoes it.
+
+Send `X-Operation-Id` and `X-Operation-Note` on the apply call, and when in doubt leave a line as
+`ignore` and tell the person: a wrong match changes the value of a real entry.
+
+## Reports
+
+`GET /reports/cashflow`, `/reports/categories`, `/reports/net-worth` and
+`/reports/commitments` return the numbers behind the screens of the same name, and
+`GET /budgets` the ceiling and the spending of each category in a month.
+
+In the cash flow, `openingBalance` is what the accounts in use held before the period and each
+month has its `balance` at the end, counting what is still to be paid or received, besides
+`accumulated`, which starts from zero at the first month.
+
+To compare over time (all take `from` and `to` and use whole months; transfers never count):
+
+| Call | Answers |
+| --- | --- |
+| `GET /reports/years` | each year side by side: income, expense, result, savings rate, inflation of the year and the amounts in today's money |
+| `GET /reports/category-share?type=expense&categoryId=` | how much of the income of each year every category took |
+| `GET /reports/compare?a.from=&a.to=&b.from=&b.to=` | two periods category by category, with the change in money, in percent and per month |
+| `GET /reports/seasonality` | what each month of the year usually looks like (median, average, range) |
+| `GET /reports/recurring?months=12&minMonths=9` | what shows up almost every month: the floor of the budget |
+| `GET /reports/yield` | what the investment accounts paid each year, against the reference rate of the currency (`index` names it; `reference` and `percentOfReference` in each year) |
+| `GET /reports/budget` | spending against today's ceilings month by month: which categories go over, how often and by how much, and in `unplanned` what was spent in categories that no ceiling covers |
+
+A workspace is kept in one currency (`workspace.currency` in `GET /me`, an ISO 4217 code), and
+amounts are plain numbers in it: nothing is ever converted. The currency also says which public
+indices the reports use, and every answer names the one it used (`reference.index` in the reports
+in today's money, `priceIndex` in the net worth, `index` in the yield):
+
+| Currency | Prices | Reference rate |
+| --- | --- | --- |
+| `BRL` | IPCA (IBGE) | CDI (Banco Central do Brasil) |
+| `USD` | CPI-U (Bureau of Labor Statistics) | T-Bills, the average rate of the Treasury bills |
+
+They are kept in the database and refreshed once a day; the request to those public APIs carries
+nothing about the workspace. For another currency, or when the source cannot be reached, the
+reports answer the same, with `indexAvailable: false` and without the corrected amounts.
+
+## Errors and language
+
+Errors are `application/problem+json` (RFC 9457): `status`, a stable `code` to branch on, a
+`detail` for people and, for invalid input, `errors` per field. Messages follow
+`Accept-Language` (`pt-BR` by default, `en-US`).

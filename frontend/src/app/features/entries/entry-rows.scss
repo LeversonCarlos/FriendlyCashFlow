@@ -1,0 +1,272 @@
+// One line per entry, the same columns on every line. The columns are set once, here, so the
+// head and every line agree.
+:host {
+  --columns: 30px 92px minmax(180px, 1fr) minmax(120px, 0.6fr) minmax(120px, 0.5fr) 118px;
+
+  display: block;
+}
+
+:host(.statement) {
+  --columns: 52px 32px minmax(180px, 1fr) minmax(120px, 0.6fr) minmax(120px, 0.5fr) 118px;
+}
+
+:host(.statement.with-balance) {
+  --columns: 52px 32px minmax(180px, 1fr) minmax(120px, 0.6fr) minmax(120px, 0.5fr) 118px 128px;
+}
+
+.head,
+.line {
+  display: grid;
+  grid-template-columns: var(--columns);
+  align-items: center;
+  column-gap: 12px;
+  padding: 0 var(--fcf-gutter);
+}
+
+.head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 32px;
+  border-bottom: 1px solid var(--fcf-line);
+  background: var(--fcf-surface);
+  color: var(--fcf-ink-soft);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+// The description sorts by its name and filters by the funnel beside it.
+.head .text {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+// A heading that sorts is Material's: it takes the type of the head and keeps its arrow close.
+.head .mat-sort-header {
+  --mat-sort-arrow-color: var(--fcf-brand);
+
+  // With the arrow before the words, Material lays the heading out in reverse: its start is
+  // the right edge, where the figures of the column end.
+  &.value ::ng-deep .mat-sort-header-container {
+    justify-content: flex-start;
+  }
+}
+
+.line {
+  height: 38px;
+  border-bottom: 1px solid var(--fcf-line);
+
+  &:hover {
+    background: var(--fcf-surface-sunken);
+  }
+
+  &.picked {
+    background: var(--fcf-brand-soft);
+  }
+
+  // A statement reads by day: the rule above the first line of each one is the darker.
+  &.new-day:not(:first-of-type) {
+    box-shadow: 0 -1px 0 var(--fcf-line-strong);
+  }
+}
+
+.value,
+.balance {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--fcf-ink-faint);
+
+  input {
+    width: 17px;
+    height: 17px;
+    margin: 0;
+    accent-color: var(--fcf-brand);
+    cursor: pointer;
+  }
+}
+
+.day {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--fcf-ink-soft);
+  font-size: 0.82rem;
+
+  b {
+    color: var(--fcf-ink);
+    font-size: 1rem;
+    font-weight: 600;
+  }
+}
+
+.date {
+  color: var(--fcf-ink-soft);
+}
+
+.text {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  .words {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    align-self: center;
+  }
+
+  .part,
+  .late {
+    flex: none;
+    align-self: center;
+    color: var(--fcf-ink-soft);
+    font-size: 0.8rem;
+  }
+
+  .late {
+    color: var(--fcf-critical-ink);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--fcf-brand);
+    outline-offset: -2px;
+  }
+}
+
+// In the head the same cell is plain words.
+.head .text {
+  height: auto;
+  cursor: default;
+}
+
+// What is still to happen is written lighter than what already did.
+.line.open .words,
+.line.open .value:not(.income) {
+  color: var(--fcf-ink-soft);
+}
+
+.category,
+.account {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fcf-ink-soft);
+  font-size: 0.9rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  fcf-icon {
+    flex: none;
+    color: var(--fcf-ink-faint);
+  }
+}
+
+.value {
+  font-weight: 500;
+
+  &.income {
+    color: var(--fcf-income-ink);
+  }
+
+  // Money that only changed accounts: neither a gain nor a loss, so no sign and no colour.
+  &.moved {
+    color: var(--fcf-ink-soft);
+    font-weight: 400;
+  }
+}
+
+.route fcf-icon {
+  margin: 0 2px;
+  color: var(--fcf-ink-faint);
+}
+
+.balance {
+  color: var(--fcf-ink-soft);
+
+  &.critical {
+    color: var(--fcf-critical-ink);
+  }
+}
+
+// On a phone there is room for what and how much; category and account go to a second line.
+@media (max-width: 899px) {
+  :host,
+  :host(.statement),
+  :host(.statement.with-balance) {
+    --columns: 44px 32px minmax(0, 1fr) auto;
+  }
+
+  :host(:not(.statement)) {
+    --columns: 26px minmax(0, 1fr) auto;
+  }
+
+  .head {
+    display: none;
+  }
+
+  .line {
+    grid-template-rows: auto auto;
+    height: auto;
+    min-height: 48px;
+    padding: 6px 14px;
+    row-gap: 0;
+  }
+
+  .day {
+    flex-direction: column;
+    gap: 0;
+    grid-row: 1 / 3;
+  }
+
+  .box {
+    grid-row: 1 / 3;
+  }
+
+  .date,
+  .account,
+  .balance {
+    display: none;
+  }
+
+  .category {
+    grid-column: 3;
+    grid-row: 2;
+    font-size: 0.8rem;
+  }
+
+  :host(:not(.statement)) .category {
+    grid-column: 2;
+  }
+
+  .value {
+    grid-row: 1 / 3;
+  }
+}

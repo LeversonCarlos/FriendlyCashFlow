@@ -1,0 +1,206 @@
+<div class="ledger" role="table" *transloco="let t">
+  @if (selectable()) {
+    <!-- In a search the head works the list, the way the head of a spreadsheet does: a click on
+         date, description or value sorts by it; category and account open what to keep. -->
+    <div
+      class="head"
+      role="row"
+      matSort
+      matSortDisableClear
+      [matSortActive]="sorted().active"
+      [matSortDirection]="sorted().direction"
+      (matSortChange)="sortBy($event)"
+    >
+      <span class="box" role="columnheader">
+        @if (!readOnly()) {
+          <input
+            type="checkbox"
+            [checked]="allPicked()"
+            [indeterminate]="somePicked()"
+            [attr.aria-label]="t('entries.selectAll')"
+            (click)="pickAll()"
+          />
+        }
+      </span>
+      <span class="date" role="columnheader" mat-sort-header="date" start="desc">{{
+        t('entries.date')
+      }}</span>
+      <span class="text" role="columnheader">
+        <span mat-sort-header="text">{{ t('entries.description') }}</span>
+        <fcf-description-filter
+          nameless
+          [column]="t('entries.description')"
+          [facets]="facets()"
+          [(value)]="texts"
+        />
+      </span>
+      <span class="category" role="columnheader">
+        <fcf-category-filter
+          [column]="t('entries.category')"
+          [facets]="facets()"
+          [type]="type()"
+          [(value)]="categoryIds"
+        />
+      </span>
+      <span class="account" role="columnheader">
+        <fcf-account-filter
+          [column]="t('entries.account')"
+          [facets]="facets()"
+          [(value)]="accountIds"
+        />
+      </span>
+      <span
+        class="value"
+        role="columnheader"
+        mat-sort-header="value"
+        start="desc"
+        arrowPosition="before"
+        >{{ t('entries.value') }}</span
+      >
+    </div>
+  } @else {
+    <div class="head" role="row">
+      <span class="day" role="columnheader">{{ t('entries.day') }}</span>
+      <span class="box" role="columnheader">
+        @if (checking()) {
+          <fcf-icon
+            name="check"
+            [size]="16"
+            [matTooltip]="t('cards.checkedColumn')"
+            [attr.aria-label]="t('cards.checkedColumn')"
+          />
+        }
+      </span>
+      @if (filters()) {
+        <!-- The three columns that say what a line is filter the list, as in a spreadsheet. -->
+        <span class="text" role="columnheader">
+          <fcf-description-filter
+            [column]="t('entries.description')"
+            [facets]="facets()"
+            [(value)]="texts"
+          />
+        </span>
+        <span class="category" role="columnheader">
+          <fcf-category-filter
+            [column]="t('entries.category')"
+            [facets]="facets()"
+            [(value)]="categoryIds"
+          />
+        </span>
+        <span class="account" role="columnheader">
+          <fcf-account-filter
+            [column]="t('entries.account')"
+            [facets]="facets()"
+            [(value)]="accountIds"
+          />
+        </span>
+      } @else {
+        <span class="text" role="columnheader">{{ t('entries.description') }}</span>
+        <span class="category" role="columnheader">{{ t('entries.category') }}</span>
+        <span class="account" role="columnheader">{{ t('entries.account') }}</span>
+      }
+      <span class="value" role="columnheader">{{ t('entries.value') }}</span>
+      @if (showBalance()) {
+        <span class="balance" role="columnheader">{{ t('entries.balance') }}</span>
+      }
+    </div>
+  }
+
+  @for (line of lines(); track line.entry.id) {
+    @let entry = line.entry;
+    <div
+      class="line"
+      role="row"
+      [class.picked]="selection().has(entry.id)"
+      [class.open]="!entry.paid"
+      [class.overdue]="entry.overdue"
+      [class.new-day]="!!line.day"
+    >
+      @if (selectable()) {
+        <span class="box" role="cell">
+          @if (!readOnly()) {
+            <input
+              type="checkbox"
+              [checked]="selection().has(entry.id)"
+              [attr.aria-label]="t('entries.select', { text: entry.text })"
+              (click)="pick(entry, $event)"
+            />
+          }
+        </span>
+        <span class="date num" role="cell">{{ fmt.date(entry.date) }}</span>
+      } @else {
+        <span class="day" role="cell">
+          @if (line.day; as day) {
+            <b class="num">{{ day.number }}</b> <span>{{ day.weekday }}</span>
+          }
+        </span>
+        <span class="box" role="cell">
+          @if (entry.transferId) {
+            <fcf-icon name="transfer" [size]="16" [matTooltip]="t('entries.kinds.transfer')" />
+          } @else {
+            <fcf-state-switch
+              [on]="entry.paid"
+              [disabled]="readOnly()"
+              [label]="t(settleLabel(entry))"
+              [about]="entry.text"
+              (toggled)="settled.emit(entry)"
+            />
+          }
+        </span>
+      }
+
+      <button type="button" class="text" role="cell" (click)="opened.emit(entry)">
+        @if (line.transfer; as transfer) {
+          <span class="words route">
+            {{ transfer.from }} <fcf-icon name="arrow-right" [size]="14" /> {{ transfer.to }}
+          </span>
+        } @else {
+          <span class="words">{{ entry.text }}</span>
+        }
+        @if (entry.recurrenceItem && entry.recurrenceTotal) {
+          <span class="part num" [matTooltip]="t('entries.seriesTooltip')">
+            {{ entry.recurrenceItem }}/{{ entry.recurrenceTotal }}
+          </span>
+        } @else if (entry.recurrenceId) {
+          <span
+            class="part"
+            [matTooltip]="t('entries.openSeriesTooltip')"
+            [attr.aria-label]="t('entries.openSeriesTooltip')"
+          >
+            <fcf-icon name="recurrence" [size]="14" />
+          </span>
+        }
+        @if (entry.overdue) {
+          <span class="late">{{ t('entries.late') }}</span>
+        } @else if (selectable() && !entry.paid) {
+          <span class="part">{{ t('entries.statusPending') }}</span>
+        }
+      </button>
+
+      @if (line.transfer; as transfer) {
+        <span class="category" role="cell">
+          {{ t(transfer.toCard ? 'entries.titles.invoicePayment' : 'entries.kinds.transfer') }}
+        </span>
+        <span class="account" role="cell"></span>
+        <span class="value num moved" role="cell">{{ fmt.money(entry.value) }}</span>
+      } @else {
+        <span class="category" role="cell" [title]="line.category">{{ line.category }}</span>
+        <span class="account" role="cell">
+          @if (entry.accountText) {
+            <fcf-icon [name]="line.accountIcon" [size]="15" /> <span>{{ entry.accountText }}</span>
+          }
+        </span>
+        <span class="value num" role="cell" [class.income]="entry.signedValue > 0">{{
+          fmt.signed(entry.signedValue)
+        }}</span>
+      }
+      @if (showBalance()) {
+        <span class="balance num" role="cell" [class.critical]="(line.balance ?? 0) < 0">
+          @if (line.closesDay) {
+            {{ fmt.money(dayBalances()?.get(entry.date) ?? line.balance) }}
+          }
+        </span>
+      }
+    </div>
+  }
+</div>

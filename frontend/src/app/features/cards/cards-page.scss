@@ -1,0 +1,71 @@
+// With more cards than fit, the row of cards scrolls sideways and the month stays where it is.
+.cards {
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  button {
+    flex: none;
+  }
+}
+
+.figure .note.critical {
+  color: var(--fcf-critical-ink);
+}
+
+// What was already paid of the invoice, after its purchases: one line per payment.
+.payments {
+  padding: 18px 0 24px;
+
+  h2 {
+    padding: 0 var(--fcf-gutter) 6px;
+    color: var(--fcf-ink-soft);
+    font-size: 0.86rem;
+    font-weight: 500;
+  }
+}
+
+.payment {
+  display: grid;
+  grid-template-columns: 10ch minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  width: 100%;
+  height: 38px;
+  padding: 0 var(--fcf-gutter);
+  border: 0;
+  border-top: 1px solid var(--fcf-line);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:last-child {
+    border-bottom: 1px solid var(--fcf-line);
+  }
+
+  &:hover {
+    background: var(--fcf-surface-sunken);
+  }
+
+  .when {
+    color: var(--fcf-ink-soft);
+    font-size: 0.88rem;
+  }
+
+  .what {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  fcf-icon {
+    margin-right: 6px;
+    color: var(--fcf-ink-faint);
+  }
+
+  @media (max-width: 719px) {
+    padding-inline: 14px;
+  }
+}

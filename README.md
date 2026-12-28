@@ -1,72 +1,90 @@
-# Cash Flow
+# <img src="./frontend/public/icons/icon.svg" alt="" width="40" align="top" /> Friendly Cash Flow
 
-<img src="./resources/icon/icon.png" title="Application Icon" alt="Application Icon" align="right" />
+<a href="./.docs/images/phone-tour.gif"><img src="./.docs/images/phone-tour.gif" title="A minute of use on a phone" alt="A minute of use on a phone: the home screen with the month so far, a new expense recorded in a few taps, the entries of the month, the invoice of the credit card and the cash flow report" width="30%" align="right" hspace="16" /></a>
 
-A straightforward cash flow web application. Set your accounts and categories and then register your incomes and expenses. You will be able follow the flow of your cash through the months, see where it goes and where you could save.
+**Know where the money of the house goes, without learning an accounting system.**
 
-## History goes like this
+Friendly Cash Flow is an open source cash flow application for a household, or a very small business. You record what comes in and what goes out in a few taps, and it answers what matters: how this month stands, what is due in the next thirty days, and where the money went over the years.
 
-<a href="./resources/demo/10-mobile.gif">
-   <img src="./resources/demo/10-mobile.gif" title="Mobile Demo" alt="Mobile Demo" align="left" width="175" height="292" style="margin-right:5px" />
-</a>
+- **Yours**: it runs on your machine or your server, with a database of its own. Nobody else sees a line of it.
+- **Simple**: accounts, categories and entries. One key or one tap starts a new entry.
+- **Everywhere**: a wide window at the desk, an installed application on the phone, in English and Portuguese.
+- **Open**: an API with tokens lets a program or an AI agent do what the screens do, and you can review and undo its work.
 
-This is my **particular** cash flow system. I'm always trying some of the market's application for cash flow. And, as a developer, i always come back to my own implementation.
+[![License](https://img.shields.io/:License-MIT-blue.svg?style=flat)](./LICENSE)
+[![Backend](https://img.shields.io/:Backend-.NET%2010-yellow.svg?style=flat)](https://learn.microsoft.com/aspnet/core)
+[![Frontend](https://img.shields.io/:Frontend-Angular%2022-yellow.svg?style=flat)](https://angular.dev)
+[![Release](https://github.com/LeversonCarlos/FriendlyCashFlow/actions/workflows/release.yml/badge.svg)](https://github.com/LeversonCarlos/FriendlyCashFlow/actions/workflows/release.yml)
 
-This is the one app that give me exactly what i want from this kind of application. And if there something missing or broken, i can fix it. Besides that, i'm always using this project as my personal case for **study, learning and practicing** new technologies. 
+<br clear="right" />
 
-My endeavour started back on early 2000 with `vb6`, passed through `vb.net` and then `c#`. Started as a desktop app, turned into web site (with `aspnet`) and now a progressive web application (with `aspnet core` and `angular`).
+## Install
 
-Ever since, my sources were on cloud drivers and **private repositories**. This time i thought will be cool to **open the sources** on a public repository and, who knows, maybe somebody like-it, maybe somebody fix that anoying bug, or even somebody enhance something.
+You need [Git](https://git-scm.com/downloads) and [Docker](https://docs.docker.com/get-started/get-docker/). Then:
 
-So, feel free to clone-it and make-it better.
+``` shell
+git clone https://github.com/LeversonCarlos/FriendlyCashFlow.git
+cd FriendlyCashFlow/.docker
+cp .env.example .env      # then choose the database password in it
+docker compose up -d
+```
 
-<!-- shields.io -->
-[![License](https://img.shields.io/:License-MIT-blue.svg?style=flat)](http://badges.mit-license.org)
-[![Backend](https://img.shields.io/:Backend-AspNet%20Core-yellow.svg?style=flat)](https://docs.microsoft.com/aspnet)
-[![Frontend](https://img.shields.io/:Frontend-Angular-yellow.svg?style=flat)](https://angular.io)
-[![Release](https://github.com/LeversonCarlos/FriendlyCashFlow/actions/workflows/release.yml/badge.svg?branch=master)](https://github.com/LeversonCarlos/FriendlyCashFlow/actions/workflows/release.yml)  
+Open http://localhost:8080 and choose **Create account** on the sign-in screen. That is all: no account comes with the installation and no mail is sent.
 
-## Installation
-See the [Installation](./docs/installation.md) file for details
+The [installation guide](./.docs/installation.md) goes step by step: where to get each tool, how to run it from the sources, how to use a SQL Server you already have and how to point it at a database of version 6.
 
-## Usage
+## What it does
 
-### Register and access the application
-<a href="./resources/demo/01-register.gif"><img src="./resources/demo/01-register.gif" title="Register" width="250" height="170" style="margin:5px" /></a>
-<a href="./resources/demo/02-activate.gif"><img src="./resources/demo/02-activate.gif" title="Activate" width="250" height="170" style="margin:5px" /></a>
-<a href="./resources/demo/03-login.gif"><img src="./resources/demo/03-login.gif" title="Login" width="250" height="170" style="margin:5px" /></a>
+The pictures show a made-up household, recorded by a script; none of it is real data.
 
-### Defining your domain data
-<a href="./resources/demo/05-accounts.gif"><img src="./resources/demo/05-accounts.gif" title="Defining some accounts" width="250" height="170" style="margin:5px" /></a>
-<a href="./resources/demo/06-categories.gif"><img src="./resources/demo/06-categories.gif" title="Defining some categories" width="250" height="170" style="margin:5px" /></a>
+<p align="center"><a href="./.docs/images/home.png"><img src="./.docs/images/tour.gif" title="A walk through the screens on a wide window" alt="A walk through the screens on a wide window: home, the entries of a month, the invoice of a credit card, the cash flow report and the budget report" width="72%" /></a></p>
 
-### Registering some entries (income, transfers, expense)
-<a href="./resources/demo/07-income.gif"><img src="./resources/demo/07-income.gif" title="Income" width="250" height="170" style="margin:5px" /></a>
-<a href="./resources/demo/08-transfer.gif"><img src="./resources/demo/08-transfer.gif" title="Transfers" width="250" height="170" style="margin:5px" /></a>
-<a href="./resources/demo/09-expenses.gif"><img src="./resources/demo/09-expenses.gif" title="Expenses" width="250" height="170" style="margin:5px" /></a>
+### The month, one line per entry
+One key opens a new expense (`D`), income (`R`) or transfer (`T`). The switch of a line says it was paid. The balance of each day is at the end of the line, and the headings of description, category and account filter the lines the way a spreadsheet does, offering what that month has.
 
-### You cant register entries without domain data
-<a href="./resources/demo/04-empty-domains.gif"><img src="./resources/demo/04-empty-domains.gif" title="No domain data" width="250" height="170" style="margin:5px" /></a>
+### Credit cards as invoices
+A card is an account with a closing and a due day. Its month is an invoice: paid as one payment, and checked line by line against the statement of the bank (CSV, OFX, PDF or pasted text) before anything is recorded.
 
+<p align="center">
+<a href="./.docs/images/entries.png"><img src="./.docs/images/entries.png" title="Entries" alt="The entries of a month with category, account, amount and the balance of each day" width="48%" /></a>
+<a href="./.docs/images/cards.png"><img src="./.docs/images/cards.png" title="Cards" alt="The invoice of a credit card with its purchases, total, due date and the buttons to check and to pay it" width="48%" /></a>
+</p>
 
-## Built with
-- [Aspnet Core](https://docs.microsoft.com/aspnet)
-- [Angular](https://angular.io)
+### Reports that answer a question
+Nine of them, over any period: cash flow with the balance carried from before, year by year in today's money (by the inflation of the currency the workspace is kept in), categories, two periods side by side, seasonality, fixed costs, budget, net worth and commitments.
 
+<p align="center">
+<a href="./.docs/images/cashflow.png"><img src="./.docs/images/cashflow.png" title="Cash flow report" alt="Cash flow report: income and expenses per month, the result and the balance" width="48%" /></a>
+<a href="./.docs/images/budget.png"><img src="./.docs/images/budget.png" title="Budget report" alt="Budget report: what was spent against the ceilings, month by month" width="48%" /></a>
+</p>
 
-## Topics and technologies covered
-- [Material Design](https://material.angular.io)
-- [Application Insights](https://docs.microsoft.com/azure/azure-monitor/app/app-insights-overview)
-- [Entity Framework](https://docs.microsoft.com/ef/#pivot=efcore)
-- [JSON Web Tokens](https://jwt.io/)
-- [Progressive Web App](https://developers.google.com/web/progressive-web-apps)
+### On the phone
+It installs as an application (PWA) and every screen has a layout for a phone.
+
+<p align="center">
+<a href="./.docs/images/phone-home.png"><img src="./.docs/images/phone-home.png" title="Home on a phone" alt="Home on a phone" width="22%" /></a>
+<a href="./.docs/images/phone-entries.png"><img src="./.docs/images/phone-entries.png" title="Entries on a phone" alt="Entries on a phone" width="22%" /></a>
+</p>
+
+### And also
+- **Search and bulk editing**: find entries across the years, filter by account and category with the count of each, and change or delete many at once.
+- **Recurrences**: installments and bills without an end; a series can be repriced, extended, given an end or have its end removed.
+- **Budget**: a ceiling per category, followed on the home screen and in its own report.
+- **Workspaces and people**: one account can keep several workspaces (home, a small business) and invite people as viewers, editors or owners. Each workspace is kept in its own currency.
+- **An API for programs and AI agents**: everything the screens do, with a token that is read-only or read-write. What a token does is grouped in rounds that the owner can review and undo. See [the API for programs and AI agents](./.docs/api-for-agents.md).
+- **Statements read by a language model, if you want**: when the rules cannot read a bank's file, a model of the provider you choose, with your own key, can. Only on request, and the screen says where the text goes.
+- **Import** from a CSV, **pt-BR and en-US**, light and dark.
+
+How it is built, and why, is in [architecture and decisions](./.docs/architecture.md).
+
+## History
+
+This is my own cash flow system. It started in the early 2000s with `vb6`, went through `vb.net` and `c#`, was a desktop program, then a web site, then a progressive web application, and it is where I study and practice new technologies. One day I opened the sources, so that whoever likes it can use it, fix it and make it better. [The story, with the pictures of the previous version](./.docs/history.md).
 
 ## Changelog
-See the [ChangeLog](./docs/historyChangeLog.md) file for details
 
-## Authors
-- [Leverson Carlos](https://github.com/LeversonCarlos)
-- [other contributors](https://github.com/LeversonCarlos/FriendlyCashFlow/graphs/contributors)
+What changed in each version is in the [changelog](./.docs/changelog.md).
 
 ## License
-MIT License - see the [LICENSE](LICENSE) file for details
+
+MIT License: see the [LICENSE](LICENSE) file. Written by [Leverson Carlos](https://github.com/LeversonCarlos) and [other contributors](https://github.com/LeversonCarlos/FriendlyCashFlow/graphs/contributors).

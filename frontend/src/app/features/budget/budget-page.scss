@@ -1,0 +1,165 @@
+.panel {
+  margin-bottom: 16px;
+}
+
+.total {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px 32px;
+  padding: 20px 24px;
+
+  .bar {
+    display: grid;
+    gap: 6px;
+  }
+
+  .meter {
+    height: 12px;
+    border-radius: 6px;
+  }
+
+  @media (max-width: 599px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+// One set of columns for the head, for the categories with a ceiling and for the ones without:
+// what was spent, the ceiling, and two places for actions, each always in the same place.
+.lines-head,
+.line {
+  --ceiling-inset: 9px;
+  display: grid;
+  // In pixels: the head is set in a smaller size than the lines, and a column in em would not match.
+  grid-template-columns: minmax(0, 1fr) 112px 112px 76px;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 10px 18px;
+}
+
+// The ceiling is a button with a frame: its head steps in as much as the frame does, so the
+// word sits over the figures.
+.lines-head .over-ceiling {
+  padding-right: var(--ceiling-inset);
+}
+
+.lines-head {
+  background: var(--fcf-surface-sunken);
+  border-bottom: 1px solid var(--fcf-line);
+  border-radius: var(--fcf-radius-panel) var(--fcf-radius-panel) 0 0;
+}
+
+.end {
+  text-align: right;
+}
+
+.line {
+  border-top: 1px solid var(--fcf-line);
+
+  &:first-of-type {
+    border-top: 0;
+  }
+
+  .what {
+    display: grid;
+    gap: 5px;
+    min-width: 0;
+  }
+
+  .name {
+    overflow: hidden;
+    color: inherit;
+    font-weight: 500;
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+.ceiling {
+  padding: 6px calc(var(--ceiling-inset) - 1px);
+  border: 1px dashed transparent;
+  border-radius: 8px;
+  background: none;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:hover:enabled {
+    border-color: var(--fcf-line-strong);
+    background: var(--fcf-surface-sunken);
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+
+  // No ceiling yet: the cell is an invitation to set one.
+  &.unset {
+    border-color: var(--fcf-line-strong);
+    color: var(--fcf-brand);
+    font-size: 0.86rem;
+    text-align: center;
+  }
+}
+
+.inline {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--fcf-brand);
+  border-radius: 8px;
+  background: var(--fcf-surface);
+  color: inherit;
+  font: inherit;
+  text-align: right;
+}
+
+// Two places, whatever the line has to offer: using the average is always the first, removing
+// the ceiling the second.
+.row-actions {
+  display: grid;
+  grid-template-columns: repeat(2, 36px);
+  gap: 4px;
+
+  .use-average {
+    grid-column: 1;
+  }
+
+  .remove {
+    grid-column: 2;
+  }
+}
+
+.add {
+  padding: 18px;
+
+  .add-fields {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+    margin: 12px 0 8px;
+  }
+}
+
+@media (max-width: 719px) {
+  .lines-head {
+    display: none;
+  }
+
+  .line {
+    grid-template-columns: minmax(0, 1fr) auto;
+
+    .what {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .row-actions {
+    justify-content: end;
+  }
+
+  .add .add-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

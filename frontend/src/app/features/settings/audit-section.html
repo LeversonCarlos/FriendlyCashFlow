@@ -1,0 +1,198 @@
+<ng-container *transloco="let t">
+  <div class="filters" role="search">
+    <div class="segmented" role="group" [attr.aria-label]="t('audit.view')">
+      <button type="button" [attr.aria-pressed]="view() === 'rounds'" (click)="view.set('rounds')">
+        {{ t('audit.rounds') }}
+      </button>
+      <button
+        type="button"
+        [attr.aria-pressed]="view() === 'records'"
+        (click)="view.set('records')"
+      >
+        {{ t('audit.records') }}
+      </button>
+    </div>
+
+    <fcf-range-picker [(range)]="range" />
+
+    <fcf-choice [label]="t('audit.who')" [options]="actors()" [(value)]="actor" />
+
+    @if (view() === 'records') {
+      <fcf-choice [label]="t('audit.what')" [options]="entities()" [(value)]="entity" />
+      <label class="words">
+        <fcf-icon name="search" [size]="16" />
+        <input
+          type="search"
+          [placeholder]="t('audit.round')"
+          [attr.aria-label]="t('audit.round')"
+          [ngModel]="typedRound()"
+          (ngModelChange)="typeRound($event)"
+        />
+      </label>
+    }
+
+    <label class="bar-control check">
+      <input type="checkbox" [(ngModel)]="undoableOnly" />
+      {{ t('audit.undoableOnly') }}
+    </label>
+
+    @if (filtered()) {
+      <button
+        matIconButton
+        type="button"
+        [matTooltip]="t('entries.clearFilters')"
+        [attr.aria-label]="t('entries.clearFilters')"
+        (click)="clearFilters()"
+      >
+        <fcf-icon name="close" />
+      </button>
+    }
+  </div>
+
+  <div class="body">
+    @if (view() === 'rounds') {
+      <fcf-load-state [of]="rounds" (retry)="reload()" />
+
+      @if (foundRounds().length > 0) {
+        <div class="head">
+          <span class="names">
+            <span></span>
+            <span>{{ t('audit.when') }}</span>
+            <span>{{ t('audit.who') }}</span>
+            <span>{{ t('audit.done') }}</span>
+            <span class="end">{{ t('audit.changes') }}</span>
+          </span>
+          <span>{{ t('audit.round') }}</span>
+          <span></span>
+        </div>
+
+        @for (round of foundRounds(); track round.operationId) {
+          @let open = expanded() === round.operationId;
+          <div class="round" [class.open]="open">
+            <button type="button" class="names" [attr.aria-expanded]="open" (click)="toggle(round)">
+              <fcf-icon [name]="open ? 'chevron-down' : 'chevron-right'" [size]="16" />
+              <span class="when num">{{ fmt.timestamp(round.lastAt) }}</span>
+              <span class="who">
+                <span class="name">{{ round.actorName }}</span>
+                @if (round.actor === 'apiToken') {
+                  <span class="tag brand">{{ t('audit.token') }}</span>
+                } @else if (round.actor === 'system') {
+                  <span class="tag">{{ t('audit.system') }}</span>
+                }
+              </span>
+              <span class="what" [title]="words.summary(round.actions)">
+                @if (round.note) {
+                  <strong>{{ round.note }}</strong>
+                }
+                <span>{{ words.summary(round.actions) }}</span>
+              </span>
+              <span class="end num">{{ round.changes }}</span>
+            </button>
+
+            <button
+              type="button"
+              class="id"
+              [matTooltip]="t('audit.copyRound')"
+              [attr.aria-label]="t('audit.copyRound')"
+              (click)="copy(round.operationId)"
+            >
+              {{ short(round.operationId) }} <fcf-icon name="copy" [size]="13" />
+            </button>
+
+            <span class="act">
+              @if (round.undoable > 0) {
+                <button
+                  matButton="outlined"
+                  type="button"
+                  (click)="undo({ operationId: round.operationId })"
+                >
+                  <fcf-icon name="undo" [size]="16" /> {{ t('common.undo') }}
+                </button>
+              } @else if (round.changes > 0) {
+                <span class="tag">{{ t('audit.roundUndone') }}</span>
+              }
+            </span>
+          </div>
+
+          @if (open) {
+            <div class="inside">
+              <fcf-load-state [of]="roundRecords" (retry)="loadRound(round.operationId)" />
+              @if (roundRecords.value(); as page) {
+                <fcf-audit-records
+                  [records]="page.items"
+                  [(selection)]="selection"
+                  (opened)="detail($event)"
+                />
+                @if (page.total > page.items.length) {
+                  <p class="cut muted small">
+                    {{ t('audit.roundCut', { shown: page.items.length, total: page.total }) }}
+                    <button matButton type="button" (click)="filterByRound(round.operationId)">
+                      {{ t('audit.seeWholeRound') }}
+                    </button>
+                  </p>
+                }
+              }
+            </div>
+          }
+        }
+      } @else if (rounds.value()) {
+        <div class="empty">
+          <fcf-icon name="audit" [size]="30" />
+          <h3>{{ t('audit.emptyTitle') }}</h3>
+          <p>{{ t('audit.empty') }}</p>
+        </div>
+      }
+    } @else {
+      <fcf-load-state [of]="records" (retry)="reload()" />
+
+      @if (foundRecords().length > 0) {
+        <fcf-audit-records
+          showRound
+          [records]="foundRecords()"
+          [(selection)]="selection"
+          (opened)="detail($event)"
+          (roundPicked)="filterByRound($event)"
+        />
+      } @else if (records.value()) {
+        <div class="empty">
+          <fcf-icon name="audit" [size]="30" />
+          <h3>{{ t('audit.emptyTitle') }}</h3>
+          <p>{{ t('audit.empty') }}</p>
+        </div>
+      }
+    }
+
+    @if (hasMore()) {
+      <div class="more">
+        <button matButton="outlined" type="button" [disabled]="loadingMore()" (click)="loadMore()">
+          {{ t('entries.loadMore') }}
+        </button>
+      </div>
+    }
+  </div>
+
+  <footer class="screen-foot" [attr.role]="selectedCount() ? 'toolbar' : null">
+    @if (selectedCount() > 0) {
+      <strong>{{ t('audit.tickedCount', { count: selectedCount() }) }}</strong>
+      <div class="end">
+        <button matButton="filled" type="button" (click)="undoSelected()">
+          <fcf-icon name="undo" [size]="16" /> {{ t('audit.undoTicked') }}
+        </button>
+        <button
+          matIconButton
+          type="button"
+          [matTooltip]="t('entries.clearSelection')"
+          [attr.aria-label]="t('entries.clearSelection')"
+          (click)="clearSelection()"
+        >
+          <fcf-icon name="close" />
+        </button>
+      </div>
+    } @else {
+      <span class="muted">
+        {{ t(view() === 'rounds' ? 'audit.roundCount' : 'audit.recordCount', { count: total() }) }}
+      </span>
+      <span class="muted small">{{ t('audit.hint') }}</span>
+    }
+  </footer>
+</ng-container>
