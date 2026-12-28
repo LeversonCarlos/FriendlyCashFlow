@@ -108,6 +108,12 @@ jobs:
         run: |
           timeout 180 bash -c 'until curl --fail --silent http://localhost:8080/health > /dev/null; do sleep 3; done'
           curl --fail --silent http://localhost:8080/ | grep --quiet '<fcf-root'
+          # The policy the API sends allows no script written into the page: one there means the
+          # build went back to loading its styles through it, and the published screens lose them.
+          if curl --fail --silent http://localhost:8080/ | grep --quiet '<script>'; then
+            echo "::error::The page carries an inline script, which the content security policy blocks."
+            exit 1
+          fi
           curl --fail --silent http://localhost:8080/api/v1/auth/options | grep --quiet 'allowRegistration'
 
       - name: Its key survives a restart
