@@ -59,7 +59,9 @@ filters `GET /workspace/audit` by `operationId`, `actor`, `tokenId`, `entity`, `
 and reverts with `POST /workspace/audit/undo` (`{ "operationId": "..." }` or `{ "ids": [...] }`,
 `dryRun: true` to see first). A change is not undone when the record was changed again afterwards:
 it is reported as a conflict and left alone. Changes to accounts and categories are logged but
-cannot be undone from the trail.
+cannot be undone from the trail. The before and after are kept for the retention of the
+installation (12 months unless it says otherwise): an older record stays in the trail with
+`undoable: false`, and an undo reports it as `notUndoable`.
 
 ## A good first minute
 

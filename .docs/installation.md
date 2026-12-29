@@ -110,6 +110,7 @@ The others have defaults:
 - **Database**: whether the migrations run when the API starts
 - **Auth**: session and refresh lifetimes, password length, lockout after failed attempts, and `Auth__AllowRegistration`
 - **Assistant**: the language model that reads statements on request (see below)
+- **Audit**: for how many months the audit trail keeps what an undo needs, `Audit__RetentionMonths`, default `12`; `0` keeps it forever. Who did what and when is never removed. Once a day the before and after of what is older are deleted, and a longer limit set later does not bring them back
 - **Compatibility**: the password salt of version 6 (`LegacyPasswordSalt`), needed for accounts created there to sign in, and whether the old hash is kept in step
 - **RateLimiting**: requests per minute, per user or token and on the sign-in routes
 - **Cors**: origins allowed to call the API from a browser, when the frontend is served from somewhere else
