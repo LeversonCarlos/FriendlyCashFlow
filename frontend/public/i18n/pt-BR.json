@@ -80,7 +80,8 @@
       "expense": "Despesa",
       "income": "Receita",
       "transfer": "Transferir"
-    }
+    },
+    "version": "Versão {{number}}"
   },
   "roles": {
     "none": "Sem acesso",

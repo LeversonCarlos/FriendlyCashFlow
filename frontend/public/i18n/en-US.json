@@ -80,7 +80,8 @@
       "expense": "Expense",
       "income": "Income",
       "transfer": "Transfer"
-    }
+    },
+    "version": "Version {{number}}"
   },
   "roles": {
     "none": "No access",

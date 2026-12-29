@@ -316,6 +316,11 @@ main {
   padding: 8px 16px 4px;
   color: var(--fcf-ink-soft);
   font-size: 0.82rem;
+
+  // The last line of a menu, under what can be clicked.
+  &.foot {
+    padding: 4px 16px 6px;
+  }
 }
 
 // What closes a line of a menu (the role in a workspace, the key of a shortcut) goes to its
