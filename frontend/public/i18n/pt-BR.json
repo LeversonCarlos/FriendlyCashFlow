@@ -766,6 +766,24 @@
       "workspace-rename": "espaço renomeado {{count}} vezes",
       "workspace-currency": "moeda do espaço alterada {{count}} vezes",
       "audit-undo": "alterações desfeitas {{count}} vezes"
+    },
+    "number": "Nº",
+    "groups": {
+      "entry": {
+        "created": "Lançamentos criados",
+        "updated": "Lançamentos alterados",
+        "removed": "Lançamentos excluídos"
+      },
+      "recurrence": {
+        "created": "Recorrências criadas",
+        "updated": "Recorrências alteradas",
+        "removed": "Recorrências excluídas"
+      },
+      "budget": {
+        "created": "Orçamentos criados",
+        "updated": "Orçamentos alterados",
+        "removed": "Orçamentos excluídos"
+      }
     }
   },
   "pickers": {

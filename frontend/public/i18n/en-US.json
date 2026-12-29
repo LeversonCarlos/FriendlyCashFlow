@@ -766,6 +766,24 @@
       "workspace-rename": "workspace renamed {{count}} times",
       "workspace-currency": "workspace currency changed {{count}} times",
       "audit-undo": "changes undone {{count}} times"
+    },
+    "number": "No.",
+    "groups": {
+      "entry": {
+        "created": "Entries created",
+        "updated": "Entries changed",
+        "removed": "Entries deleted"
+      },
+      "recurrence": {
+        "created": "Recurrences created",
+        "updated": "Recurrences changed",
+        "removed": "Recurrences deleted"
+      },
+      "budget": {
+        "created": "Budgets created",
+        "updated": "Budgets changed",
+        "removed": "Budgets deleted"
+      }
     }
   },
   "pickers": {
