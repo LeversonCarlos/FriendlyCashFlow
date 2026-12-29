@@ -72,7 +72,7 @@ cannot be undone from the trail.
 | `GET /entries/month?year=2026&month=12` | the statement of a month, with the running balance; repeat `accountIds=` to look at some accounts together |
 | `GET /entries?text=...` | search across months. `text` is words the description must contain; repeat `texts=` to keep whole descriptions, `accountIds=` and `categoryIds=` for accounts and categories (`0` is "no category") |
 | `GET /entries/facets?text=...` | for the same filters, how many matches each account, each category and each description has (`texts`: the 200 most repeated). Each list is counted without its own filter, so it says what ticking another one would bring |
-| `GET /patterns?type=expense&text=...` | how the workspace usually records that description: reuse its category and account |
+| `GET /patterns?type=expense&text=...` | how the workspace usually records that description: reuse its category and account; `usualValue` comes only when its latest three entries repeat the same value |
 
 ## Recording
 
@@ -102,13 +102,19 @@ Content-Type: application/json
 * `GET /recurrences` lists the series still running. `PUT /recurrences/{id}` with
   `{ "count": 12 }` gives it more or fewer entries (`0` removes its end) and `{ "value": 99.90 }`
   reprices what is still open; what was already paid is never touched. `POST /recurrences/{id}/end`
-  removes what is still open.
+  removes what is unpaid from today on; what is overdue stays. A series that was over and loses its
+  end goes on from the current month.
+* `GET /recurrences/ended?skip=0&take=20&text=...` pages the series that are over, the latest to end first.
+* `GET /recurrences/suggestions` lists the bills seen in at least 10 of the last 12 months, about
+  once a month, that are not a series without end. `POST /recurrences/suggestions/{patternId}`
+  makes one go on by itself from its latest entry, kept scheduled three months ahead with that entry's value.
 
 ## Credit cards: invoices and statements
 
 A credit card is an account of type `creditCard` with a `dueDay` (and, ideally, a `closingDay`).
 Its invoice of a month is everything due on the card in that month; paying it is a transfer from
-another account.
+another account, of any type. When that account is another card, the payment is charged on the
+invoice of the card that paid: it comes among its `entries` and counts in its `total`.
 
 | Call | What it does |
 | --- | --- |
@@ -158,27 +164,16 @@ To compare over time (all take `from` and `to` and use whole months; transfers n
 
 | Call | Answers |
 | --- | --- |
-| `GET /reports/years` | each year side by side: income, expense, result, savings rate, inflation of the year and the amounts in today's money |
+| `GET /reports/years` | each year side by side: income, expense and result |
 | `GET /reports/category-share?type=expense&categoryId=` | how much of the income of each year every category took |
 | `GET /reports/compare?a.from=&a.to=&b.from=&b.to=` | two periods category by category, with the change in money, in percent and per month |
 | `GET /reports/seasonality` | what each month of the year usually looks like (median, average, range) |
 | `GET /reports/recurring?months=12&minMonths=9` | what shows up almost every month: the floor of the budget |
-| `GET /reports/yield` | what the investment accounts paid each year, against the reference rate of the currency (`index` names it; `reference` and `percentOfReference` in each year) |
+| `GET /reports/yield` | what the investment accounts paid each year, in money and over the average balance they held |
 | `GET /reports/budget` | spending against today's ceilings month by month: which categories go over, how often and by how much, and in `unplanned` what was spent in categories that no ceiling covers |
 
 A workspace is kept in one currency (`workspace.currency` in `GET /me`, an ISO 4217 code), and
-amounts are plain numbers in it: nothing is ever converted. The currency also says which public
-indices the reports use, and every answer names the one it used (`reference.index` in the reports
-in today's money, `priceIndex` in the net worth, `index` in the yield):
-
-| Currency | Prices | Reference rate |
-| --- | --- | --- |
-| `BRL` | IPCA (IBGE) | CDI (Banco Central do Brasil) |
-| `USD` | CPI-U (Bureau of Labor Statistics) | T-Bills, the average rate of the Treasury bills |
-
-They are kept in the database and refreshed once a day; the request to those public APIs carries
-nothing about the workspace. For another currency, or when the source cannot be reached, the
-reports answer the same, with `indexAvailable: false` and without the corrected amounts.
+amounts are plain numbers in it: nothing is ever converted.
 
 ## Errors and language
 

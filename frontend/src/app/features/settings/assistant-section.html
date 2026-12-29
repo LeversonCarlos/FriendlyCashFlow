@@ -1,12 +1,6 @@
 <ng-container *transloco="let t">
   <section class="panel intro">
     <h2>{{ t('assistant.title') }}</h2>
-    <p class="muted">{{ t('assistant.lede') }}</p>
-    <ul class="muted">
-      <li>{{ t('assistant.ruleAsked') }}</li>
-      <li>{{ t('assistant.ruleSent') }}</li>
-      <li>{{ t('assistant.ruleKey') }}</li>
-    </ul>
   </section>
 
   <fcf-load-state [of]="data" (retry)="reload()" />
@@ -54,15 +48,12 @@
             <p class="callout warning">
               <fcf-icon name="alert" /> {{ t('assistant.keyUnreadable') }}
             </p>
-          } @else if (current.source === 'workspace' && current.keyHint) {
-            <p class="muted small">{{ t('assistant.expiryNote') }}</p>
-          }
+          } @else if (current.source === 'workspace' && current.keyHint) {}
           @if (current.source === 'installation') {
             <p class="muted small">{{ t('assistant.sharedNote') }}</p>
           }
         } @else {
           <h2>{{ t('assistant.noneTitle') }}</h2>
-          <p class="muted">{{ t('assistant.none') }}</p>
         }
 
         @if (session.isOwner()) {
@@ -114,7 +105,6 @@
             @if (fieldError('provider'); as message) {
               <p class="callout critical">{{ message }}</p>
             }
-            <p class="muted small">{{ t('assistant.providersNote') }}</p>
             <div class="actions">
               <button matButton="filled" type="button" matStepperNext [disabled]="!provider()">
                 {{ t('assistant.next') }}
@@ -268,7 +258,6 @@
           <fcf-icon name="receipt" />
           <div class="grow">
             <div class="title">{{ t('assistant.uses.statement') }}</div>
-            <div class="sub">{{ t('assistant.uses.statementNote') }}</div>
           </div>
         </li>
       </ul>

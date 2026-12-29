@@ -21,9 +21,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
     <form *transloco="let t" (ngSubmit)="save()">
       <h2 mat-dialog-title>{{ t(current ? 'workspace.rename' : 'workspace.createTitle') }}</h2>
       <mat-dialog-content class="stack">
-        @if (!current) {
-          <p class="muted">{{ t('workspace.createLede') }}</p>
-        }
+        @if (!current) {}
         <mat-form-field>
           <mat-label>{{ t('workspace.name') }}</mat-label>
           <input

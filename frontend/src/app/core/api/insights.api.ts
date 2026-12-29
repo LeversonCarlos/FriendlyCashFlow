@@ -53,9 +53,9 @@ export class InsightsApi {
     );
   }
 
-  commitments(months = 12): Promise<Commitments> {
+  commitments(from: IsoDate, to: IsoDate): Promise<Commitments> {
     return firstValueFrom(
-      this.http.get<Commitments>(`${API}/reports/commitments`, { params: query({ months }) }),
+      this.http.get<Commitments>(`${API}/reports/commitments`, { params: query({ from, to }) }),
     );
   }
 }

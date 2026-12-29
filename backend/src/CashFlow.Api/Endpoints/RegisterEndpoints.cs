@@ -67,7 +67,7 @@ internal static class RegisterEndpoints
       api.MapGet("/patterns", (string type, IDispatcher dispatcher, CancellationToken ct, string? text = null, int limit = 10) =>
             dispatcher.Send(new SuggestPatternsQuery(ApiV1.ParseEnum(type, EntryType.Expense, "type"), text, limit), ct))
          .WithTags("Entries")
-         .WithSummary("Descriptions already used, with their category and last value")
+         .WithSummary("Descriptions already used, with their category, last account and the value they repeat")
          .WithDescription("Use it before creating an entry to reuse the category the workspace already gives to a description.");
    }
 
@@ -103,10 +103,24 @@ internal static class RegisterEndpoints
             dispatcher.Send(new ListRecurrencesQuery(activeOnly), ct))
          .WithSummary("Installment plans and fixed bills");
 
+      recurrences.MapGet("/ended", (IDispatcher dispatcher, CancellationToken ct, int skip = 0, int take = 20, string? text = null) =>
+            dispatcher.Send(new ListEndedRecurrencesQuery(skip, take, text), ct))
+         .WithSummary("Series that are over, the latest to end first, a page at a time");
+
+      recurrences.MapGet("/suggestions", (IDispatcher dispatcher, CancellationToken ct) =>
+            dispatcher.Send(new SuggestFixedBillsQuery(), ct))
+         .WithSummary("Bills that come almost every month and are not a series without end")
+         .WithDescription("A description seen in at least 10 of the last 12 months, about once a month, whose latest entry is not in an open-ended series.");
+
+      recurrences.MapPost("/suggestions/{patternId:long}", (long patternId, IDispatcher dispatcher, CancellationToken ct) =>
+            dispatcher.NoContent(new MakeFixedBillCommand(patternId), ct))
+         .WithSummary("Make a bill go on by itself, from its latest entry")
+         .WithDescription("The series its latest entry belongs to loses its end; a bill typed month after month becomes a monthly series without end. Either way it is kept scheduled three months ahead, with the value of that latest entry.");
+
       recurrences.MapPut("/{id:long}", (long id, ChangeRecurrenceRequest body, IDispatcher dispatcher, CancellationToken ct) =>
             dispatcher.NoContent(new ChangeRecurrenceCommand(id, body.Count, body.Value), ct))
          .WithSummary("Review a series: how many occurrences it has and what the open ones are worth")
-         .WithDescription("`count` is the total of occurrences, settled ones included; `0` makes the series open-ended, scheduled one year ahead. `value` applies to the occurrences still open. Settled occurrences are never changed or removed.");
+         .WithDescription("`count` is the total of occurrences, settled ones included; `0` makes the series open-ended, kept scheduled three months ahead. `value` applies to the occurrences still open. Settled occurrences are never changed or removed.");
 
       recurrences.MapPost("/{id:long}/end", (long id, IDispatcher dispatcher, CancellationToken ct) =>
             dispatcher.NoContent(new EndRecurrenceCommand(id), ct))
@@ -120,6 +134,11 @@ internal static class RegisterEndpoints
       budgets.MapGet("", (int year, int month, IDispatcher dispatcher, CancellationToken ct) =>
             dispatcher.Send(new GetBudgetQuery(year, month), ct))
          .WithSummary("Monthly budget by category against what was spent");
+
+      budgets.MapGet("/period", (DateOnly from, DateOnly to, IDispatcher dispatcher, CancellationToken ct) =>
+            dispatcher.Send(new GetPeriodBudgetQuery(from, to), ct))
+         .WithSummary("Budget by category over the whole months between two dates")
+         .WithDescription("Each ceiling is a monthly one and counts once per month of the period; `months` says how many.");
 
       budgets.MapPut("/{categoryId:long}", (long categoryId, SetBudgetRequest body, IDispatcher dispatcher, CancellationToken ct) =>
             dispatcher.NoContent(new SetBudgetCommand(categoryId, body.Value), ct))

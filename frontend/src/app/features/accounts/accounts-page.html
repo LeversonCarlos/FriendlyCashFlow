@@ -1,18 +1,6 @@
 <div class="screen" *transloco="let t">
   <header class="screen-head">
     <h1>{{ t('accounts.title') }}</h1>
-    <div class="tools">
-      @if (hasInactive()) {
-        <mat-checkbox [checked]="showInactive()" (change)="showInactive.set($event.checked)">
-          {{ t('accounts.showInactive') }}
-        </mat-checkbox>
-      }
-      @if (session.canEdit()) {
-        <button matButton="filled" type="button" (click)="edit()">
-          <fcf-icon name="plus" [size]="18" /> {{ t('accounts.new') }}
-        </button>
-      }
-    </div>
   </header>
 
   <div class="screen-body padded">
@@ -27,16 +15,35 @@
             <span class="num total" [class.critical]="group.balance < 0">{{
               fmt.money(group.balance)
             }}</span>
+            @if (session.canEdit()) {
+              <button
+                matButton
+                type="button"
+                class="beyond-phone"
+                [attr.aria-label]="t('accounts.newOf', { type: t('accountTypes.' + group.type) })"
+                (click)="edit(undefined, group.type)"
+              >
+                <fcf-icon name="plus" [size]="18" /> {{ t('accounts.newShort') }}
+              </button>
+            }
           </div>
           <ul class="list">
             @for (account of group.accounts; track account.id) {
-              <li [class.inactive]="!account.active">
+              <li
+                [class.inactive]="!account.active"
+                [class.opens]="session.canEdit()"
+                (click)="open(account)"
+              >
                 <div class="grow">
-                  <a class="title" routerLink="/entries" [queryParams]="{ account: account.id }">{{
-                    account.text
-                  }}</a>
+                  @if (session.canEdit()) {
+                    <button type="button" class="title open">{{ account.text }}</button>
+                  } @else {
+                    <span class="title">{{ account.text }}</span>
+                  }
                   <div class="sub meta">
-                    <span>{{ t('accounts.entryCount', { count: account.entryCount }) }}</span>
+                    <span class="beyond-phone">{{
+                      t('accounts.entryCount', { count: account.entryCount })
+                    }}</span>
                     @if (account.type === 'creditCard' && account.dueDay) {
                       <span>{{ t('accounts.dueDayNote', { day: account.dueDay }) }}</span>
                     }
@@ -56,22 +63,11 @@
                   }
                 </div>
                 @if (session.canEdit()) {
-                  <button
-                    matIconButton
-                    type="button"
-                    [attr.aria-label]="t('common.editNamed', { name: account.text })"
-                    (click)="edit(account)"
-                  >
-                    <fcf-icon name="edit" />
-                  </button>
-                  <button
-                    matIconButton
-                    type="button"
-                    [attr.aria-label]="t('common.deleteNamed', { name: account.text })"
-                    (click)="remove(account)"
-                  >
-                    <fcf-icon name="delete" />
-                  </button>
+                  <fcf-row-actions
+                    [actions]="actions"
+                    [about]="account.text"
+                    (chosen)="remove(account)"
+                  />
                 }
               </li>
             }
@@ -83,14 +79,29 @@
             <fcf-icon name="wallet" [size]="30" />
             <h3>{{ t('accounts.emptyTitle') }}</h3>
             <p>{{ t('accounts.empty') }}</p>
+            @if (session.canEdit()) {
+              <button matButton="filled" type="button" class="beyond-phone" (click)="edit()">
+                <fcf-icon name="plus" [size]="18" /> {{ t('accounts.new') }}
+              </button>
+            }
           </section>
         }
       }
 
-      @if (groups().length > 1) {
-        <p class="muted">
-          {{ t('accounts.total') }} <strong class="num">{{ fmt.money(total()) }}</strong>
-        </p>
+      <!-- Where the list ends: what the accounts in use add up to, and the way to the others. -->
+      @if (groups().length > 1 || hasInactive()) {
+        <div class="closing">
+          @if (groups().length > 1) {
+            <span class="muted">
+              {{ t('accounts.total') }} <strong class="num">{{ fmt.money(total()) }}</strong>
+            </span>
+          }
+          @if (hasInactive()) {
+            <button matButton type="button" (click)="showInactive.set(!showInactive())">
+              {{ t(showInactive() ? 'accounts.hideInactive' : 'accounts.showInactive') }}
+            </button>
+          }
+        </div>
       }
     </div>
   </div>

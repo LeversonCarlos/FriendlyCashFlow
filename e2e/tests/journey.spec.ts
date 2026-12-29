@@ -118,32 +118,34 @@ test('the headings of the month filter its lines, as in a spreadsheet', async ()
   await expect(page.getByText('Mercado da semana', { exact: true })).toBeVisible();
 });
 
-test('the month picker jumps to any year and comes back', async () => {
+test('the statement follows the period: a far month, a walk, years and back', async () => {
   const now = new Date();
   const current = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const opener = page.locator('fcf-period-picker .bar-control');
+  const panel = page.getByRole('dialog', { name: 'Período' });
 
-  // The calendar is Material's, on its view of a year: the year at the top leads to the others.
-  await page.locator('fcf-month-picker .name').click();
-  const calendar = page.locator('mat-datepicker-content');
-  await calendar.getByRole('button', { name: /^Escolher o mês e o ano/ }).click();
-  // Each step back is waited for: on a slow machine a second click before the years have changed
-  // goes past the one that is wanted.
-  const years = calendar.locator('.period');
-  const wanted = calendar.getByRole('button', { name: '2001', exact: true });
-  await expect(years).toHaveText(/\d{4}\D+\d{4}/);
-  for (let step = 0; step < 6 && !(await wanted.isVisible()); step++) {
-    const shown = await years.innerText();
-    await calendar.getByRole('button', { name: '24 anos antes' }).click();
-    await expect(years).not.toHaveText(shown);
-  }
-  await wanted.click();
-  await calendar.getByRole('button', { name: 'março de 2001' }).click();
-  await expect(calendar).toBeHidden();
+  // Any two dates: a month of long ago is two typed days away.
+  await opener.click();
+  await panel.getByLabel('De').fill('01/03/2001');
+  await panel.getByLabel('Até').fill('31/03/2001');
+  await panel.getByRole('button', { name: 'Aplicar' }).click();
   await expect(page).toHaveURL(/m=2001-03/);
-  await expect(page.getByText('Março de 2001')).toBeVisible();
 
-  await page.locator('fcf-month-picker .name').click();
-  await calendar.getByRole('button', { name: 'Mês atual' }).click();
+  // The arrows walk the same amount of time, and the panel stays open between two steps.
+  await opener.click();
+  await panel.getByRole('button', { name: 'Período anterior' }).click();
+  await expect(page).toHaveURL(/m=2001-02/);
+  await panel.getByRole('button', { name: 'Período seguinte' }).click();
+  await expect(page).toHaveURL(/m=2001-03/);
+
+  // The same panel offers the long periods on the screen that opens on a month.
+  await panel.getByRole('button', { name: 'Últimos 10 anos' }).click();
+  await expect(page).toHaveURL(/period=last10Years/);
+  await expect(opener).toContainText('Últimos 10 anos');
+
+  await opener.click();
+  await panel.getByRole('button', { name: 'Mês atual' }).click();
+  await expect(page).not.toHaveURL(/period=/);
   await expect(page).toHaveURL(new RegExp(`m=${current}`));
 });
 
@@ -205,7 +207,8 @@ test('a search picks entries and changes them in one go', async () => {
 
 test('a card has an invoice, and paying it is said as paying it', async () => {
   await page.goto('/accounts');
-  await page.getByRole('button', { name: 'Nova conta' }).click();
+  // Each kind of account has its own "Nova", and the form opens on that kind; it can be changed.
+  await page.getByRole('button', { name: /^Nova conta/ }).first().click();
   const account = page.getByRole('dialog');
   await account.getByLabel('Nome da conta').fill('Cartão Teste');
   await account.getByRole('combobox', { name: 'Tipo' }).click();

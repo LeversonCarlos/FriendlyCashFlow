@@ -10,6 +10,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
@@ -28,7 +29,7 @@ import {
 import { Session } from '../../core/auth/session';
 import { Formatter } from '../../core/format/formatter';
 import { roundCents } from '../../core/format/money';
-import { DateRange, customRange, presetRange } from '../../core/format/ranges';
+import { DateRange, presetRange, rangeFromParams } from '../../core/format/ranges';
 import { Catalog } from '../../core/ledger/catalog';
 import { Loadable } from '../../core/loadable';
 import { Notifier } from '../../core/notifier';
@@ -38,7 +39,8 @@ import { LoadState } from '../../shared/load-state';
 import { MoneyInput } from '../../shared/money-input';
 import { ChoiceFilter, injectChoices } from '../../shared/pickers/choice';
 import { AccountFilter, CategoryFilter } from '../../shared/pickers/ledger-pickers';
-import { RangePicker } from '../../shared/range-picker';
+import { FilterLine } from '../../shared/filter-line';
+import { PeriodPicker } from '../../shared/period-picker';
 import { saveFile } from '../../shared/save-file';
 import { BulkEditDialog } from './bulk-edit-dialog';
 import { EntryEditor } from './entry-editor';
@@ -49,6 +51,8 @@ type Status = 'all' | 'paid' | 'pending';
 type Kind = 'any' | EntryType | 'transfer';
 
 const PAGE_SIZE = 100;
+/** What the search looks at until told otherwise: recent enough to answer most questions. */
+const USUAL_PERIOD = 'last12';
 /** The most entries one bulk change takes, as enforced by the API. */
 const BULK_LIMIT = 5000;
 const TYPING_PAUSE = 300;
@@ -64,6 +68,7 @@ const NO_SELECTION: ReadonlySet<number> = new Set();
   imports: [
     FormsModule,
     MatButtonModule,
+    MatMenuModule,
     MatTooltipModule,
     TranslocoDirective,
     AccountFilter,
@@ -73,7 +78,8 @@ const NO_SELECTION: ReadonlySet<number> = new Set();
     Icon,
     LoadState,
     MoneyInput,
-    RangePicker,
+    FilterLine,
+    PeriodPicker,
   ],
   templateUrl: './search-page.html',
   styleUrl: './entries-page.scss',
@@ -106,16 +112,22 @@ export class SearchPage {
     const kind = this.kind();
     return kind === 'expense' || kind === 'income' ? kind : null;
   });
-  protected readonly range = signal<DateRange>(
-    this.params.get('from') && this.params.get('to')
-      ? customRange(this.params.get('from')!, this.params.get('to')!)
-      : presetRange('everything'),
-  );
+  protected readonly range = signal<DateRange>(rangeFromParams(this.params, USUAL_PERIOD));
   /** Whole descriptions ticked in the list of the column, besides the words typed. */
   protected readonly texts = signal<string[]>([]);
   protected readonly minValue = signal<number | null>(null);
   protected readonly maxValue = signal<number | null>(null);
   protected readonly sort = signal<EntrySort>('-date');
+  /** Some filter besides the words is on: the button that holds them on a phone says so. */
+  protected readonly narrowed = computed(
+    () =>
+      this.kind() !== 'any' ||
+      this.status() !== 'all' ||
+      this.accountIds().length > 0 ||
+      this.categoryIds().length > 0 ||
+      this.minValue() !== null ||
+      this.maxValue() !== null,
+  );
 
   private readonly filter = computed<EntryFilter>(() => {
     const status = this.status();
@@ -164,10 +176,15 @@ export class SearchPage {
   /** How the matches are spread over accounts and categories, for the filters of the columns. */
   protected readonly facets = signal<EntryFacets | null>(null);
   private facetsAsked = 0;
-  protected readonly filtered = computed(() =>
-    Object.entries(this.filter()).some(([, value]) =>
-      Array.isArray(value) ? value.length > 0 : value !== undefined,
-    ),
+  protected readonly filtered = computed(
+    () =>
+      this.range().preset !== USUAL_PERIOD ||
+      Object.entries(this.filter()).some(
+        ([name, value]) =>
+          name !== 'from' &&
+          name !== 'to' &&
+          (Array.isArray(value) ? value.length > 0 : value !== undefined),
+      ),
   );
 
   protected readonly search = new Loadable<EntrySearchResult>();
@@ -242,7 +259,7 @@ export class SearchPage {
     this.texts.set([]);
     this.accountIds.set([]);
     this.categoryIds.set([]);
-    this.range.set(presetRange('everything'));
+    this.range.set(presetRange(USUAL_PERIOD));
     this.minValue.set(null);
     this.maxValue.set(null);
   }

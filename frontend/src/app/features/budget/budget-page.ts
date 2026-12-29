@@ -18,19 +18,30 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { BudgetsApi } from '../../core/api/ledger.api';
 import { Budget, BudgetLine } from '../../core/api/models';
 import { Session } from '../../core/auth/session';
-import { YearMonth, currentMonth, firstDay, lastDay, parseMonthKey } from '../../core/format/dates';
 import { Formatter } from '../../core/format/formatter';
+import { DateRange, rangeFromParams, toWholeMonths } from '../../core/format/ranges';
 import { Catalog } from '../../core/ledger/catalog';
 import { Loadable } from '../../core/loadable';
 import { Notifier } from '../../core/notifier';
 import { Autofocus } from '../../shared/autofocus';
 import { Icon } from '../../shared/icon';
+import { RowAction, RowActions } from '../../shared/row-actions';
 import { LoadState } from '../../shared/load-state';
 import { MoneyInput } from '../../shared/money-input';
-import { MonthPicker } from '../../shared/month-picker';
+import { PeriodPicker } from '../../shared/period-picker';
 import { CategoryPicker } from '../../shared/pickers/ledger-pickers';
 
-/** A ceiling per category for the month, set against what was actually spent under it. */
+const AVERAGE: RowAction<'average'> = {
+  id: 'average',
+  icon: 'sparkles',
+  label: 'budget.useAverage',
+};
+const REMOVE: RowAction<'remove'> = { id: 'remove', icon: 'close', label: 'budget.remove' };
+
+/**
+ * A ceiling per category for each month, set against what was actually spent under it. Over a
+ * longer period every ceiling counts once per month, and is read, not changed.
+ */
 @Component({
   selector: 'fcf-budget-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -48,7 +59,8 @@ import { CategoryPicker } from '../../shared/pickers/ledger-pickers';
     Icon,
     LoadState,
     MoneyInput,
-    MonthPicker,
+    PeriodPicker,
+    RowActions,
   ],
   templateUrl: './budget-page.html',
   styleUrl: './budget-page.scss',
@@ -60,14 +72,17 @@ export class BudgetPage {
   protected readonly session = inject(Session);
   protected readonly fmt = inject(Formatter);
 
-  protected readonly month = signal<YearMonth>(
-    parseMonthKey(inject(ActivatedRoute).snapshot.queryParamMap.get('m')) ?? currentMonth(),
+  protected readonly range = signal<DateRange>(
+    toWholeMonths(rangeFromParams(inject(ActivatedRoute).snapshot.queryParamMap)),
   );
   protected readonly budget = new Loadable<Budget>();
-  protected readonly period = computed(() => ({
-    from: firstDay(this.month()),
-    to: lastDay(this.month()),
-  }));
+  /**
+   * A ceiling is the one of a month: it is typed where the screen shows a month, and where it
+   * shows more the numbers are those ceilings added up.
+   */
+  protected readonly canEdit = computed(
+    () => this.session.canEdit() && (this.budget.value()?.months ?? 1) === 1,
+  );
 
   /** The line whose ceiling is being typed, and the value in the field. */
   protected readonly editing = signal<number | null>(null);
@@ -96,13 +111,14 @@ export class BudgetPage {
   constructor() {
     effect(() => {
       this.catalog.ledgerRevision();
-      const month = this.month();
-      untracked(() => void this.budget.load(() => this.api.get(month)));
+      const { from, to } = this.range();
+      untracked(() => void this.budget.load(() => this.api.period(from, to)));
     });
   }
 
   protected reload(): Promise<void> {
-    return this.budget.load(() => this.api.get(this.month()));
+    const { from, to } = this.range();
+    return this.budget.load(() => this.api.period(from, to));
   }
 
   protected state(line: { ratio: number }): 'critical' | 'warning' | '' {
@@ -110,18 +126,28 @@ export class BudgetPage {
   }
 
   protected startEditing(line: BudgetLine): void {
-    if (!this.session.canEdit()) return;
+    if (!this.canEdit()) return;
     this.editing.set(line.categoryId);
     this.editValue.set(line.budget || null);
   }
 
+  /** A field left empty takes the ceiling away, as the button that removes it does. */
   protected async saveEditing(line: BudgetLine): Promise<void> {
     // Enter closes the field, which then loses focus: only the first of the two events saves.
     if (this.editing() !== line.categoryId) return;
-    const value = this.editValue();
+    const value = this.editValue() ?? 0;
     this.editing.set(null);
-    if (value == null || value === line.budget) return;
+    if (value === line.budget) return;
     await this.set(line.categoryId, value > 0 ? value : null);
+  }
+
+  /** What a line offers besides typing its ceiling: only what applies to it. */
+  protected actionsOf(line: BudgetLine): RowAction<'average' | 'remove'>[] {
+    return [...(line.average > 0 ? [AVERAGE] : []), ...(line.budget > 0 ? [REMOVE] : [])];
+  }
+
+  protected act(action: 'average' | 'remove', line: BudgetLine): void {
+    void (action === 'average' ? this.useAverage(line) : this.remove(line));
   }
 
   protected useAverage(line: BudgetLine): Promise<void> {

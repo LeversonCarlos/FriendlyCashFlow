@@ -48,7 +48,7 @@ internal static class WorkspaceEndpoints
       workspace.MapPut("", (WorkspaceRequest body, IDispatcher dispatcher, CancellationToken ct) =>
             dispatcher.NoContent(new ChangeWorkspaceCommand(body.Name, body.Currency), ct))
          .WithSummary("Rename the current workspace or change its currency")
-         .WithDescription("The currency says how amounts are written and which economic indices the reports use (inflation, reference rate). It converts nothing.");
+         .WithDescription("The currency says how amounts are written. It converts nothing.");
 
       workspace.MapGet("/members", (IDispatcher dispatcher, CancellationToken ct) => dispatcher.Send(new ListMembersQuery(), ct))
          .WithSummary("People who share the current workspace");

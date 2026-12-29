@@ -215,8 +215,6 @@ internal static class Translations
       ["Se tudo o que está pendente for pago, o mês fecha em {0}."] = "If everything pending is settled, the month closes at {0}.",
       ["Despesas acima das receitas"] = "Expenses above income",
       ["Neste mês as despesas superam as receitas em {0}."] = "This month expenses exceed income by {0}.",
-      ["Boa taxa de poupança"] = "Good savings rate",
-      ["Você está guardando {0} da renda deste mês."] = "You are saving {0} of this month's income.",
       ["Orçamento estourado"] = "Over budget",
       ["{0} categorias já passaram do orçamento do mês."] = "{0} categories are already over this month's budget.",
       ["Gasto acima do habitual"] = "Spending above usual",

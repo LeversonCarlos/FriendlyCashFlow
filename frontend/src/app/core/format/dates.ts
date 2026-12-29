@@ -19,6 +19,12 @@ export const fromIso = (iso: IsoDate): Date => {
 
 export const today = (): IsoDate => toIso(new Date());
 
+export const addDays = (iso: IsoDate, amount: number): IsoDate => {
+  const date = fromIso(iso);
+  date.setDate(date.getDate() + amount);
+  return toIso(date);
+};
+
 export const currentMonth = (): YearMonth => {
   const now = new Date();
   return { year: now.getFullYear(), month: now.getMonth() + 1 };

@@ -1,19 +1,29 @@
-import { Injectable, inject } from '@angular/core';
+import { DestroyRef, Injectable, inject } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { firstValueFrom } from 'rxjs';
 import { EntriesApi } from '../../core/api/ledger.api';
 import { Entry, EntryType, IsoDate } from '../../core/api/models';
+import { DateRange } from '../../core/format/ranges';
 import { Catalog } from '../../core/ledger/catalog';
 import { Notifier } from '../../core/notifier';
+import { suggestedDate } from './suggested-date';
 
 export type EntryKind = EntryType | 'transfer';
 
-export interface EntryDraft {
+/** What the screen in view is about: where an entry added from it starts. */
+export interface EntryContext {
+  /** The one account the screen is showing, when it is showing one. */
+  accountId?: number | null;
+  /** The period the screen is showing. */
+  range?: Pick<DateRange, 'from' | 'to'>;
+}
+
+export interface EntryDraft extends EntryContext {
   type: EntryType;
   /** The entry being changed; absent for a new one. */
   entry?: Entry;
+  /** The day asked for; without it the form suggests one from the period and the account. */
   date?: IsoDate;
-  accountId?: number | null;
 }
 
 export interface TransferDraft {
@@ -36,6 +46,18 @@ export class EntryEditor {
   private readonly catalog = inject(Catalog);
   private readonly api = inject(EntriesApi);
   private readonly notifier = inject(Notifier);
+  private context: (() => EntryContext) | null = null;
+
+  /**
+   * Called while a screen is being built. Whatever adds an entry while that screen is in view
+   * (its own buttons, the menu, the plus of a phone, a shortcut) starts from what it shows.
+   */
+  startFrom(context: () => EntryContext): void {
+    this.context = context;
+    inject(DestroyRef).onDestroy(() => {
+      if (this.context === context) this.context = null;
+    });
+  }
 
   /**
    * Settles an open entry, or takes the payment of a settled one back. A settled entry moves to
@@ -65,9 +87,13 @@ export class EntryEditor {
   }
 
   create(kind: EntryKind, draft: Omit<EntryDraft, 'type' | 'entry'> = {}): Promise<boolean> {
+    const start = { ...this.context?.(), ...draft };
     return kind === 'transfer'
-      ? this.transfer({ fromAccountId: draft.accountId, date: draft.date })
-      : this.entry({ ...draft, type: kind });
+      ? this.transfer({
+          fromAccountId: start.accountId,
+          date: start.date ?? suggestedDate(start.range, null),
+        })
+      : this.entry({ ...start, type: kind });
   }
 
   edit(entry: Entry): Promise<boolean> {

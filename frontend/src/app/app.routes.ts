@@ -1,4 +1,5 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
 import { signedInGuard, signedOutGuard } from './core/auth/guards';
 
 export const routes: Routes = [
@@ -59,9 +60,10 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/categories/categories-page').then((m) => m.CategoriesPage),
       },
+      // Importing became a section of the settings: an old link still lands on it.
       {
         path: 'import',
-        loadComponent: () => import('./features/import/import-page').then((m) => m.ImportPage),
+        redirectTo: () => inject(Router).parseUrl('/settings?section=import'),
       },
       {
         path: 'settings',

@@ -3,61 +3,36 @@ using CashFlow.Application.Common;
 using CashFlow.Application.Entries;
 using CashFlow.Application.Ledger;
 using CashFlow.Domain;
-using CashFlow.Domain.Insights;
 using CashFlow.Domain.Ledger;
 using Microsoft.EntityFrameworkCore;
 
 namespace CashFlow.Application.Insights;
 
-/// <summary>The month the "real" amounts are expressed in: the last one with a published price index.</summary>
-/// <param name="Index">The short name of the price index of the workspace's currency: IPCA, CPI-U.</param>
-public sealed record IndexReferenceDto(string Index, int Year, int Month)
-{
-   internal static IndexReferenceDto? Of(IndexSeries? series) => series is null ? null : new(series.Code, series.ReferenceYear, series.ReferenceMonth);
-}
-
 // ---------------------------------------------------------------------------------------------
-// Years: each year side by side, in the money of the time and in today's money
+// Years: each year side by side
 // ---------------------------------------------------------------------------------------------
 
 public sealed record GetYearsReportQuery(DateOnly From, DateOnly To) : IQuery<YearsReportDto>;
 
-public sealed record RealAmountsDto(decimal Income, decimal Expense, decimal Net);
-
 /// <param name="Months">Months of the period inside the year.</param>
-/// <param name="Inflation">Price index accumulated in those months, as a fraction (0.0483 = 4.83%).</param>
-/// <param name="Real">The amounts corrected to the money of the reference month.</param>
-public sealed record YearTotalsDto(
-   int Year, int Months, decimal Income, decimal Expense, decimal Net, decimal? SavingsRate, decimal? Inflation, RealAmountsDto? Real);
+public sealed record YearTotalsDto(int Year, int Months, decimal Income, decimal Expense, decimal Net);
 
-/// <param name="IndexAvailable">False when the currency of the workspace has no price index here, or it could not be obtained: the report comes without the corrected amounts.</param>
-public sealed record YearsReportDto(bool IndexAvailable, IndexReferenceDto? Reference, IReadOnlyList<YearTotalsDto> Years);
+public sealed record YearsReportDto(IReadOnlyList<YearTotalsDto> Years);
 
-internal sealed class GetYearsReportHandler(LedgerStatistics statistics, IndexRates indices) : IRequestHandler<GetYearsReportQuery, YearsReportDto>
+internal sealed class GetYearsReportHandler(LedgerStatistics statistics) : IRequestHandler<GetYearsReportQuery, YearsReportDto>
 {
    public async Task<YearsReportDto> Handle(GetYearsReportQuery request, CancellationToken ct)
    {
       var (start, end) = DateConvention.Months(request.From, request.To);
       var totals = await statistics.ByMonthAndCategoryAsync(start, end, ct);
-      var prices = await indices.SeriesAsync(IndexKind.Prices, ct);
 
-      var years = new List<YearTotalsDto>();
-      foreach (var months in DateConvention.EachMonth(start, end).GroupBy(x => x.Year))
+      return new YearsReportDto([.. DateConvention.EachMonth(start, end).GroupBy(x => x.Year).Select(months =>
       {
          var ofYear = totals.Where(x => x.Month.Year == months.Key).ToList();
          var income = ofYear.Where(x => x.Type == EntryType.Income).Sum(x => x.Total);
          var expense = ofYear.Where(x => x.Type == EntryType.Expense).Sum(x => x.Total);
-         RealAmountsDto? real = null;
-         if (prices is not null)
-         {
-            var realIncome = Math.Round(ofYear.Where(x => x.Type == EntryType.Income).Sum(x => prices.ToReference(x.Month, x.Total)), 2);
-            var realExpense = Math.Round(ofYear.Where(x => x.Type == EntryType.Expense).Sum(x => prices.ToReference(x.Month, x.Total)), 2);
-            real = new RealAmountsDto(realIncome, realExpense, realIncome - realExpense);
-         }
-         years.Add(new YearTotalsDto(
-            months.Key, months.Count(), income, expense, income - expense, Ratios.SavingsRate(income, expense), prices?.Accumulated(months), real));
-      }
-      return new YearsReportDto(prices is not null, IndexReferenceDto.Of(prices), years);
+         return new YearTotalsDto(months.Key, months.Count(), income, expense, income - expense);
+      })]);
    }
 }
 
@@ -71,10 +46,9 @@ public sealed record GetCategoryShareReportQuery(DateOnly From, DateOnly To, Ent
 
 public sealed record YearIncomeExpenseDto(int Year, decimal Income, decimal Expense);
 
-/// <param name="Real">The amount in the money of the reference month.</param>
 /// <param name="ShareOfIncome">Amount divided by the income of that year, from 0 up; absent in a year without income.</param>
 /// <param name="ShareOfExpense">Amount divided by the expenses of that year; expense categories only.</param>
-public sealed record CategoryYearDto(int Year, decimal Amount, decimal? Real, decimal? ShareOfIncome, decimal? ShareOfExpense);
+public sealed record CategoryYearDto(int Year, decimal Amount, decimal? ShareOfIncome, decimal? ShareOfExpense);
 
 /// <param name="CategoryId">Absent for what has no category.</param>
 /// <param name="Years">One item per year of the report, in order.</param>
@@ -83,10 +57,10 @@ public sealed record CategoryShareItemDto(long? CategoryId, string Text, bool Ha
 /// <param name="Years">Income and expense of each year, of the whole workspace.</param>
 /// <param name="Categories">Largest total first.</param>
 public sealed record CategoryShareReportDto(
-   EntryType Type, long? ParentId, string? ParentText, bool IndexAvailable, IndexReferenceDto? Reference,
+   EntryType Type, long? ParentId, string? ParentText,
    IReadOnlyList<YearIncomeExpenseDto> Years, IReadOnlyList<CategoryShareItemDto> Categories);
 
-internal sealed class GetCategoryShareReportHandler(LedgerStatistics statistics, Lookups lookups, IndexRates indices)
+internal sealed class GetCategoryShareReportHandler(LedgerStatistics statistics, Lookups lookups)
    : IRequestHandler<GetCategoryShareReportQuery, CategoryShareReportDto>
 {
    public async Task<CategoryShareReportDto> Handle(GetCategoryShareReportQuery request, CancellationToken ct)
@@ -95,7 +69,6 @@ internal sealed class GetCategoryShareReportHandler(LedgerStatistics statistics,
       var (start, end) = DateConvention.Months(request.From, request.To);
       var branches = await CategoryBranches.OpenAsync(lookups, request.CategoryId, ct);
       var totals = await statistics.ByMonthAndCategoryAsync(start, end, ct);
-      var prices = await indices.SeriesAsync(IndexKind.Prices, ct);
 
       var years = DateConvention.EachMonth(start, end).Select(x => x.Year).Distinct()
          .Select(year => new YearIncomeExpenseDto(
@@ -116,14 +89,13 @@ internal sealed class GetCategoryShareReportHandler(LedgerStatistics statistics,
                var amount = ofYear.Sum(x => x.Total);
                return new CategoryYearDto(
                   year.Year, amount,
-                  prices is null ? null : Math.Round(ofYear.Sum(x => prices.ToReference(x.Month, x.Total)), 2),
                   year.Income > 0 ? Math.Round(amount / year.Income, 4) : null,
                   type == EntryType.Expense && year.Expense > 0 ? Math.Round(amount / year.Expense, 4) : null);
             })]))
          .OrderByDescending(x => x.Total).ThenBy(x => x.Text)
          .ToList();
 
-      return new CategoryShareReportDto(type, branches.Parent?.CategoryID, branches.Parent?.HierarchyText, prices is not null, IndexReferenceDto.Of(prices), years, categories);
+      return new CategoryShareReportDto(type, branches.Parent?.CategoryID, branches.Parent?.HierarchyText, years, categories);
    }
 }
 
@@ -138,7 +110,7 @@ public sealed record ComparePeriodsQuery(DateOnly AFrom, DateOnly ATo, DateOnly 
 
 /// <param name="From">First day of the first month of the period.</param>
 /// <param name="To">Last day of its last month.</param>
-public sealed record PeriodTotalsDto(DateOnly From, DateOnly To, int Months, decimal Income, decimal Expense, decimal Net, decimal? SavingsRate);
+public sealed record PeriodTotalsDto(DateOnly From, DateOnly To, int Months, decimal Income, decimal Expense, decimal Net);
 
 /// <param name="Delta">B minus A.</param>
 /// <param name="DeltaPercent">Delta divided by A; absent when A is zero.</param>
@@ -189,7 +161,7 @@ internal sealed class ComparePeriodsHandler(LedgerStatistics statistics, Lookups
       var income = totals.Where(x => x.Type == EntryType.Income).Sum(x => x.Total);
       var expense = totals.Where(x => x.Type == EntryType.Expense).Sum(x => x.Total);
       return new PeriodTotalsDto(
-         DateOnly.FromDateTime(start), DateOnly.FromDateTime(end.AddDays(-1)), months, income, expense, income - expense, Ratios.SavingsRate(income, expense));
+         DateOnly.FromDateTime(start), DateOnly.FromDateTime(end.AddDays(-1)), months, income, expense, income - expense);
    }
 }
 
@@ -242,21 +214,16 @@ public sealed record GetRecurringReportQuery(int Months = 12, int MinMonths = 9,
 
 /// <param name="MonthlyAverage">Total divided by the months of the period.</param>
 /// <param name="LastValue">Value of the most recent entry.</param>
-/// <param name="FirstValue">Value of the first entry of the period.</param>
-/// <param name="Change">How much the value moved from the first to the last entry, as a fraction; null when it cannot be said.</param>
-/// <param name="Inflation">The price index accumulated between those two entries; null without an index.</param>
 public sealed record RecurringItemDto(
    EntryType Type, string Text, long? CategoryId, string? CategoryText, int MonthsPresent, decimal MonthlyAverage, decimal Total,
-   decimal LastValue, DateOnly LastDate, decimal FirstValue, DateOnly FirstDate, decimal? Change, decimal? Inflation);
+   decimal LastValue, DateOnly LastDate);
 
 /// <param name="MonthlyExpense">Sum of the monthly averages of the recurring expenses.</param>
 /// <param name="Items">Largest monthly average first.</param>
-/// <param name="PriceIndex">The price index of the workspace's currency the items are compared with; null when there is none.</param>
 public sealed record RecurringReportDto(
-   DateOnly From, DateOnly To, int Months, int MinMonths, decimal MonthlyExpense, decimal MonthlyIncome, IReadOnlyList<RecurringItemDto> Items,
-   string? PriceIndex = null);
+   DateOnly From, DateOnly To, int Months, int MinMonths, decimal MonthlyExpense, decimal MonthlyIncome, IReadOnlyList<RecurringItemDto> Items);
 
-internal sealed class GetRecurringReportHandler(IAppDbContext db, Lookups lookups, DateConvention dates, IndexRates indices)
+internal sealed class GetRecurringReportHandler(IAppDbContext db, Lookups lookups, DateConvention dates)
    : IRequestHandler<GetRecurringReportQuery, RecurringReportDto>
 {
    public async Task<RecurringReportDto> Handle(GetRecurringReportQuery request, CancellationToken ct)
@@ -272,7 +239,6 @@ internal sealed class GetRecurringReportHandler(IAppDbContext db, Lookups lookup
          .Select(x => new { x.Type, x.Text, x.CategoryID, x.SearchDate, x.EntryValue, x.EntryID })
          .ToListAsync(ct);
       var categories = await lookups.CategoriesAsync(ct);
-      var prices = await indices.SeriesAsync(IndexKind.Prices, ct);
 
       var items = entries
          .GroupBy(x => (x.Type, Text: x.Text.Trim().ToUpperInvariant(), x.CategoryID))
@@ -280,18 +246,12 @@ internal sealed class GetRecurringReportHandler(IAppDbContext db, Lookups lookup
          .Where(x => x.Months >= minMonths)
          .Select(x =>
          {
-            var (first, last) = (x.Entries[0], x.Entries[^1]);
+            var last = x.Entries[^1];
             var total = x.Entries.Sum(e => e.EntryValue);
-            // A bill is compared with the prices of the months it went through: those after its first entry, up to its last.
-            var between = MonthsAfter(first.SearchDate, last.SearchDate).ToList();
-            var moved = first.EntryValue > 0 && between.Count > 0;
             return new RecurringItemDto(
                (EntryType)last.Type, last.Text.Trim(), last.CategoryID,
                last.CategoryID.HasValue ? categories.GetValueOrDefault(last.CategoryID.Value)?.HierarchyText : null,
-               x.Months, Math.Round(total / months, 2), total, last.EntryValue, DateOnly.FromDateTime(last.SearchDate),
-               first.EntryValue, DateOnly.FromDateTime(first.SearchDate),
-               moved ? Math.Round(last.EntryValue / first.EntryValue - 1, 4) : null,
-               moved ? prices?.Accumulated(between) : null);
+               x.Months, Math.Round(total / months, 2), total, last.EntryValue, DateOnly.FromDateTime(last.SearchDate));
          })
          .OrderByDescending(x => x.MonthlyAverage).ThenBy(x => x.Text)
          .ToList();
@@ -300,44 +260,12 @@ internal sealed class GetRecurringReportHandler(IAppDbContext db, Lookups lookup
          DateOnly.FromDateTime(start), DateOnly.FromDateTime(end.AddDays(-1)), months, minMonths,
          items.Where(x => x.Type == EntryType.Expense).Sum(x => x.MonthlyAverage),
          items.Where(x => x.Type == EntryType.Income).Sum(x => x.MonthlyAverage),
-         items, prices?.Code);
-   }
-
-   private static IEnumerable<DateTime> MonthsAfter(DateTime first, DateTime last)
-   {
-      var end = new DateTime(last.Year, last.Month, 1);
-      for (var month = new DateTime(first.Year, first.Month, 1).AddMonths(1); month <= end; month = month.AddMonths(1)) yield return month;
+         items);
    }
 }
 
 // ---------------------------------------------------------------------------------------------
-// Inflation of the last months: what a bill would be if it only followed the prices
-// ---------------------------------------------------------------------------------------------
-
-/// <param name="Months">How many months back from the last one published, 1 to 120.</param>
-public sealed record GetInflationQuery(int Months = 12) : IQuery<InflationDto>;
-
-/// <param name="IndexAvailable">False when the currency of the workspace has no price index, or it could not be obtained.</param>
-/// <param name="Rate">The index accumulated over those months, as a fraction: 0.0447 is 4.47%.</param>
-/// <param name="Reference">The index and the last month it was published for.</param>
-public sealed record InflationDto(bool IndexAvailable, int Months, decimal? Rate, IndexReferenceDto? Reference);
-
-internal sealed class GetInflationHandler(IndexRates indices) : IRequestHandler<GetInflationQuery, InflationDto>
-{
-   public async Task<InflationDto> Handle(GetInflationQuery request, CancellationToken ct)
-   {
-      var months = Math.Clamp(request.Months, 1, 120);
-      var prices = await indices.SeriesAsync(IndexKind.Prices, ct);
-      if (prices is null) return new InflationDto(false, months, null, null);
-
-      var last = new DateTime(prices.ReferenceYear, prices.ReferenceMonth, 1);
-      var rate = prices.Accumulated(Enumerable.Range(0, months).Select(back => last.AddMonths(-back)));
-      return new InflationDto(true, months, rate, IndexReferenceDto.Of(prices));
-   }
-}
-
-// ---------------------------------------------------------------------------------------------
-// Yield: what the investments paid, against the reference rate of the currency
+// Yield: what the investments paid
 // ---------------------------------------------------------------------------------------------
 
 public sealed record GetYieldReportQuery(DateOnly From, DateOnly To) : IQuery<YieldReportDto>;
@@ -347,24 +275,18 @@ public sealed record AccountReferenceDto(long Id, string Text);
 /// <param name="Yield">Income minus expenses recorded on the investment accounts in the year; transfers are not income.</param>
 /// <param name="AverageBalance">Average of the balances those accounts held at the end of each month.</param>
 /// <param name="Rate">Yield divided by the average balance; absent when there was no balance.</param>
-/// <param name="Reference">Reference rate accumulated in the same months, as a fraction.</param>
-/// <param name="PercentOfReference">Rate divided by the reference rate: 1.05 means 105% of it.</param>
-public sealed record YieldYearDto(
-   int Year, int Months, decimal Yield, decimal AverageBalance, decimal? Rate, decimal? Reference, decimal? PercentOfReference);
+public sealed record YieldYearDto(int Year, int Months, decimal Yield, decimal AverageBalance, decimal? Rate);
 
-/// <param name="IndexAvailable">False when the currency of the workspace has no reference rate here, or it could not be obtained.</param>
-/// <param name="Index">The short name of that reference rate: CDI, T-Bills.</param>
 /// <param name="Accounts">The investment accounts considered, the ones no longer in use included.</param>
-public sealed record YieldReportDto(bool IndexAvailable, string? Index, IReadOnlyList<AccountReferenceDto> Accounts, IReadOnlyList<YieldYearDto> Years);
+public sealed record YieldReportDto(IReadOnlyList<AccountReferenceDto> Accounts, IReadOnlyList<YieldYearDto> Years);
 
-internal sealed class GetYieldReportHandler(IAppDbContext db, IndexRates indices) : IRequestHandler<GetYieldReportQuery, YieldReportDto>
+internal sealed class GetYieldReportHandler(IAppDbContext db) : IRequestHandler<GetYieldReportQuery, YieldReportDto>
 {
    public async Task<YieldReportDto> Handle(GetYieldReportQuery request, CancellationToken ct)
    {
       var (start, end) = DateConvention.Months(request.From, request.To);
       var accounts = await db.Accounts.AsNoTracking().Where(x => x.Type == (short)AccountType.Investment).OrderBy(x => x.Text).ToListAsync(ct);
       var ids = accounts.Select(x => x.AccountID).ToArray();
-      var reference = await indices.SeriesAsync(IndexKind.Reference, ct);
 
       var earned = (await db.Entries.WithoutTransfers().Between(start, end)
             .Where(x => x.AccountID != null && ids.Contains(x.AccountID.Value))
@@ -388,13 +310,9 @@ internal sealed class GetYieldReportHandler(IAppDbContext db, IndexRates indices
             yield += earned.GetValueOrDefault((month.Year, month.Month));
          }
          var average = Math.Round(held / months.Count(), 2);
-         decimal? rate = average > 0 ? Math.Round(yield / average, 4) : null;
-         var accumulated = reference?.Accumulated(months);
-         years.Add(new YieldYearDto(
-            months.Key, months.Count(), yield, average, rate, accumulated,
-            rate.HasValue && accumulated is > 0 ? Math.Round(rate.Value / accumulated.Value, 4) : null));
+         years.Add(new YieldYearDto(months.Key, months.Count(), yield, average, average > 0 ? Math.Round(yield / average, 4) : null));
       }
-      return new YieldReportDto(reference is not null, reference?.Code, [.. accounts.Select(x => new AccountReferenceDto(x.AccountID, x.Text))], years);
+      return new YieldReportDto([.. accounts.Select(x => new AccountReferenceDto(x.AccountID, x.Text))], years);
    }
 }
 
@@ -404,8 +322,6 @@ internal sealed class GetYieldReportHandler(IAppDbContext db, IndexRates indices
 
 internal static class Ratios
 {
-   public static decimal? SavingsRate(decimal income, decimal expense) => income > 0 ? Math.Round((income - expense) / income, 4) : null;
-
    public static decimal Median(IReadOnlyList<decimal> values)
    {
       if (values.Count == 0) return 0;

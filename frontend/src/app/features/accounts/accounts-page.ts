@@ -1,33 +1,26 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDialog } from '@angular/material/dialog';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { AccountsApi } from '../../core/api/ledger.api';
-import { Account } from '../../core/api/models';
+import { Account, AccountType } from '../../core/api/models';
 import { Session } from '../../core/auth/session';
 import { Formatter } from '../../core/format/formatter';
 import { Catalog } from '../../core/ledger/catalog';
 import { Notifier } from '../../core/notifier';
+import { ScreenActions } from '../../core/screen-actions';
 import { Confirm } from '../../shared/confirm';
 import { Icon } from '../../shared/icon';
-import { AccountDialog } from './account-dialog';
+import { RowAction, RowActions } from '../../shared/row-actions';
+import { AccountDialog, AccountDialogData } from './account-dialog';
 import { ACCOUNT_ICON, ACCOUNT_TYPES } from '../../shared/account-types';
 
 /** Where the money is: bank accounts, wallets, cards and investments, with what each one holds. */
 @Component({
   selector: 'fcf-accounts-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    RouterLink,
-    MatButtonModule,
-    MatCheckboxModule,
-    MatTooltipModule,
-    TranslocoDirective,
-    Icon,
-  ],
+  imports: [MatButtonModule, MatTooltipModule, TranslocoDirective, Icon, RowActions],
   templateUrl: './accounts-page.html',
   styles: `
     .group {
@@ -52,9 +45,23 @@ import { ACCOUNT_ICON, ACCOUNT_TYPES } from '../../shared/account-types';
     .list a.title:hover {
       text-decoration: underline;
     }
+    // The last line: the sum at one end, the accounts out of use at the other.
+    .closing {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px 16px;
+    }
     .total {
       font-family: var(--fcf-font-display);
       font-weight: 600;
+    }
+    .panel-head {
+      align-items: center;
+    }
+    .panel-head h2 {
+      margin-right: auto;
     }
   `,
 })
@@ -67,6 +74,17 @@ export class AccountsPage {
   protected readonly session = inject(Session);
   protected readonly fmt = inject(Formatter);
   protected readonly icons = ACCOUNT_ICON;
+  protected readonly actions: RowAction<'delete'>[] = [
+    { id: 'delete', icon: 'delete', label: 'common.delete', danger: true },
+  ];
+
+  constructor() {
+    if (this.session.canEdit()) {
+      inject(ScreenActions).offer([
+        { icon: 'wallet', label: 'accounts.new', run: () => this.edit() },
+      ]);
+    }
+  }
 
   protected readonly showInactive = signal(false);
   protected readonly hasInactive = computed(() =>
@@ -90,10 +108,16 @@ export class AccountsPage {
     this.catalog.activeAccounts().reduce((sum, account) => sum + account.balance, 0),
   );
 
-  protected edit(account?: Account): void {
+  /** Opens the form of an account, or of a new one, which starts as the kind of the group asked. */
+  /** A click on the line. */
+  protected open(account: Account): void {
+    if (this.session.canEdit()) this.edit(account);
+  }
+
+  protected edit(account?: Account, type?: AccountType): void {
     this.dialog
-      .open<AccountDialog, Account | undefined, boolean>(AccountDialog, {
-        data: account,
+      .open<AccountDialog, AccountDialogData, boolean>(AccountDialog, {
+        data: { account, type },
         width: '480px',
       })
       .afterClosed()

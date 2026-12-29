@@ -37,13 +37,13 @@ const COLUMNS = [
  * create, confirm. The same layout is what "export" writes, so it also restores a backup.
  */
 @Component({
-  selector: 'fcf-import-page',
+  selector: 'fcf-import-section',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, MatButtonModule, MatProgressBarModule, TranslocoDirective, Icon],
-  templateUrl: './import-page.html',
-  styleUrl: './import-page.scss',
+  templateUrl: './import-section.html',
+  styleUrl: './import-section.scss',
 })
-export class ImportPage {
+export class ImportSection {
   private readonly api = inject(ImportApi);
   private readonly entries = inject(EntriesApi);
   private readonly catalog = inject(Catalog);

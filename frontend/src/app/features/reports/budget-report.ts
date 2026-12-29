@@ -221,15 +221,14 @@ interface Unplanned {
           <section class="figures">
             <div class="figure">
               <span class="label">{{ t('reports.budget.ceiling') }}</span>
-              <span class="value">{{ fmt.money(r.budget) }}</span>
-              <span class="note">{{ t('reports.budget.ceilingNote') }}</span>
+              <span class="value">{{ fmt.tight(r.budget) }}</span>
             </div>
             <div class="figure">
               <span class="label">{{ t('reports.budget.average') }}</span>
               <span class="value" [class.critical]="r.average > r.budget">{{
-                fmt.money(r.average)
+                fmt.tight(r.average)
               }}</span>
-              <span class="note">{{
+              <span class="note keep">{{
                 t('reports.budget.ofCeiling', { share: fmt.percent(share()) })
               }}</span>
             </div>
@@ -241,13 +240,11 @@ interface Unplanned {
             </div>
             <div class="figure">
               <span class="label">{{ t('reports.budget.unplanned') }}</span>
-              <span class="value">{{ fmt.money(unplannedAverage()) }}</span>
-              <span class="note">{{ t('reports.budget.unplannedNote') }}</span>
+              <span class="value">{{ fmt.tight(unplannedAverage()) }}</span>
             </div>
           </section>
 
           <h2>{{ t('reports.budget.againstTitle') }}</h2>
-          <p class="note">{{ t('reports.budget.againstNote') }}</p>
           <div class="table-scroll">
             <table class="data against" [style.--ceiling]="ceilingAt">
               <thead>
@@ -283,9 +280,9 @@ interface Unplanned {
                       }
                     </td>
                     <td class="end num" [class.critical]="row.use > 1">
-                      {{ fmt.money(row.line.average) }}
+                      {{ fmt.tight(row.line.average) }}
                     </td>
-                    <td class="end num wide">{{ fmt.money(row.line.budget) }}</td>
+                    <td class="end num wide">{{ fmt.tight(row.line.budget) }}</td>
                     <td class="end num" [class.critical]="row.use > 1">
                       {{ fmt.percent(row.use) }}
                     </td>
@@ -297,7 +294,6 @@ interface Unplanned {
 
           @if (unplanned().length > 0) {
             <h2>{{ t('reports.budget.unplannedTitle') }}</h2>
-            <p class="note">{{ t('reports.budget.unplannedHint') }}</p>
             <div class="table-scroll">
               <table class="data unplanned">
                 <tbody>
@@ -318,7 +314,7 @@ interface Unplanned {
                       <td class="scale">
                         <span class="bar" [style.width.%]="item.width"></span>
                       </td>
-                      <td class="end num">{{ fmt.money(item.average) }}</td>
+                      <td class="end num">{{ fmt.tight(item.average) }}</td>
                     </tr>
                   }
                 </tbody>
@@ -327,7 +323,6 @@ interface Unplanned {
           }
 
           <h2>{{ t('reports.budget.monthByMonth') }}</h2>
-          <p class="note">{{ t('reports.budget.gridNote') }}</p>
           <div class="table-scroll">
             <table class="data by-month">
               <thead>
@@ -390,8 +385,6 @@ interface Unplanned {
             <span><i class="month-cell"></i>{{ t('reports.budget.onCeiling') }}</span>
             <span><i class="month-cell over"></i>{{ t('reports.budget.over') }}</span>
           </div>
-
-          <p class="note">{{ t('reports.budget.todayCeilings') }}</p>
         }
       }
     </div>

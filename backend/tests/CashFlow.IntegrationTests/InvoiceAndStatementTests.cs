@@ -33,6 +33,34 @@ public class InvoiceAndStatementTests(ApiFactory api)
    // ---- invoices ------------------------------------------------------------------------------
 
    [Fact]
+   public async Task A_card_pays_the_invoice_of_another_card_and_that_is_charged_on_its_own_invoice()
+   {
+      var ana = await api.RegisterAsync();
+      var checking = await ana.Account("Corrente");
+      var main = await Card(ana, "Principal");
+      var streaming = await Card(ana, "Assinaturas");
+      await ana.Expense(main.Id, 1000m, Due, "Mercado", paid: true);
+      await ana.Expense(streaming.Id, 650m, Due, "Filmes", paid: true);
+
+      var settled = await ana.Post<InvoiceDto>($"accounts/{streaming.Id}/invoices/2026/3/pay", new PayInvoiceRequest(main.Id, Date: Due));
+      Assert.Equal((650m, 650m, 0m, "paid"), (settled.Total, settled.Paid, settled.Open, settled.Status));
+      Assert.Equal("Principal", settled.Payments!.Single().FromAccountText);
+
+      // The main card owes what it bought and what it paid for the other card, and says so line by line.
+      var owed = await ana.Get<InvoiceDto>($"accounts/{main.Id}/invoices/2026/3");
+      Assert.Equal((1650m, 0m, 1650m, 2, "open"), (owed.Total, owed.Paid, owed.Open, owed.EntryCount, owed.Status));
+      Assert.Equal(["Mercado", "Transferência para Assinaturas"], owed.Entries!.Select(x => x.Text));
+      Assert.Empty(owed.Payments!);
+      var listed = (await ana.Get<List<InvoiceDto>>($"accounts/{main.Id}/invoices?year=2026")).Single();
+      Assert.Equal((1650m, 0m, 1650m, 2), (listed.Total, listed.Paid, listed.Open, listed.EntryCount));
+
+      // Paid at last from a real account, in one payment.
+      var paid = await ana.Post<InvoiceDto>($"accounts/{main.Id}/invoices/2026/3/pay", new PayInvoiceRequest(checking.Id, Date: Due));
+      Assert.Equal((1650m, 1650m, 0m, "paid"), (paid.Total, paid.Paid, paid.Open, paid.Status));
+      Assert.Equal((Due, 1650m, "Corrente"), paid.Payments!.Select(x => (x.Date, x.Value, x.FromAccountText)).Single());
+   }
+
+   [Fact]
    public async Task An_invoice_is_what_is_due_on_the_card_in_the_month_and_is_paid_from_another_account()
    {
       var ana = await api.RegisterAsync();

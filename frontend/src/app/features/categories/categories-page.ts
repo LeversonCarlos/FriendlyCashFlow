@@ -1,38 +1,48 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
-import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { CategoriesApi } from '../../core/api/ledger.api';
 import { Category, EntryType } from '../../core/api/models';
 import { Session } from '../../core/auth/session';
+import { Formatter } from '../../core/format/formatter';
 import { Catalog } from '../../core/ledger/catalog';
 import { Notifier } from '../../core/notifier';
+import { ScreenActions } from '../../core/screen-actions';
 import { Confirm } from '../../shared/confirm';
 import { Icon } from '../../shared/icon';
+import { RowAction, RowActions } from '../../shared/row-actions';
 import { CategoryDialog, CategoryDraft } from './category-dialog';
 
 /** The names expenses and income are filed under, in a tree: "Moradia" holds "Energia" and "Aluguel". */
 @Component({
   selector: 'fcf-categories-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatTooltipModule, TranslocoDirective, Icon],
+  imports: [MatButtonModule, TranslocoDirective, Icon, RowActions],
   templateUrl: './categories-page.html',
   styles: `
+    @use 'styles/viewport';
+
+    .count {
+      flex: none;
+      color: var(--fcf-ink-soft);
+      font-size: 0.86rem;
+      white-space: nowrap;
+    }
     .columns {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 16px;
       align-items: start;
     }
-    @media (max-width: 899px) {
+    @include viewport.medium-down {
       .columns {
         grid-template-columns: minmax(0, 1fr);
       }
     }
     // Side by side, each list scrolls on its own and the page stays put: walking down the
     // expenses does not take the income out of sight. Stacked, on a phone, the page scrolls.
-    @media (min-width: 900px) {
+    @media (min-width: 960px) and (min-height: 540px) {
       .screen-body {
         display: flex;
         flex-direction: column;
@@ -89,7 +99,6 @@ import { CategoryDialog, CategoryDraft } from './category-dialog';
       font-weight: 600;
     }
     .row-actions {
-      display: flex;
       opacity: 0.55;
     }
     li:hover .row-actions,
@@ -99,6 +108,7 @@ import { CategoryDialog, CategoryDraft } from './category-dialog';
   `,
 })
 export class CategoriesPage {
+  protected readonly fmt = inject(Formatter);
   private readonly api = inject(CategoriesApi);
   private readonly dialog = inject(MatDialog);
   private readonly notifier = inject(Notifier);
@@ -110,6 +120,38 @@ export class CategoriesPage {
     { type: 'expense', title: 'categories.expenses' },
     { type: 'income', title: 'categories.income' },
   ];
+
+  constructor() {
+    if (this.session.canEdit()) {
+      inject(ScreenActions).offer([
+        {
+          icon: 'categories',
+          label: 'categories.newExpense',
+          run: () => this.edit({ type: 'expense' }),
+        },
+        {
+          icon: 'categories',
+          label: 'categories.newIncome',
+          run: () => this.edit({ type: 'income' }),
+        },
+      ]);
+    }
+  }
+
+  protected readonly actions: RowAction<'child' | 'delete'>[] = [
+    { id: 'child', icon: 'plus', label: 'categories.addChild' },
+    { id: 'delete', icon: 'delete', label: 'common.delete', danger: true },
+  ];
+
+  protected act(action: 'child' | 'delete', type: EntryType, category: Category): void {
+    if (action === 'child') this.edit({ type, parentId: category.id });
+    else void this.remove(category);
+  }
+
+  /** A click on the line. */
+  protected open(type: EntryType, category: Category): void {
+    if (this.session.canEdit()) this.edit({ type, category });
+  }
 
   protected edit(draft: CategoryDraft): void {
     this.dialog

@@ -1,6 +1,5 @@
 using CashFlow.Domain.Assistant;
 using CashFlow.Domain.Auditing;
-using CashFlow.Domain.Insights;
 using CashFlow.Domain.Statements;
 using CashFlow.Domain.Identity;
 using CashFlow.Domain.Ledger;
@@ -36,7 +35,6 @@ public interface IAppDbContext
    DbSet<AuditChange> AuditChanges { get; }
    DbSet<StatementAlias> StatementAliases { get; }
    DbSet<AssistantSetting> AssistantSettings { get; }
-   DbSet<IndexRate> IndexRates { get; }
 
    DatabaseFacade Database { get; }
    Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);

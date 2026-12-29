@@ -125,14 +125,14 @@
         "Uma pergunta por aba. O período fica no cabeçalho e aceita os prontos (últimos 6, 12 ou 24 meses, este ano, ano passado) ou quaisquer duas datas."
       ],
       "points": [
-        "Fluxo de caixa: quanto entrou, saiu e sobrou em cada mês, com a taxa de poupança. A primeira linha é o saldo anterior ao período e a coluna Saldo mostra o saldo das contas no fim de cada mês.",
-        "Ano a ano: cada ano contra o anterior, em valores da época ou em dinheiro de hoje, corrigido pelo IPCA do Banco Central.",
+        "Fluxo de caixa: quanto entrou, saiu e sobrou em cada mês. A primeira linha é o saldo anterior ao período e a coluna Saldo mostra o saldo das contas no fim de cada mês.",
+        "Ano a ano: receitas, despesas e resultado de cada ano lado a lado, e uma categoria acompanhada pelos anos.",
         "Categorias: o ranking do período com abertura em subcategorias e, na visão ano a ano, o peso de cada categoria na receita de cada ano.",
         "Comparar períodos: o período em tela contra o mesmo do ano anterior, o imediatamente anterior ou outro qualquer, com o que cresceu e o que encolheu.",
         "Sazonalidade: quanto cada mês do ano costuma custar, pela mediana dos anos.",
         "Custos fixos: o que voltou em pelo menos dez dos últimos doze meses, e quanto da receita constante isso consome.",
         "Orçamento: o gasto de cada mês contra os tetos de hoje, com as categorias que mais estouram.",
-        "Patrimônio: o saldo somado de todas as contas mês a mês e o rendimento dos investimentos contra o CDI.",
+        "Patrimônio: o saldo somado de todas as contas mês a mês e o rendimento dos investimentos em cada ano.",
         "Compromissos: parcelas, contas fixas e avulsos já lançados para os próximos meses."
       ]
     },

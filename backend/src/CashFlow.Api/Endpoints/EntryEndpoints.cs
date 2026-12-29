@@ -57,6 +57,11 @@ internal static class EntryEndpoints
          .WithSummary("Statement of a month, with the running balance after each entry")
          .WithDescription("`accountIds` may be repeated to look at some accounts together; without it, all active accounts. Balances are those of the selected accounts as a whole.");
 
+      entries.MapGet("/period", (DateOnly from, DateOnly to, IDispatcher dispatcher, CancellationToken ct, [FromQuery] long[]? accountIds = null) =>
+            dispatcher.Send(new GetPeriodFlowQuery(from, to, accountIds ?? []), ct))
+         .WithSummary("Statement of any period, with the running balance after each entry")
+         .WithDescription("`from` and `to` are both included. `accountIds` works as in the statement of a month.");
+
       entries.MapGet("", ([AsParameters] EntrySearchParameters filter, IDispatcher dispatcher, CancellationToken ct, int page = 1, int pageSize = 100, string? sort = null) =>
             dispatcher.Send(new SearchEntriesQuery(filter.ToFilter(), page, pageSize, sort), ct))
          .WithSummary("Search entries across the whole history")

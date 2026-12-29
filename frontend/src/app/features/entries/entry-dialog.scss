@@ -1,3 +1,5 @@
+@use 'styles/viewport';
+
 // Shared by the forms of an entry and of a transfer.
 
 h2 {
@@ -20,23 +22,47 @@ h2 {
   color: var(--fcf-income-ink);
 }
 
+// What tells one suggestion from another is its description: when the line is short, the
+// category gives way first and the value never does.
 .suggestion {
   display: flex;
   align-items: baseline;
   gap: 12px;
+  width: 100%;
 
-  .text {
-    flex: 1;
+  .text,
+  .category {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+
+  .text {
+    flex: 0 1 auto;
+  }
+
+  .category {
+    flex: 1 9999 auto;
+  }
+
+  .num {
+    flex: none;
+  }
 }
 
-// The day it was paid opens under its own question and leaves the place beside it empty.
-.alone {
-  grid-column: 1;
+// Whether it was paid and on which day are one line, on every size: the two halves of the form
+// on a wide window, and two halves of the single column a phone has.
+.settled {
+  display: contents;
+
+  @include viewport.phone {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    column-gap: 12px;
+    min-height: 56px;
+  }
 }
 
 .repeat {

@@ -50,6 +50,20 @@ public class MonthAndDashboardTests(ApiFactory api)
       Assert.Empty(all.AccountIds);
       Assert.Equal((70m, 1000m, 250m, 1020m, 820m), (all.OpeningBalance, all.Income, all.Expense, all.ClosingBalance, all.ProjectedBalance));
 
+      // Any period follows the same rules: a month asked by its two days is that month, and two
+      // months together open where the first of them opens.
+      var june = await ana.Get<MonthFlowDto>("entries/period?from=2026-06-01&to=2026-06-30");
+      Assert.Equal((all.OpeningBalance, all.Income, all.Expense, all.ClosingBalance, all.Entries.Count), (june.OpeningBalance, june.Income, june.Expense, june.ClosingBalance, june.Entries.Count));
+      var twoMonths = await ana.Get<MonthFlowDto>("entries/period?from=2026-05-01&to=2026-06-30");
+      Assert.Equal((new DateOnly(2026, 5, 1), new DateOnly(2026, 6, 30)), (twoMonths.From, twoMonths.To));
+      Assert.Equal((0m, 1070m, 250m, 1020m, 820m), (twoMonths.OpeningBalance, twoMonths.Income, twoMonths.Expense, twoMonths.ClosingBalance, twoMonths.ProjectedBalance));
+      Assert.Equal(all.Entries.Count + 1, twoMonths.Entries.Count);
+      // Loose days cut the period where they say, and two days given backwards are put in order.
+      var days = await ana.Get<MonthFlowDto>($"entries/period?from=2026-06-20&to=2026-06-11&accountIds={wallet.Id}");
+      Assert.Equal((new DateOnly(2026, 6, 11), new DateOnly(2026, 6, 20)), (days.From, days.To));
+      Assert.Equal((70m, 100m, 50m, 120m), (days.OpeningBalance, days.Income, days.Expense, days.ClosingBalance));
+
+      await ana.Fail(HttpStatusCode.NotFound, HttpMethod.Get, $"entries/period?from=2026-06-01&to=2026-06-30&accountIds=999999");
       await ana.Fail(HttpStatusCode.NotFound, HttpMethod.Get, $"entries/month?year=2026&month=6&accountIds={checking.Id}&accountIds=999999");
       var bia = await api.RegisterAsync("Bia");
       await bia.Fail(HttpStatusCode.NotFound, HttpMethod.Get, $"entries/month?year=2026&month=6&accountIds={checking.Id}");

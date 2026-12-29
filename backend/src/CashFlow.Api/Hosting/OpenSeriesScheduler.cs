@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace CashFlow.Api.Hosting;
 
 /// <summary>
-/// Once a day, keeps the open-ended series (rent, subscriptions) of every workspace scheduled one year ahead,
+/// Once a day, keeps the open-ended series (rent, subscriptions) of every workspace scheduled three months ahead,
 /// so forecasts always see the bills that are known to come.
 /// </summary>
 internal sealed class OpenSeriesScheduler(IServiceScopeFactory scopes, ILogger<OpenSeriesScheduler> logger) : BackgroundService

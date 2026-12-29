@@ -6,7 +6,6 @@ using CashFlow.Domain.Assistant;
 using CashFlow.Domain.Auditing;
 using CashFlow.Domain.Common;
 using CashFlow.Domain.Identity;
-using CashFlow.Domain.Insights;
 using CashFlow.Domain.Ledger;
 using CashFlow.Domain.Statements;
 using Microsoft.EntityFrameworkCore;
@@ -48,7 +47,6 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
    public DbSet<AuditChange> AuditChanges => Set<AuditChange>();
    public DbSet<StatementAlias> StatementAliases => Set<StatementAlias>();
    public DbSet<AssistantSetting> AssistantSettings => Set<AssistantSetting>();
-   public DbSet<IndexRate> IndexRates => Set<IndexRate>();
 
    protected override void OnModelCreating(ModelBuilder modelBuilder)
    {

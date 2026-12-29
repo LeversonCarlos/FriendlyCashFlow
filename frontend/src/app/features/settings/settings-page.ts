@@ -3,47 +3,45 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Session } from '../../core/auth/session';
-import { Icon, IconName } from '../../shared/icon';
+import { TabLine } from '../../shared/tab-line';
 import { AssistantSection } from './assistant-section';
 import { AuditSection } from './audit-section';
+import { ImportSection } from './import-section';
 import { PreferencesSection } from './preferences-section';
 import { ProfileSection } from './profile-section';
 import { TokensSection } from './tokens-section';
 import { WorkspaceSection } from './workspace-section';
 
-type Section = 'preferences' | 'profile' | 'workspace' | 'tokens' | 'assistant' | 'audit';
+type Section =
+  'preferences' | 'profile' | 'workspace' | 'import' | 'tokens' | 'assistant' | 'audit';
 
-const SECTIONS: { id: Section; icon: IconName; ownerOnly?: boolean }[] = [
-  { id: 'preferences', icon: 'language' },
-  { id: 'profile', icon: 'user' },
-  { id: 'workspace', icon: 'users' },
-  { id: 'tokens', icon: 'key' },
-  { id: 'assistant', icon: 'sparkles' },
-  { id: 'audit', icon: 'audit', ownerOnly: true },
+const SECTIONS: Section[] = [
+  'preferences',
+  'profile',
+  'workspace',
+  'import',
+  'tokens',
+  'assistant',
+  'audit',
 ];
+/** What only the owner of the workspace sees. */
+const OWNER_ONLY: Section[] = ['audit'];
 
 @Component({
   selector: 'fcf-settings-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     TranslocoDirective,
-    Icon,
+    TabLine,
     AssistantSection,
     AuditSection,
+    ImportSection,
     PreferencesSection,
     ProfileSection,
     TokensSection,
     WorkspaceSection,
   ],
   styles: `
-    .tabs {
-      display: flex;
-      overflow-x: auto;
-    }
-    .tabs button {
-      flex: 1;
-      justify-content: center;
-    }
     // The audit trail is a list with its own bars: it takes the whole body and scrolls inside.
     .screen-body.whole {
       display: flex;
@@ -59,19 +57,16 @@ const SECTIONS: { id: Section; icon: IconName; ownerOnly?: boolean }[] = [
     <div class="screen" *transloco="let t">
       <header class="screen-head">
         <h1>{{ t('settings.title') }}</h1>
-        <div class="segmented tabs" role="tablist">
-          @for (option of sections(); track option.id) {
-            <button
-              type="button"
-              role="tab"
-              [attr.aria-selected]="section() === option.id"
-              (click)="show(option.id)"
-            >
-              <fcf-icon [name]="option.icon" [size]="16" /> {{ t('settings.tabs.' + option.id) }}
-            </button>
-          }
-        </div>
       </header>
+
+      <fcf-tab-line
+        [options]="sections()"
+        [selected]="section()"
+        [label]="t('settings.title')"
+        (selectedChange)="show($event)"
+      >
+        <ng-template let-option>{{ t('settings.tabs.' + option) }}</ng-template>
+      </fcf-tab-line>
 
       <div
         class="screen-body"
@@ -87,6 +82,9 @@ const SECTIONS: { id: Section; icon: IconName; ownerOnly?: boolean }[] = [
           }
           @case ('workspace') {
             <fcf-workspace-section />
+          }
+          @case ('import') {
+            <fcf-import-section />
           }
           @case ('tokens') {
             <fcf-tokens-section />
@@ -111,12 +109,12 @@ export class SettingsPage {
   });
 
   protected readonly sections = computed(() =>
-    SECTIONS.filter((section) => !section.ownerOnly || this.session.isOwner()),
+    SECTIONS.filter((section) => !OWNER_ONLY.includes(section) || this.session.isOwner()),
   );
   /** The tab lives in the address (`?section=audit`), so a link can open any of them. */
   protected readonly section = computed<Section>(() => {
     const asked = this.query().get('section');
-    return this.sections().find((section) => section.id === asked)?.id ?? 'preferences';
+    return this.sections().find((section) => section === asked) ?? 'preferences';
   });
 
   /** What belonged to the tab being left, such as the round a link pointed at, goes away. */

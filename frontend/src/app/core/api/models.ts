@@ -119,6 +119,8 @@ export interface EntryInput {
 export interface MonthFlow {
   year: number;
   month: number;
+  from: IsoDate;
+  to: IsoDate;
   accountId?: number | null;
   openingBalance: number;
   openingPending: number;
@@ -228,7 +230,8 @@ export interface PatternSuggestion {
   categoryId: number;
   categoryText?: string | null;
   count: number;
-  lastValue?: number | null;
+  /** The value its latest entries repeat; absent when they differ. */
+  usualValue?: number | null;
   lastAccountId?: number | null;
 }
 
@@ -249,6 +252,29 @@ export interface Recurrence {
   remainingValue: number;
   nextDueDate?: IsoDate | null;
   lastDueDate: IsoDate;
+}
+
+/** A page of the series that are over, and how many there are in all. */
+export interface EndedRecurrences {
+  total: number;
+  items: Recurrence[];
+}
+
+/** A bill that came almost every month of the last year and is not a series without end. */
+export interface FixedBillSuggestion {
+  patternId: number;
+  text: string;
+  type: EntryType;
+  categoryId?: number | null;
+  categoryText?: string | null;
+  accountId: number;
+  accountText?: string | null;
+  /** In how many of the last twelve months it came. */
+  months: number;
+  /** What its latest entry is worth: the value the next ones are scheduled with. */
+  value: number;
+  lastDueDate: IsoDate;
+  recurrenceId?: number | null;
 }
 
 export interface BudgetLine {
@@ -272,6 +298,8 @@ export interface Budget {
   remaining: number;
   ratio: number;
   lines: BudgetLine[];
+  /** How many months the period has: every ceiling is a monthly one, counted once for each. */
+  months: number;
 }
 
 export interface MonthTotals {
@@ -332,7 +360,6 @@ export interface CashflowReport {
   net: number;
   averageIncome: number;
   averageExpense: number;
-  savingsRate?: number | null;
   /** What every account held together before the first month of the report. */
   openingBalance: number;
 }
@@ -403,14 +430,8 @@ export interface NetWorthReport {
     /** What came in and what went out in the month, settled, transfers left out. */
     income: number;
     expense: number;
-    /** The balance of the first month corrected by the price index; absent when not available. */
-    keepingUp?: number | null;
   }[];
   change: number;
-  /** The price index accumulated over the period, as a fraction. */
-  inflation?: number | null;
-  /** The short name of that index, the one of the workspace's currency: IPCA, CPI-U. */
-  priceIndex?: string | null;
 }
 
 export interface Commitments {

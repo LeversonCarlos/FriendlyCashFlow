@@ -13,7 +13,7 @@
       </button>
     </div>
 
-    <fcf-range-picker [(range)]="range" />
+    <fcf-period-picker everything [(range)]="range" />
 
     <fcf-choice [label]="t('audit.who')" [options]="actors()" [(value)]="actor" />
 
@@ -192,7 +192,6 @@
       <span class="muted">
         {{ t(view() === 'rounds' ? 'audit.roundCount' : 'audit.recordCount', { count: total() }) }}
       </span>
-      <span class="muted small">{{ t('audit.hint') }}</span>
     }
   </footer>
 </ng-container>

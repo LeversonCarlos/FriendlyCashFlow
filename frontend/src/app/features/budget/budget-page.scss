@@ -1,3 +1,5 @@
+@use 'styles/viewport';
+
 .panel {
   margin-bottom: 16px;
 }
@@ -19,8 +21,25 @@
     border-radius: 6px;
   }
 
-  @media (max-width: 599px) {
+  // On a phone: what was spent of how much, in one line over its bar.
+  @include viewport.phone {
     grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding: 14px var(--fcf-gutter);
+
+    .figure {
+      flex-flow: row wrap;
+      align-items: baseline;
+      gap: 0 8px;
+
+      .label {
+        display: none;
+      }
+    }
+
+    .meter {
+      height: 10px;
+    }
   }
 }
 
@@ -117,20 +136,9 @@
   text-align: right;
 }
 
-// Two places, whatever the line has to offer: using the average is always the first, removing
-// the ceiling the second.
+// The actions end the line at its right edge, however many a line has to offer.
 .row-actions {
-  display: grid;
-  grid-template-columns: repeat(2, 36px);
-  gap: 4px;
-
-  .use-average {
-    grid-column: 1;
-  }
-
-  .remove {
-    grid-column: 2;
-  }
+  justify-content: flex-end;
 }
 
 .add {
@@ -142,21 +150,72 @@
   }
 }
 
-@media (max-width: 719px) {
+// A phone: the category, what was spent of how much and the menu of the line on one row, with
+// the bar across under them and one short line of what is left.
+@include viewport.phone {
   .lines-head {
     display: none;
   }
 
   .line {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto auto 36px;
+    gap: 2px 4px;
+    padding: 8px 2px 10px var(--fcf-gutter);
 
     .what {
-      grid-column: 1 / -1;
+      display: contents;
+    }
+
+    .name {
+      grid-area: 1 / 1;
+    }
+
+    .spent {
+      grid-area: 1 / 2;
+    }
+
+    .ceiling,
+    .inline {
+      grid-area: 1 / 3;
+    }
+
+    .inline {
+      width: 11ch;
+    }
+
+    .row-actions {
+      grid-area: 1 / 4;
+    }
+
+    .meter {
+      grid-area: 2 / 1 / 3 / 4;
+    }
+
+    .meta {
+      grid-area: 3 / 1 / 4 / 4;
+    }
+
+    // With a ceiling, what matters under the bar is how far from it; the average of other
+    // months is for choosing a ceiling, where there is none yet.
+    &.planned .average {
+      display: none;
     }
   }
 
-  .row-actions {
-    justify-content: end;
+  // "650,00 / 640,00": the ceiling follows what was spent, set apart by a stroke.
+  .ceiling:not(.unset) {
+    padding-inline: 0 4px;
+
+    &::before {
+      margin-right: 4px;
+      color: var(--fcf-ink-faint);
+      font-weight: 400;
+      content: '/';
+    }
+  }
+
+  .add {
+    padding: 14px var(--fcf-gutter);
   }
 
   .add .add-fields {

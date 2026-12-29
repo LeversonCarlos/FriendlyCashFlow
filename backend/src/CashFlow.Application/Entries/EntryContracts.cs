@@ -31,7 +31,7 @@ public sealed record EntryDto(
    decimal? PaidBalance = null);
 
 /// <param name="Type">How often the entry repeats.</param>
-/// <param name="Count">Occurrences including the first; 0 creates an open-ended series, scheduled one year ahead.</param>
+/// <param name="Count">Occurrences including the first; 0 creates an open-ended series, kept scheduled three months ahead.</param>
 /// <param name="SplitTotal">The informed value is the total of the purchase and is divided between the installments.</param>
 public sealed record RecurrenceInput(RecurrenceType Type, int Count, bool SplitTotal = false);
 

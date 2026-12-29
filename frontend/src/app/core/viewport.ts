@@ -1,21 +1,28 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { Injectable, inject } from '@angular/core';
+import { Injectable, Signal, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
 
-/** The width below which the screens rearrange for a phone; the same one the styles use. */
-const PHONE = '(max-width: 719px)';
+// The same sizes `styles/_viewport.scss` gives the styles.
+const PHONE = '(max-width: 599.98px)';
+const STRIP = '(min-width: 600px) and (max-width: 1099.98px)';
 
 /**
  * What kind of window the application is in. The styles handle almost everything on their own;
- * this is for what a style cannot say, such as a calendar that opens as a sheet on a phone.
+ * this is for what a style cannot say: a calendar that opens as a sheet, a date written shorter.
  */
 @Injectable({ providedIn: 'root' })
 export class Viewport {
-  readonly phone = toSignal(
-    inject(BreakpointObserver)
-      .observe(PHONE)
-      .pipe(map((state) => state.matches)),
-    { initialValue: false },
-  );
+  private readonly observer = inject(BreakpointObserver);
+
+  /** One column and a bar at the bottom. */
+  readonly phone = this.matches(PHONE);
+  /** Wider than a phone, not wide enough for the menu with its words. */
+  readonly strip = this.matches(STRIP);
+
+  private matches(query: string): Signal<boolean> {
+    return toSignal(this.observer.observe(query).pipe(map((state) => state.matches)), {
+      initialValue: this.observer.isMatched(query),
+    });
+  }
 }

@@ -1,134 +1,196 @@
 <div class="screen" *transloco="let t">
   <header class="screen-head">
     <h1>{{ t('recurrences.title') }}</h1>
-    <div class="tools">
-      <mat-checkbox [checked]="includeEnded()" (change)="includeEnded.set($event.checked)">
-        {{ t('recurrences.showEnded') }}
-      </mat-checkbox>
-    </div>
   </header>
+
+  @if (series.value()?.length) {
+    <section class="screen-strip figures one-line" [attr.aria-label]="t('recurrences.title')">
+      <div class="figure">
+        <span class="label">{{ t('recurrences.fixedMonthly') }}</span>
+        <span class="value num">{{ fmt.money(fixedMonthly()) }}</span>
+      </div>
+      <div class="figure">
+        <span class="label">{{ t('recurrences.installmentsMonthly') }}</span>
+        <span class="value num">{{ fmt.money(installmentsMonthly()) }}</span>
+      </div>
+      <div class="figure">
+        <span class="label">{{ t('recurrences.stillToPay') }}</span>
+        <span class="value num">{{ fmt.money(installmentsRemaining()) }}</span>
+      </div>
+    </section>
+  }
+
+  <!-- One line of a series, the same in every list of the screen. -->
+  <ng-template #line let-item>
+    <li [class.opens]="session.canEdit()" (click)="open(item)">
+      <div class="grow">
+        <div class="name">
+          @if (session.canEdit()) {
+            <button type="button" class="title open">{{ item.text }}</button>
+          } @else {
+            <span class="title">{{ item.text }}</span>
+          }
+          @if (!item.openEnded) {
+            <span
+              class="muted small num"
+              [attr.aria-label]="
+                t('recurrences.progress', {
+                  done: item.total - item.remaining,
+                  total: item.total,
+                })
+              "
+              >{{ item.total - item.remaining }}/{{ item.total }}</span
+            >
+          }
+        </div>
+        <div class="sub meta">
+          @if (item.frequency !== 'monthly') {
+            <span>{{ t('frequencies.' + item.frequency) }}</span>
+          }
+          @if (item.categoryText) {
+            <span>{{ item.categoryText }}</span>
+          }
+          <span class="beyond-phone">{{ item.accountText }}</span>
+          @if (item.nextDueDate && item.nextDueDate < today) {
+            <span class="tag critical">{{
+              t('recurrences.overdueSince', { date: fmt.dateShort(item.nextDueDate) })
+            }}</span>
+          } @else if (item.nextDueDate) {
+            <span>{{ t('recurrences.next', { date: fmt.dateShort(item.nextDueDate) }) }}</span>
+          } @else {
+            <span>{{ t('recurrences.finished', { date: fmt.dateShort(item.lastDueDate) }) }}</span>
+          }
+        </div>
+      </div>
+
+      <div class="amounts">
+        <span class="num" [class.income]="item.type === 'income'">{{ fmt.money(item.value) }}</span>
+        @if (!item.openEnded && item.remaining > 0) {
+          <span class="sub num">{{
+            t('recurrences.remaining', { value: fmt.money(item.remainingValue) })
+          }}</span>
+        }
+      </div>
+    </li>
+  </ng-template>
+
+  <!-- A bill that comes every month and could go on by itself. -->
+  <ng-template #offer let-bill>
+    <li>
+      <div class="grow">
+        <div class="name">
+          <span class="title">{{ bill.text }}</span>
+        </div>
+        <div class="sub meta">
+          @if (bill.categoryText) {
+            <span>{{ bill.categoryText }}</span>
+          }
+          <span class="beyond-phone">{{ bill.accountText }}</span>
+          <span>{{ t('recurrences.suggest.months', { count: bill.months }) }}</span>
+        </div>
+      </div>
+
+      <div class="amounts offer">
+        <span class="num" [class.income]="bill.type === 'income'">{{ fmt.money(bill.value) }}</span>
+        <button matButton type="button" [disabled]="making() !== null" (click)="makeFixed(bill)">
+          {{ t('recurrences.suggest.make') }}
+        </button>
+      </div>
+    </li>
+  </ng-template>
 
   <div class="screen-body padded">
     <div class="page">
       <fcf-load-state [of]="series" (retry)="reload()" />
 
-      @if (series.value(); as all) {
-        @if (all.length > 0) {
-          <section class="panel plain totals">
-            <div class="figure">
-              <span class="label">{{ t('recurrences.fixedMonthly') }}</span>
-              <span class="value num">{{ fmt.money(fixedMonthly()) }}</span>
-              <span class="note">{{ t('recurrences.fixedMonthlyNote') }}</span>
-            </div>
-            <div class="figure">
-              <span class="label">{{ t('recurrences.installmentsMonthly') }}</span>
-              <span class="value num">{{ fmt.money(installmentsMonthly()) }}</span>
-              <span class="note">{{ t('recurrences.installmentsMonthlyNote') }}</span>
-            </div>
-            <div class="figure">
-              <span class="label">{{ t('recurrences.stillToPay') }}</span>
-              <span class="value num">{{ fmt.money(installmentsRemaining()) }}</span>
-              <span class="note">{{ t('recurrences.stillToPayNote') }}</span>
-            </div>
-          </section>
-
-          @for (group of groups(); track group.title) {
-            @if (group.items.length > 0) {
-              <section class="panel">
-                <div class="panel-head">
-                  <h2>{{ t(group.title) }}</h2>
-                  <span class="hint">{{ t(group.hint) }}</span>
-                </div>
-                <ul class="list">
-                  @for (item of group.items; track item.id) {
-                    <li>
-                      <div class="grow">
-                        <a
-                          class="title"
-                          routerLink="/entries"
-                          [queryParams]="{ view: 'search', text: item.text }"
-                          >{{ item.text }}</a
-                        >
-                        <div class="sub meta">
-                          <span>{{ t('frequencies.' + item.frequency) }}</span>
-                          @if (item.categoryText) {
-                            <span>{{ item.categoryText }}</span>
-                          }
-                          <span>{{ item.accountText }}</span>
-                          @if (item.nextDueDate && item.nextDueDate < today) {
-                            <span class="tag critical">{{
-                              t('recurrences.overdueSince', { date: fmt.date(item.nextDueDate) })
-                            }}</span>
-                          } @else if (item.nextDueDate) {
-                            <span>{{
-                              t('recurrences.next', { date: fmt.date(item.nextDueDate) })
-                            }}</span>
-                          } @else {
-                            <span class="tag">{{ t('recurrences.finished') }}</span>
-                          }
-                        </div>
-                      </div>
-
-                      @if (!item.openEnded) {
-                        <div
-                          class="progress"
-                          [matTooltip]="
-                            t('recurrences.progress', {
-                              done: item.total - item.remaining,
-                              total: item.total,
-                            })
-                          "
-                        >
-                          <div class="meter">
-                            <span
-                              [style.width.%]="
-                                item.total ? ((item.total - item.remaining) / item.total) * 100 : 0
-                              "
-                            ></span>
-                          </div>
-                          <span class="muted small num"
-                            >{{ item.total - item.remaining }}/{{ item.total }}</span
-                          >
-                        </div>
+      @if (series.value()) {
+        @if (hasFixed() || hasInstallments()) {
+          <!-- Fixed bills and what could be one on one side, installments and what is over on the other. -->
+          <div class="board" [class.two]="hasFixed() && hasInstallments()">
+            @if (hasFixed()) {
+              <div class="column">
+                @if (fixed().length > 0) {
+                  <fcf-list-card
+                    [title]="t('recurrences.fixedTitle')"
+                    [count]="fixedShown().length"
+                    [searchable]="fixed().length > searchFrom"
+                    [(open)]="fixedOpen"
+                    [(search)]="fixedSearch"
+                  >
+                    <ul class="list">
+                      @for (item of fixedShown(); track item.id) {
+                        <ng-container *ngTemplateOutlet="line; context: { $implicit: item }" />
                       }
+                    </ul>
+                  </fcf-list-card>
+                }
 
-                      <div class="amounts">
-                        <span class="num" [class.income]="item.type === 'income'">{{
-                          fmt.money(item.value)
-                        }}</span>
-                        @if (!item.openEnded && item.remaining > 0) {
-                          <span class="sub num">{{
-                            t('recurrences.remaining', { value: fmt.money(item.remainingValue) })
-                          }}</span>
-                        }
-                      </div>
-
-                      @if (session.canEdit() && item.remaining > 0) {
-                        <div class="row-actions">
-                          <button
-                            matButton
-                            type="button"
-                            [matTooltip]="t('recurrences.review.tooltip')"
-                            (click)="review(item)"
-                          >
-                            {{ t('recurrences.review.action') }}
-                          </button>
-                          <button
-                            matButton
-                            type="button"
-                            [matTooltip]="t('recurrences.endTooltip')"
-                            (click)="end(item)"
-                          >
-                            {{ t('recurrences.end') }}
-                          </button>
-                        </div>
+                @if (suggestions().length > 0) {
+                  <fcf-list-card
+                    [title]="t('recurrences.suggest.title')"
+                    [count]="suggestionsShown().length"
+                    [searchable]="suggestions().length > searchFrom"
+                    [(open)]="suggestionsOpen"
+                    [(search)]="suggestionsSearch"
+                  >
+                    <ul class="list">
+                      @for (bill of suggestionsShown(); track bill.patternId) {
+                        <ng-container *ngTemplateOutlet="offer; context: { $implicit: bill }" />
                       }
-                    </li>
-                  }
-                </ul>
-              </section>
+                    </ul>
+                  </fcf-list-card>
+                }
+              </div>
             }
-          }
+
+            @if (hasInstallments()) {
+              <div class="column">
+                @if (installments().length > 0) {
+                  <fcf-list-card
+                    [title]="t('recurrences.installmentsTitle')"
+                    [count]="installmentsShown().length"
+                    [searchable]="installments().length > searchFrom"
+                    [(open)]="installmentsOpen"
+                    [(search)]="installmentsSearch"
+                  >
+                    <ul class="list">
+                      @for (item of installmentsShown(); track item.id) {
+                        <ng-container *ngTemplateOutlet="line; context: { $implicit: item }" />
+                      }
+                    </ul>
+                  </fcf-list-card>
+                }
+
+                <!-- What is over is history: closed until asked for, a page at a time. -->
+                @if (hasEnded()) {
+                  <fcf-list-card
+                    [title]="t('recurrences.endedTitle')"
+                    [count]="endedTotal()"
+                    [(open)]="endedOpen"
+                    [(search)]="endedSearch"
+                  >
+                    <ul class="list">
+                      @for (item of ended(); track item.id) {
+                        <ng-container *ngTemplateOutlet="line; context: { $implicit: item }" />
+                      }
+                    </ul>
+                    @if (ended().length < endedTotal()) {
+                      <div class="more">
+                        <button
+                          matButton
+                          type="button"
+                          [disabled]="loadingMore()"
+                          (click)="moreEnded()"
+                        >
+                          {{ t('common.showMore') }}
+                        </button>
+                      </div>
+                    }
+                  </fcf-list-card>
+                }
+              </div>
+            }
+          </div>
         } @else if (!series.loading()) {
           <section class="panel empty">
             <fcf-icon name="recurrence" [size]="30" />

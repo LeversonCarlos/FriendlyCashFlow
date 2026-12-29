@@ -11,6 +11,7 @@ import { RecurrencesApi } from '../../core/api/ledger.api';
 import { Recurrence } from '../../core/api/models';
 import { Formatter } from '../../core/format/formatter';
 import { Notifier } from '../../core/notifier';
+import { Confirm } from '../../shared/confirm';
 import { Icon } from '../../shared/icon';
 import { MoneyInput } from '../../shared/money-input';
 
@@ -20,7 +21,8 @@ const A_YEAR = 12;
 
 /**
  * Reviewing a series as a whole: what each occurrence still open is worth, and how long it
- * goes on. More installments, an end for a fixed bill, no end for what used to have one.
+ * goes on. More installments, an end for a fixed bill, no end for what used to have one, or
+ * an end right now.
  * What was already settled is history, and stays as it is.
  */
 @Component({
@@ -114,6 +116,11 @@ const A_YEAR = 12;
       </mat-dialog-content>
 
       <mat-dialog-actions>
+        @if (series.remaining > 0) {
+          <button matButton class="danger" type="button" [disabled]="busy()" (click)="end()">
+            <fcf-icon name="close" /> {{ t('recurrences.end') }}
+          </button>
+        }
         <span class="spacer"></span>
         <button matButton type="button" [mat-dialog-close]="false">
           {{ t('common.cancel') }}
@@ -129,6 +136,7 @@ export class SeriesDialog {
   private readonly reference = inject(MatDialogRef<SeriesDialog, boolean>);
   private readonly api = inject(RecurrencesApi);
   private readonly notifier = inject(Notifier);
+  private readonly confirm = inject(Confirm);
   private readonly i18n = inject(TranslocoService);
   private readonly fmt = inject(Formatter);
   protected readonly series = inject<Recurrence>(MAT_DIALOG_DATA);
@@ -203,6 +211,21 @@ export class SeriesDialog {
     } catch (error) {
       if (error instanceof ApiError && error.isValidation) this.failure.set(error);
       else this.notifier.failed(error);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  /** Stops the series here: what is still to come and was not paid leaves the ledger. */
+  protected async end(): Promise<void> {
+    if (!(await this.confirm.ask('recurrences.confirmEnd', { name: this.series.text }))) return;
+    this.busy.set(true);
+    try {
+      await this.api.end(this.series.id);
+      this.notifier.done('recurrences.ended');
+      this.reference.close(true);
+    } catch (error) {
+      this.notifier.failed(error);
     } finally {
       this.busy.set(false);
     }

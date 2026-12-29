@@ -30,29 +30,24 @@ import { ReportCharts } from './report-charts';
     <div class="report" *transloco="let t">
       <fcf-load-state [of]="data" (retry)="load()" />
       @if (data.value(); as r) {
-        <p class="note">
-          @if (r.years < 3) {
-            {{ t('reports.seasonalityFewYears', { count: r.years }) }}
-          } @else {
-            {{ t('reports.seasonalityNote', { count: r.years }) }}
-          }
-        </p>
+        @if (r.years < 3) {
+          <p class="note">{{ t('reports.seasonalityFewYears', { count: r.years }) }}</p>
+        }
 
-        <section class="figures">
+        <section class="figures one-line">
           <div class="figure">
             <span class="label">{{ t('reports.dearestMonth') }}</span>
             <span class="value">{{ monthName(dearest().month) }}</span>
-            <span class="note num">{{ fmt.money(dearest().medianExpense) }}</span>
+            <span class="note keep num">{{ fmt.tight(dearest().medianExpense) }}</span>
           </div>
           <div class="figure">
             <span class="label">{{ t('reports.lightestMonth') }}</span>
             <span class="value">{{ monthName(lightest().month) }}</span>
-            <span class="note num">{{ fmt.money(lightest().medianExpense) }}</span>
+            <span class="note keep num">{{ fmt.tight(lightest().medianExpense) }}</span>
           </div>
           <div class="figure">
             <span class="label">{{ t('reports.typicalMonth') }}</span>
-            <span class="value">{{ fmt.money(typical()) }}</span>
-            <span class="note">{{ t('reports.typicalMonthNote') }}</span>
+            <span class="value">{{ fmt.tight(typical()) }}</span>
           </div>
         </section>
 
@@ -65,26 +60,18 @@ import { ReportCharts } from './report-charts';
                 <th>{{ t('common.month') }}</th>
                 <th class="end">{{ t('reports.usualIncome') }}</th>
                 <th class="end">{{ t('reports.usualExpense') }}</th>
-                <th class="end">{{ t('reports.versusTypical') }}</th>
-                <th class="end">{{ t('reports.lowest') }}</th>
-                <th class="end">{{ t('reports.highest') }}</th>
+                <th class="end beyond-phone">{{ t('reports.lowest') }}</th>
+                <th class="end beyond-phone">{{ t('reports.highest') }}</th>
               </tr>
             </thead>
             <tbody>
               @for (row of r.months; track row.month) {
                 <tr>
                   <td>{{ monthName(row.month) }}</td>
-                  <td class="end num">{{ fmt.money(row.medianIncome) }}</td>
-                  <td class="end num">{{ fmt.money(row.medianExpense) }}</td>
-                  <td
-                    class="end num delta"
-                    [class.worse]="row.medianExpense > typical() * 1.1"
-                    [class.better]="row.medianExpense < typical() * 0.9"
-                  >
-                    {{ typical() ? fmt.change(row.medianExpense / typical() - 1) : '' }}
-                  </td>
-                  <td class="end num muted">{{ fmt.money(row.minExpense) }}</td>
-                  <td class="end num muted">{{ fmt.money(row.maxExpense) }}</td>
+                  <td class="end num">{{ fmt.tight(row.medianIncome) }}</td>
+                  <td class="end num">{{ fmt.tight(row.medianExpense) }}</td>
+                  <td class="end num muted beyond-phone">{{ fmt.tight(row.minExpense) }}</td>
+                  <td class="end num muted beyond-phone">{{ fmt.tight(row.maxExpense) }}</td>
                 </tr>
               }
             </tbody>

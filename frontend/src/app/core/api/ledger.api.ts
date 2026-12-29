@@ -20,6 +20,8 @@ import {
   IsoDate,
   MonthFlow,
   PatternSuggestion,
+  EndedRecurrences,
+  FixedBillSuggestion,
   Recurrence,
   SeriesScope,
   Transfer,
@@ -88,10 +90,11 @@ export class EntriesApi {
   private readonly http = inject(HttpClient);
 
   /** The statement of a month. With no accounts given it is the one of all of them together. */
-  month({ year, month }: YearMonth, accountIds: number[] = []): Promise<MonthFlow> {
+  /** The statement of the days from one date to another, both included. */
+  period(from: IsoDate, to: IsoDate, accountIds: number[] = []): Promise<MonthFlow> {
     return firstValueFrom(
-      this.http.get<MonthFlow>(`${API}/entries/month`, {
-        params: query({ year, month, accountIds }),
+      this.http.get<MonthFlow>(`${API}/entries/period`, {
+        params: query({ from, to, accountIds }),
       }),
     );
   }
@@ -199,6 +202,27 @@ export class RecurrencesApi {
     );
   }
 
+  /** The series that are over, the latest to end first. */
+  ended(skip: number, take: number, text = ''): Promise<EndedRecurrences> {
+    return firstValueFrom(
+      this.http.get<EndedRecurrences>(`${API}/recurrences/ended`, {
+        params: query({ skip, take, text: text || undefined }),
+      }),
+    );
+  }
+
+  /** Bills that come every month without being a series without end. */
+  suggestions(): Promise<FixedBillSuggestion[]> {
+    return firstValueFrom(this.http.get<FixedBillSuggestion[]>(`${API}/recurrences/suggestions`));
+  }
+
+  /** Makes one of them go on by itself, from its latest entry. */
+  makeFixed(patternId: number): Promise<void> {
+    return firstValueFrom(
+      this.http.post<void>(`${API}/recurrences/suggestions/${patternId}`, null),
+    );
+  }
+
   end(id: number): Promise<void> {
     return firstValueFrom(this.http.post<void>(`${API}/recurrences/${id}/end`, null));
   }
@@ -216,9 +240,10 @@ export class RecurrencesApi {
 export class BudgetsApi {
   private readonly http = inject(HttpClient);
 
-  get({ year, month }: YearMonth): Promise<Budget> {
+  /** The budget of the whole months between two dates. */
+  period(from: IsoDate, to: IsoDate): Promise<Budget> {
     return firstValueFrom(
-      this.http.get<Budget>(`${API}/budgets`, { params: query({ year, month }) }),
+      this.http.get<Budget>(`${API}/budgets/period`, { params: query({ from, to }) }),
     );
   }
 

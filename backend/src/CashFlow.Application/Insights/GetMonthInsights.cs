@@ -22,12 +22,11 @@ public sealed record MonthInsightsDto(
    IReadOnlyList<InsightDto> Insights);
 
 /// <param name="Expense">Expenses of the month, as a positive amount.</param>
-/// <param name="SavingsRate">Share of the income that was not spent; null without income.</param>
 /// <param name="AverageIncome">Monthly average of the twelve previous months.</param>
 /// <param name="Balance">Money available now on the active accounts (settled entries only).</param>
 /// <param name="ProjectedBalance">Balance at the end of the month if everything pending is settled.</param>
 public sealed record MonthKpisDto(
-   decimal Income, decimal Expense, decimal Net, decimal? SavingsRate,
+   decimal Income, decimal Expense, decimal Net,
    decimal PendingIncome, decimal PendingExpense,
    decimal PreviousIncome, decimal PreviousExpense,
    decimal AverageIncome, decimal AverageExpense,
@@ -72,7 +71,6 @@ internal sealed class GetMonthInsightsHandler(
       var accounts = await AccountsAsync(end, ct);
       var kpis = new MonthKpisDto(
          current.Income, current.Expense, current.Net,
-         current.Income > 0 ? Math.Round(current.Net / current.Income, 4) : null,
          ofMonth.Where(x => x.Type == EntryType.Income).Sum(x => x.Pending),
          ofMonth.Where(x => x.Type == EntryType.Expense).Sum(x => x.Pending),
          previous.Income, previous.Expense,
@@ -179,9 +177,6 @@ internal static class InsightAdvisor
       if (kpis.Income > 0 && kpis.Net < 0)
          insights.Add(new("deficit", "warning", Loc.T("Despesas acima das receitas"),
             Loc.T("Neste mês as despesas superam as receitas em {0}.", Loc.Money(-kpis.Net))));
-      else if (kpis.SavingsRate >= 0.2m)
-         insights.Add(new("savings", "positive", Loc.T("Boa taxa de poupança"),
-            Loc.T("Você está guardando {0} da renda deste mês.", Loc.Percent(kpis.SavingsRate.Value))));
 
       if (budget is { OverBudget: > 0 })
          insights.Add(new("over-budget", "warning", Loc.T("Orçamento estourado"),
