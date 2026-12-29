@@ -107,14 +107,18 @@ public sealed class InvoiceReader(IAppDbContext db, EntryMapper mapper, Lookups 
          .Where(x => x.TransferID != null && transferIds.Contains(x.TransferID) && x.AccountID != card.AccountID)
          .ToListAsync(ct);
       var accounts = await lookups.AccountsAsync(ct);
-      var payments = legs.Where(x => x.Kind == EntryType.Income).OrderBy(x => x.DueDate).Select(leg =>
+      var received = legs.Where(x => x.Kind == EntryType.Income).OrderBy(x => x.DueDate).ToList();
+      var payments = received.Select(leg =>
       {
          var from = counterparts.FirstOrDefault(x => x.TransferID == leg.TransferID)?.AccountID ?? 0;
          return new InvoicePaymentDto(leg.TransferID!, DateConvention.ToDate(leg.DueDate), from, accounts.GetValueOrDefault(from)?.Text ?? string.Empty, leg.EntryValue);
       }).ToList();
 
-      return Summarize(card, year, month, cycle, -entries.Sum(x => x.SignedValue), legs.Sum(x => x.SignedValue), entries.Count, entries.Count(x => !x.Paid))
-         with { Entries = await mapper.MapAsync(entries, ct), Payments = payments };
+      // What the card paid for another account, the invoice of another card included, is charged on this invoice.
+      var lines = entries.Concat(legs.Where(x => x.Kind == EntryType.Expense)).OrderBy(x => x.DueDate).ThenBy(x => x.EntryID).ToList();
+
+      return Summarize(card, year, month, cycle, -lines.Sum(x => x.SignedValue), received.Sum(x => x.EntryValue), lines.Count, lines.Count(x => !x.Paid))
+         with { Entries = await mapper.MapAsync(lines, ct), Payments = payments };
    }
 
    public async Task<IReadOnlyList<InvoiceDto>> ListAsync(Account card, int year, CancellationToken ct)
@@ -138,14 +142,19 @@ public sealed class InvoiceReader(IAppDbContext db, EntryMapper mapper, Lookups 
       var invoices = new List<InvoiceDto>();
       foreach (var (month, cycle) in cycles)
       {
-         var paid = legs.Where(x => cycle.Covers(DateConvention.ToDate(x.DueDate))).Sum(x => x.SignedValue);
+         var moved = legs.Where(x => cycle.Covers(DateConvention.ToDate(x.DueDate))).ToList();
          var purchases = months.GetValueOrDefault(month);
-         if (purchases is null && paid == 0) continue;
-         invoices.Add(Summarize(card, year, month, cycle, purchases?.Total ?? 0, paid, purchases?.Count ?? 0, purchases?.Pending ?? 0));
+         if (purchases is null && moved.Count == 0) continue;
+         var charged = moved.Where(x => x.Kind == EntryType.Expense).ToList();
+         var paid = moved.Where(x => x.Kind == EntryType.Income).Sum(x => x.EntryValue);
+         invoices.Add(Summarize(
+            card, year, month, cycle, (purchases?.Total ?? 0) + charged.Sum(x => x.EntryValue), paid,
+            (purchases?.Count ?? 0) + charged.Count, (purchases?.Pending ?? 0) + charged.Count(x => !x.Paid)));
       }
       return invoices;
    }
 
+   /// <summary>The transfers of the card in the days whose payments belong to an invoice: what came in paid it, what went out is charged on it.</summary>
    private Task<List<Entry>> TransfersAsync(long accountId, DateOnly from, DateOnly until, CancellationToken ct)
    {
       var start = from.ToDateTime(TimeOnly.MinValue);
