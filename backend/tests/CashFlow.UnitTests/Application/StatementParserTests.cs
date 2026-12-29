@@ -38,6 +38,31 @@ public class StatementParserTests
    }
 
    [Fact]
+   public void An_invoice_that_writes_a_dash_before_each_purchase_and_a_plus_before_the_payment_still_ends_with_charges_positive()
+   {
+      // The layout of a real invoice: a column left empty prints as a dash, and only what was paid carries a sign.
+      const string text = """
+         Despesas da fatura
+         CARTÃO 0000****1111
+         Data Movimentação Beneficiário Valor
+         15 de out. 2026 MERCADO EXEMPLO-5036 - R$ 93,75
+         20 de out. 2026 PAGTO DEBITO AUTOMATICO - + R$ 1.250,00
+         01 de nov. 2026 PADARIA EXEMPLO - R$ 36,99
+         Total CARTÃO 0000****1111 R$ 130,74
+         """;
+
+      var statement = StatementParser.Parse(text, new DateOnly(2026, 11, 1));
+
+      Assert.Equal(130.74m, statement.Total);
+      Assert.Equal(
+      [
+         new StatementLine(new DateOnly(2026, 10, 15), "MERCADO EXEMPLO-5036", 93.75m, "purchase"),
+         new StatementLine(new DateOnly(2026, 10, 20), "PAGTO DEBITO AUTOMATICO", -1250m, "payment"),
+         new StatementLine(new DateOnly(2026, 11, 1), "PADARIA EXEMPLO", 36.99m, "purchase")
+      ], statement.Lines);
+   }
+
+   [Fact]
    public void Dates_with_the_month_by_name_are_understood()
    {
       var statement = StatementParser.Parse("12 MAR SUPERMERCADO CENTRAL R$ 345,10\n3 de fevereiro de 2026 FARMACIA POPULAR 18,00\nSALDO ANTERIOR 900,00", March);

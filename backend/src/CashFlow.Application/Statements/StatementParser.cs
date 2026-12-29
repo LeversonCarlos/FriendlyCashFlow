@@ -162,11 +162,20 @@ public static partial class StatementParser
          lines.Add(Line(date, row[t], amount, installment));
       }
 
-      // Card exports list purchases as positive numbers; bank exports list money out as negative. Either way, a charge ends up positive.
-      var read = lines.Skip(start).ToList();
-      if (read.Count(x => x.Amount < 0) > read.Count(x => x.Amount > 0))
-         for (var i = start; i < lines.Count; i++) lines[i] = Line(lines[i].Date, lines[i].Description, -lines[i].Amount, lines[i].Installment);
+      ChargesPositive(lines, start);
       return skipped;
+   }
+
+   /// <summary>
+   /// Card statements list purchases as positive numbers; bank exports list money out as negative, and
+   /// some invoices write a dash before every purchase and a plus before what was paid. Either way,
+   /// a charge ends up positive: the sign most lines have is the sign of a charge.
+   /// </summary>
+   private static void ChargesPositive(List<StatementLine> lines, int start)
+   {
+      var read = lines.Skip(start).ToList();
+      if (read.Count(x => x.Amount < 0) <= read.Count(x => x.Amount > 0)) return;
+      for (var i = start; i < lines.Count; i++) lines[i] = Line(lines[i].Date, lines[i].Description, -lines[i].Amount, lines[i].Installment);
    }
 
    private static readonly string[] DescriptionHeaders =
@@ -218,6 +227,7 @@ public static partial class StatementParser
    private static int ReadText(string content, DateOnly reference, List<StatementLine> lines)
    {
       var skipped = 0;
+      var start = lines.Count;
       foreach (var raw in NonEmptyLines(content))
       {
          var match = TextLine().Match(raw);
@@ -226,7 +236,9 @@ public static partial class StatementParser
             skipped++;
             continue;
          }
+         // A column left empty comes as a dash of its own between the description and the amount.
          var description = match.Groups["text"].Value.Trim();
+         if (description.EndsWith(" -", StringComparison.Ordinal)) description = description[..^2].TrimEnd();
          if (description.Length == 0 || Summaries().IsMatch(StatementText.Normalize(description)))
          {
             skipped++;
@@ -234,6 +246,7 @@ public static partial class StatementParser
          }
          lines.Add(Line(date, description, amount, null));
       }
+      ChargesPositive(lines, start);
       return skipped;
    }
 
