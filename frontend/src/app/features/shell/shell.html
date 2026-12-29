@@ -69,32 +69,21 @@
           <span class="person">{{ session.user()?.name }}</span>
         </span>
       </button>
-      <button
-        type="button"
-        class="fold"
-        matTooltipPosition="right"
-        [matTooltip]="t(compact() ? 'shell.expandMenu' : 'shell.collapseMenu')"
-        [attr.aria-label]="t(compact() ? 'shell.expandMenu' : 'shell.collapseMenu')"
-        [attr.aria-expanded]="!compact()"
-        (click)="preferences.toggleMenu()"
-      >
-        <fcf-icon [name]="compact() ? 'menu-expand' : 'menu-collapse'" [size]="18" />
-      </button>
+      @if (!viewport.strip()) {
+        <button
+          type="button"
+          class="fold"
+          matTooltipPosition="right"
+          [matTooltip]="t(compact() ? 'shell.expandMenu' : 'shell.collapseMenu')"
+          [attr.aria-label]="t(compact() ? 'shell.expandMenu' : 'shell.collapseMenu')"
+          [attr.aria-expanded]="!compact()"
+          (click)="preferences.toggleMenu()"
+        >
+          <fcf-icon [name]="compact() ? 'menu-expand' : 'menu-collapse'" [size]="18" />
+        </button>
+      }
     </div>
   </aside>
-
-  <header class="topbar">
-    <a class="brand" routerLink="/" [attr.aria-label]="t('nav.home')"><fcf-logo [size]="26" /></a>
-    <span class="workspace">{{ session.workspace()?.name }}</span>
-    <button
-      matIconButton
-      type="button"
-      [matMenuTriggerFor]="accountMenu"
-      [attr.aria-label]="t('shell.account')"
-    >
-      <fcf-icon name="user" />
-    </button>
-  </header>
 
   <main id="content" tabindex="-1">
     @if (offline()) {
@@ -136,8 +125,18 @@
     </button>
   </nav>
 
-  <!-- On a phone there is room for one button: it opens the same three choices. -->
+  <!-- On a phone one button adds everything: what the screen in view has to add comes first,
+       then the three kinds of entry, which are there on every screen. -->
   <mat-menu #newMenu="matMenu" class="new-menu">
+    @for (action of screenActions.actions(); track action.label) {
+      <button mat-menu-item type="button" (click)="action.run()">
+        <fcf-icon [name]="action.icon" />
+        <span class="name">{{ t(action.label) }}</span>
+      </button>
+    }
+    @if (screenActions.actions().length > 0) {
+      <hr />
+    }
     @for (kind of kinds; track kind.type) {
       <button mat-menu-item type="button" (click)="record(kind.type)">
         <fcf-icon [class]="kind.type" [name]="kind.icon" />
@@ -151,8 +150,9 @@
     }
   </mat-menu>
 
-  <!-- What does not fit the bar, in the same groups the side menu has on a wide window. -->
-  <mat-menu #moreMenu="matMenu">
+  <!-- What does not fit the bar, in the same groups the side menu has on a wide window, and
+       at its foot who is in: the same account menu the side menu ends with. -->
+  <mat-menu #moreMenu="matMenu" class="more-menu">
     @for (group of more; track $index) {
       @if (!$first) {
         <hr />
@@ -163,6 +163,14 @@
         </a>
       }
     }
+    <hr />
+    <button mat-menu-item type="button" class="who-line" [matMenuTriggerFor]="accountMenu">
+      <span class="initial" aria-hidden="true">{{ session.user()?.name?.charAt(0) }}</span>
+      <span class="names">
+        <span class="workspace">{{ session.workspace()?.name }}</span>
+        <span class="person">{{ session.user()?.name }}</span>
+      </span>
+    </button>
   </mat-menu>
 
   <mat-menu #accountMenu="matMenu" class="account-menu">

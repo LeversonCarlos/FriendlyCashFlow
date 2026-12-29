@@ -1,17 +1,38 @@
+@use 'styles/viewport';
+
 // One line per entry, the same columns on every line. The columns are set once, here, so the
 // head and every line agree.
 :host {
   --columns: 30px 92px minmax(180px, 1fr) minmax(120px, 0.6fr) minmax(120px, 0.5fr) 118px;
+  // The column of the day in a statement: a number and the day of the week.
+  --day: 52px;
 
   display: block;
 }
 
+// A statement of more than a month writes the month, or the whole date, in that column.
+:host(.long-days) {
+  --day: 104px;
+}
+
 :host(.statement) {
-  --columns: 52px 32px minmax(180px, 1fr) minmax(120px, 0.6fr) minmax(120px, 0.5fr) 118px;
+  --columns: var(--day) 32px minmax(180px, 1fr) minmax(120px, 0.6fr) minmax(120px, 0.5fr) 118px;
 }
 
 :host(.statement.with-balance) {
-  --columns: 52px 32px minmax(180px, 1fr) minmax(120px, 0.6fr) minmax(120px, 0.5fr) 118px 128px;
+  --columns: var(--day) 32px minmax(180px, 1fr) minmax(120px, 0.6fr) minmax(120px, 0.5fr) 118px
+    128px;
+}
+
+// A screen about one account has its name on its bar: the lines do not repeat it.
+@include viewport.beyond-phone {
+  :host(.statement.one-account) {
+    --columns: var(--day) 32px minmax(120px, 1fr) minmax(110px, 0.6fr) 118px;
+  }
+}
+
+:host(.one-account) .account {
+  display: none;
 }
 
 .head,
@@ -25,7 +46,8 @@
 
 .head {
   position: sticky;
-  top: 0;
+  // Where the screen scrolls whole, its bar is on top of the list and the head stops under it.
+  top: var(--fcf-sticky-top, 0px);
   z-index: 1;
   height: 32px;
   border-bottom: 1px solid var(--fcf-line);
@@ -133,6 +155,15 @@
     align-self: center;
   }
 
+  // The marks of a line (which instalment, late, still open) follow its words.
+  .marks {
+    display: contents;
+  }
+
+  .under {
+    display: none;
+  }
+
   .part,
   .late {
     flex: none;
@@ -216,57 +247,120 @@
   }
 }
 
-// On a phone there is room for what and how much; category and account go to a second line.
-@media (max-width: 899px) {
-  :host,
+.day-head {
+  display: none;
+}
+
+// A tablet standing up: the account leaves the table (the bar of the screen filters by it) and
+// so does the balance of each day.
+@include viewport.medium-down {
+  :host {
+    --columns: 30px 92px minmax(120px, 1fr) minmax(110px, 0.6fr) 118px;
+  }
+
   :host(.statement),
   :host(.statement.with-balance) {
-    --columns: 44px 32px minmax(0, 1fr) auto;
+    --columns: var(--day) 32px minmax(120px, 1fr) minmax(110px, 0.6fr) 118px;
   }
 
-  :host(:not(.statement)) {
-    --columns: 26px minmax(0, 1fr) auto;
-  }
-
-  .head {
-    display: none;
-  }
-
-  .line {
-    grid-template-rows: auto auto;
-    height: auto;
-    min-height: 48px;
-    padding: 6px 14px;
-    row-gap: 0;
-  }
-
-  .day {
-    flex-direction: column;
-    gap: 0;
-    grid-row: 1 / 3;
-  }
-
-  .box {
-    grid-row: 1 / 3;
-  }
-
-  .date,
   .account,
   .balance {
     display: none;
   }
+}
 
+// A phone: no table. A line is what it was and how much, with the category under the
+// description; the day is a heading over its lines.
+@include viewport.phone {
+  :host(.statement),
+  :host(.statement.with-balance) {
+    --columns: 34px minmax(0, 1fr) auto;
+  }
+
+  :host(:not(.statement)) {
+    --columns: 24px minmax(0, 1fr) auto;
+  }
+
+  .head,
+  .day,
+  .date,
   .category {
-    grid-column: 3;
-    grid-row: 2;
-    font-size: 0.8rem;
+    display: none;
   }
 
-  :host(:not(.statement)) .category {
-    grid-column: 2;
+  .day-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 10px var(--fcf-gutter) 4px;
+    border-bottom: 1px solid var(--fcf-line);
+    color: var(--fcf-ink-soft);
+    font-size: 0.82rem;
+
+    b {
+      color: var(--fcf-ink);
+      font-size: 0.94rem;
+      font-weight: 600;
+    }
   }
 
-  .value {
-    grid-row: 1 / 3;
+  .line {
+    height: auto;
+    min-height: 50px;
+    column-gap: 10px;
+
+    &.new-day:not(:first-of-type) {
+      box-shadow: none;
+    }
+  }
+
+  .box {
+    justify-content: flex-start;
+  }
+
+  .text {
+    display: grid;
+    // The marks follow the category; when the two do not fit, the category is the one cut.
+    grid-template-columns: fit-content(100%) minmax(max-content, 1fr);
+    grid-template-areas:
+      'words words'
+      'under marks';
+    align-items: baseline;
+    gap: 1px 10px;
+    padding: 6px 0;
+
+    // The description fills the line it is given and asks for none of it: a long one must
+    // not widen the columns of the line under it.
+    .words {
+      grid-area: words;
+      align-self: auto;
+      contain: inline-size;
+    }
+
+    .under {
+      display: block;
+      grid-area: under;
+      min-width: 0;
+      overflow: hidden;
+      color: var(--fcf-ink-soft);
+      font-size: 0.8rem;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+
+      .num {
+        margin-right: 8px;
+      }
+    }
+
+    .marks {
+      display: flex;
+      grid-area: marks;
+      gap: 10px;
+    }
+
+    .part,
+    .late {
+      align-self: auto;
+    }
   }
 }

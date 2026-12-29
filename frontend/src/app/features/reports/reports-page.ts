@@ -8,8 +8,8 @@ import {
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { DateRange, RangePreset, presetRange } from '../../core/format/ranges';
-import { RangePicker } from '../../shared/range-picker';
+import { DateRange, presetRange } from '../../core/format/ranges';
+import { PeriodPicker } from '../../shared/period-picker';
 import { TabLine } from '../../shared/tab-line';
 import { BudgetReport } from './budget-report';
 import { CashflowReport } from './cashflow-report';
@@ -34,13 +34,11 @@ const REPORTS = [
 ] as const;
 type Report = (typeof REPORTS)[number];
 
-/** Reports read month by month and reports read year by year keep a period each. */
-type Scale = 'months' | 'years';
-
-const PRESETS: Record<Scale, RangePreset[]> = {
-  months: ['last6', 'last12', 'last24', 'thisYear', 'lastYear'],
-  years: ['last5Years', 'last10Years', 'everything'],
-};
+/**
+ * Reports read month by month, reports read year by year and the one about what is still to
+ * come keep a period each: going from one report to another does not undo what was chosen.
+ */
+type Scale = 'months' | 'years' | 'ahead';
 
 /**
  * One question per tab. The period sits on the bar, where the month sits on the other screens,
@@ -51,7 +49,7 @@ const PRESETS: Record<Scale, RangePreset[]> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     TranslocoDirective,
-    RangePicker,
+    PeriodPicker,
     TabLine,
     BudgetReport,
     CashflowReport,
@@ -68,11 +66,15 @@ const PRESETS: Record<Scale, RangePreset[]> = {
       <header class="screen-head">
         <h1>{{ t('reports.title') }}</h1>
         <div class="tools">
-          @if (scale(); as scale) {
-            @if (scale === 'months') {
-              <fcf-range-picker [(range)]="months" [presets]="presets.months" />
-            } @else {
-              <fcf-range-picker [(range)]="years" [presets]="presets.years" />
+          @switch (scale()) {
+            @case ('months') {
+              <fcf-period-picker [(range)]="months" />
+            }
+            @case ('years') {
+              <fcf-period-picker [(range)]="years" />
+            }
+            @case ('ahead') {
+              <fcf-period-picker ahead [(range)]="ahead" />
             }
           }
         </div>
@@ -83,7 +85,6 @@ const PRESETS: Record<Scale, RangePreset[]> = {
       </fcf-tab-line>
 
       <div class="screen-body padded">
-        <p class="question">{{ t('reports.questions.' + report()) }}</p>
         @switch (report()) {
           @case ('cashflow') {
             <fcf-cashflow-report [range]="months()" />
@@ -101,7 +102,7 @@ const PRESETS: Record<Scale, RangePreset[]> = {
             <fcf-seasonality-report [range]="years()" />
           }
           @case ('recurring') {
-            <fcf-recurring-report />
+            <fcf-recurring-report [range]="months()" />
           }
           @case ('budget') {
             <fcf-budget-report [range]="months()" />
@@ -110,16 +111,26 @@ const PRESETS: Record<Scale, RangePreset[]> = {
             <fcf-net-worth-report [range]="months()" />
           }
           @case ('commitments') {
-            <fcf-commitments-report />
+            <fcf-commitments-report [range]="ahead()" />
           }
         }
       </div>
     </div>
   `,
   styles: `
-    .question {
-      margin: 0 0 16px;
-      color: var(--fcf-ink-soft);
+    @use 'styles/viewport';
+
+    // Where the screen scrolls whole, the line of reports stays in sight under the bar.
+    @include viewport.flowing {
+      fcf-tab-line {
+        position: sticky;
+        top: var(--fcf-head-height);
+        z-index: 3;
+      }
+
+      .screen {
+        --fcf-sticky-top: calc(var(--fcf-head-height) + 43px);
+      }
     }
   `,
 })
@@ -128,22 +139,21 @@ export class ReportsPage {
   private readonly opened = inject(ActivatedRoute).snapshot.queryParamMap.get('report');
 
   protected readonly reports = REPORTS;
-  protected readonly presets = PRESETS;
   protected readonly report = signal<Report>(
     REPORTS.find((report) => report === this.opened) ?? 'cashflow',
   );
   protected readonly months = signal<DateRange>(presetRange('last12'));
   protected readonly years = signal<DateRange>(presetRange('last10Years'));
+  protected readonly ahead = signal<DateRange>(presetRange('next12'));
 
-  /** Which period the report on screen reads, or none when it has a horizon of its own. */
+  /** Which period the report on screen reads, or none when it always reads the same stretch. */
   protected readonly scale = computed<Scale | null>(() => {
     switch (this.report()) {
       case 'years':
       case 'seasonality':
         return 'years';
-      case 'recurring':
       case 'commitments':
-        return null;
+        return 'ahead';
       default:
         return 'months';
     }

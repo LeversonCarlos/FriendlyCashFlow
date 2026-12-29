@@ -11,7 +11,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { InsightsApi } from '../../core/api/insights.api';
-import { AccountType, Dashboard, DashboardAccount, Entry } from '../../core/api/models';
+import { AccountType, Dashboard, DashboardAccount, Entry, IsoDate } from '../../core/api/models';
 import { Session } from '../../core/auth/session';
 import { currentMonth, monthKey } from '../../core/format/dates';
 import { Formatter } from '../../core/format/formatter';
@@ -19,10 +19,12 @@ import { roundCents } from '../../core/format/money';
 import { Catalog } from '../../core/ledger/catalog';
 import { Loadable } from '../../core/loadable';
 import { Translator } from '../../core/translator';
+import { Viewport } from '../../core/viewport';
 import { ACCOUNT_ICON, ACCOUNT_TYPES } from '../../shared/account-types';
 import { Chart } from '../../shared/charts/chart';
 import { ChartTheme } from '../../shared/charts/chart-theme';
 import { balanceAhead } from '../../shared/charts/options';
+import { FlowFigures } from '../../shared/flow-figures';
 import { Icon } from '../../shared/icon';
 import { StateSwitch } from '../../shared/state-switch';
 import { LoadState } from '../../shared/load-state';
@@ -40,6 +42,25 @@ interface AccountGroup {
  * what is late or falls due in the next thirty days (settled with one click), where the
  * money is, account by account, and how the balance walks from here if all of it is paid.
  */
+/** The purchases of one card that fall due on the same day. */
+interface Invoice {
+  accountId: number;
+  card: string;
+  dueDate: IsoDate;
+  count: number;
+  total: number;
+}
+
+/** A line of what is open: an entry, or the invoice of a card. */
+interface OpenLine {
+  key: string;
+  entry?: Entry;
+  invoice?: Invoice;
+}
+
+/** How many lines of each part of what is open a phone lists. */
+const PHONE_LINES = 5;
+
 @Component({
   selector: 'fcf-dashboard',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -49,6 +70,7 @@ interface AccountGroup {
     MatTooltipModule,
     TranslocoDirective,
     Chart,
+    FlowFigures,
     Icon,
     LoadState,
     StateSwitch,
@@ -58,6 +80,7 @@ interface AccountGroup {
 })
 export class DashboardPage {
   private readonly api = inject(InsightsApi);
+  protected readonly viewport = inject(Viewport);
   private readonly router = inject(Router);
   private readonly editor = inject(EntryEditor);
   private readonly translator = inject(Translator);
@@ -81,11 +104,6 @@ export class DashboardPage {
     );
   });
 
-  protected readonly result = computed(() => {
-    const figures = this.data.value()?.figures;
-    return figures ? roundCents(figures.income - figures.expense) : 0;
-  });
-
   protected readonly groups = computed<AccountGroup[]>(() => {
     const accounts = this.data.value()?.accounts ?? [];
     return ACCOUNT_TYPES.map((type) => {
@@ -98,6 +116,58 @@ export class DashboardPage {
       };
     }).filter((group) => group.accounts.length > 0);
   });
+
+  /** The last line of the accounts: the sum of the lines above it, column by column. */
+  protected readonly total = computed(() => {
+    const groups = this.groups();
+    return {
+      balance: roundCents(groups.reduce((sum, group) => sum + group.balance, 0)),
+      forecast: roundCents(groups.reduce((sum, group) => sum + group.forecast, 0)),
+    };
+  });
+
+  /**
+   * A phone shows the first lines of each part of what is open, so that the accounts and the
+   * chart under them are a short scroll away; a wider window has a pane for each.
+   */
+  protected listed<T>(items: T[]): T[] {
+    return this.viewport.phone() ? items.slice(0, PHONE_LINES) : items;
+  }
+
+  protected readonly overdueLines = computed(() => this.lines(this.data.value()?.overdue));
+  protected readonly upcomingLines = computed(() => this.lines(this.data.value()?.upcoming));
+
+  /**
+   * What is open, as it is paid: the purchases of a card that fall due on the same day are one
+   * payment, the invoice, so they are one line with their sum; the rest is a line each.
+   */
+  private lines(entries: Entry[] = []): OpenLine[] {
+    const cards = new Map(
+      this.catalog
+        .accounts()
+        .filter((account) => account.type === 'creditCard')
+        .map((account) => [account.id, account.text]),
+    );
+    const lines: OpenLine[] = [];
+    const invoices = new Map<string, Invoice>();
+    for (const entry of entries) {
+      const card = entry.accountId != null ? cards.get(entry.accountId) : undefined;
+      if (card === undefined || entry.transferId) {
+        lines.push({ key: `e${entry.id}`, entry });
+        continue;
+      }
+      const key = `i${entry.accountId}:${entry.dueDate}`;
+      let invoice = invoices.get(key);
+      if (!invoice) {
+        invoice = { accountId: entry.accountId!, card, dueDate: entry.dueDate, count: 0, total: 0 };
+        invoices.set(key, invoice);
+        lines.push({ key, invoice });
+      }
+      invoice.count += 1;
+      invoice.total = roundCents(invoice.total + entry.signedValue);
+    }
+    return lines;
+  }
 
   protected readonly overdueTotal = computed(() => this.sum(this.data.value()?.overdue));
   protected readonly upcomingTotal = computed(() => this.sum(this.data.value()?.upcoming));

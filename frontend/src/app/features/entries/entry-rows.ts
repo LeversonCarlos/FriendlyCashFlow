@@ -11,7 +11,7 @@ import {
 import { MatSortModule, Sort } from '@angular/material/sort';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { Entry, EntryFacets, EntrySort, EntryType } from '../../core/api/models';
+import { IsoDate, Entry, EntryFacets, EntrySort, EntryType } from '../../core/api/models';
 import { fromIso } from '../../core/format/dates';
 import { Formatter } from '../../core/format/formatter';
 import { Catalog } from '../../core/ledger/catalog';
@@ -30,8 +30,11 @@ interface Line {
   transfer: { from: string; to: string; toCard: boolean } | null;
   /** The balance after the line; for a transfer, after both of its sides. */
   balance: number | null;
-  /** Set on the first line of a day, which is the one that shows it. */
-  day: { number: string; weekday: string } | null;
+  /**
+   * Set on the first line of a day, which is the one that shows it, with the balance the day
+   * ended on: a phone writes the two together, as the heading of the lines of the day.
+   */
+  day: { number: string; weekday: string; balance: number | null } | null;
   /** Set on the last line of a day: the balance the day ended with. */
   closesDay: boolean;
   accountIcon: IconName;
@@ -60,7 +63,12 @@ const NO_SELECTION: ReadonlySet<number> = new Set();
   ],
   templateUrl: './entry-rows.html',
   styleUrl: './entry-rows.scss',
-  host: { '[class.statement]': '!selectable()', '[class.with-balance]': 'showBalance()' },
+  host: {
+    '[class.statement]': '!selectable()',
+    '[class.with-balance]': 'showBalance()',
+    '[class.one-account]': 'oneAccount()',
+    '[class.long-days]': "days() !== 'day'",
+  },
 })
 export class EntryRows {
   private readonly catalog = inject(Catalog);
@@ -78,6 +86,8 @@ export class EntryRows {
    * checked against the statement of the bank, and the column says so.
    */
   readonly checking = input(false, { transform: booleanAttribute });
+  /** Every line is of the account the screen is about, so the column of the account is left out. */
+  readonly oneAccount = input(false, { transform: booleanAttribute });
 
   // What the head holds: the order of the list (in a search) and the filters that live in the
   // columns they filter.
@@ -86,6 +96,11 @@ export class EntryRows {
   readonly categoryIds = model<number[]>([]);
   /** Whole descriptions ticked in the list of the column. */
   readonly texts = model<string[]>([]);
+  /**
+   * In a statement: how much of its date a day has to say. The day alone when the statement is
+   * of one month, with the month when it is of one year, and the whole date beyond that.
+   */
+  readonly days = input<'day' | 'month' | 'year'>('day');
   /** In a statement: turns the description, category and account headings into filters. */
   readonly filters = input(false, { transform: booleanAttribute });
   /**
@@ -108,11 +123,20 @@ export class EntryRows {
     return { active: descending ? sort.slice(1) : sort, direction: descending ? 'desc' : 'asc' };
   });
 
+  private dayOf(iso: IsoDate, date: Date): string {
+    const days = this.days();
+    if (days === 'year') return this.fmt.dateShort(iso);
+    const day = String(date.getDate()).padStart(2, '0');
+    return days === 'month' ? `${day}/${String(date.getMonth() + 1).padStart(2, '0')}` : day;
+  }
+
   protected readonly lines = computed<Line[]>(() => {
     const byDay = !this.selectable();
     const shown = byDay
       ? this.withTransfersJoined()
       : this.entries().map((entry) => this.line(entry));
+    // The balance a day ended on is the one after its last line.
+    const closing = new Map(shown.map((line) => [line.entry.date, line.balance]));
     return shown.map((line, index) => {
       const date = fromIso(line.entry.date);
       const firstOfDay = byDay && shown[index - 1]?.entry.date !== line.entry.date;
@@ -120,8 +144,10 @@ export class EntryRows {
         ...line,
         day: firstOfDay
           ? {
-              number: String(date.getDate()).padStart(2, '0'),
+              number: this.dayOf(line.entry.date, date),
               weekday: this.fmt.weekdayShort(line.entry.date),
+              balance:
+                this.dayBalances()?.get(line.entry.date) ?? closing.get(line.entry.date) ?? null,
             }
           : null,
         closesDay: byDay && shown[index + 1]?.entry.date !== line.entry.date,

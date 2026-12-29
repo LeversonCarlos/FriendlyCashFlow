@@ -108,6 +108,18 @@
 
   @for (line of lines(); track line.entry.id) {
     @let entry = line.entry;
+    @if (line.day; as day) {
+      <!-- A phone has no column for the day: it heads the lines of the day, with the balance
+           the day ended on at the other end. -->
+      <div class="day-head">
+        <span
+          ><b class="num">{{ day.number }}</b> {{ day.weekday }}</span
+        >
+        @if (showBalance() && day.balance !== null) {
+          <span class="num" [class.critical]="day.balance < 0">{{ fmt.money(day.balance) }}</span>
+        }
+      </div>
+    }
     <div
       class="line"
       role="row"
@@ -157,24 +169,37 @@
         } @else {
           <span class="words">{{ entry.text }}</span>
         }
-        @if (entry.recurrenceItem && entry.recurrenceTotal) {
-          <span class="part num" [matTooltip]="t('entries.seriesTooltip')">
-            {{ entry.recurrenceItem }}/{{ entry.recurrenceTotal }}
-          </span>
-        } @else if (entry.recurrenceId) {
-          <span
-            class="part"
-            [matTooltip]="t('entries.openSeriesTooltip')"
-            [attr.aria-label]="t('entries.openSeriesTooltip')"
-          >
-            <fcf-icon name="recurrence" [size]="14" />
-          </span>
-        }
-        @if (entry.overdue) {
-          <span class="late">{{ t('entries.late') }}</span>
-        } @else if (selectable() && !entry.paid) {
-          <span class="part">{{ t('entries.statusPending') }}</span>
-        }
+        <!-- What a phone writes under the description: the columns it has no room for. -->
+        <span class="under">
+          @if (selectable()) {
+            <span class="num">{{ fmt.dateShort(entry.date) }}</span>
+          }
+          @if (line.transfer; as transfer) {
+            {{ t(transfer.toCard ? 'entries.titles.invoicePayment' : 'entries.kinds.transfer') }}
+          } @else {
+            {{ line.category }}
+          }
+        </span>
+        <span class="marks">
+          @if (entry.recurrenceItem && entry.recurrenceTotal) {
+            <span class="part num" [matTooltip]="t('entries.seriesTooltip')">
+              {{ entry.recurrenceItem }}/{{ entry.recurrenceTotal }}
+            </span>
+          } @else if (entry.recurrenceId) {
+            <span
+              class="part"
+              [matTooltip]="t('entries.openSeriesTooltip')"
+              [attr.aria-label]="t('entries.openSeriesTooltip')"
+            >
+              <fcf-icon name="recurrence" [size]="14" />
+            </span>
+          }
+          @if (entry.overdue) {
+            <span class="late">{{ t('entries.late') }}</span>
+          } @else if (selectable() && !entry.paid) {
+            <span class="part">{{ t('entries.statusPending') }}</span>
+          }
+        </span>
       </button>
 
       @if (line.transfer; as transfer) {

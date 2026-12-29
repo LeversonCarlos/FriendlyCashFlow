@@ -49,7 +49,6 @@ internal static class ApiSetup
       services.AddApiRateLimiting(configuration);
       services.AddApiDocumentation();
       services.AddHostedService<OpenSeriesScheduler>();
-      services.AddHostedService<IndexRatesRefresher>();
 
       services.Configure<RequestLocalizationOptions>(options =>
       {

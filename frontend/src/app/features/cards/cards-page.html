@@ -3,20 +3,45 @@
     <h1>{{ t('cards.title') }}</h1>
     @if (cardId() !== null) {
       <div class="tools">
-        <!-- A household has a handful of cards: they are all in sight, one click each. -->
-        <div class="segmented cards" role="tablist" [attr.aria-label]="t('cards.card')">
-          @for (card of cards(); track card.id) {
-            <button
-              type="button"
-              role="tab"
-              [attr.aria-selected]="card.id === cardId()"
-              (click)="chosen.set(card.id)"
-            >
-              {{ card.text }}
-            </button>
-          }
-        </div>
-        <fcf-month-picker [(month)]="month" />
+        <!-- The card is an account: it is chosen with the field that chooses an account
+             everywhere else, here offering only the cards. -->
+        <fcf-account-picker
+          compact
+          class="card second"
+          [types]="cardTypes"
+          [label]="t('cards.card')"
+          [ngModel]="cardId()"
+          (ngModelChange)="$event && chosen.set($event)"
+        />
+        <fcf-period-picker months [(range)]="range" />
+        @if (session.canEdit()) {
+          <!-- On a phone what is done with the invoice opens from beside its card. -->
+          <button
+            matIconButton
+            type="button"
+            class="phone-only second-end"
+            [attr.aria-label]="t('cards.invoiceActions')"
+            [disabled]="!shown()"
+            [matMenuTriggerFor]="invoiceMenu"
+          >
+            <fcf-icon name="more-vertical" />
+          </button>
+          <mat-menu #invoiceMenu="matMenu" xPosition="before">
+            @if (shown(); as invoice) {
+              <button mat-menu-item type="button" (click)="check(invoice)">
+                <fcf-icon name="receipt" />{{ t('cards.checkInvoice') }}
+              </button>
+              <button
+                mat-menu-item
+                type="button"
+                [disabled]="invoice.open <= 0"
+                (click)="pay(invoice)"
+              >
+                <fcf-icon name="card" />{{ t('cards.pay') }}
+              </button>
+            }
+          </mat-menu>
+        }
       </div>
     }
   </header>
@@ -31,36 +56,48 @@
       </div>
     </div>
   } @else {
-    @if (shown(); as invoice) {
+    @if (listed(); as many) {
       <section class="screen-strip figures" [attr.aria-label]="t('cards.summary')">
         <div class="figure">
-          <span class="label">{{ t('cards.total') }}</span>
-          <span class="value">{{ fmt.money(invoice.total) }}</span>
-          <span class="note">{{ t('cards.totalNote') }}</span>
+          <span class="label">{{ t('cards.totalMany') }}</span>
+          <span class="value">{{ fmt.money(listedTotal()) }}</span>
         </div>
-        <div class="figure">
-          <span class="label">{{ t('cards.paidAmount') }}</span>
-          <span class="value">{{ fmt.money(invoice.paid) }}</span>
-          <span class="note">{{
-            t('cards.paymentCount', { count: invoice.payments.length })
-          }}</span>
-        </div>
-        <div class="figure">
+        <div class="figure end">
           <span class="label">{{ t('cards.open') }}</span>
+          <span class="value" [class.critical]="listedOverdue()">{{
+            fmt.money(listedOpen())
+          }}</span>
+        </div>
+      </section>
+    }
+    @if (shown(); as invoice) {
+      <section class="screen-strip figures" [attr.aria-label]="t('cards.summary')">
+        <!-- The two things an invoice is asked about: how much, and when. One that was paid in
+             part says what is left of it; the payments are in the list, under the purchases. -->
+        <div class="figure">
+          <span class="label">{{ t(partial() ? 'cards.open' : 'cards.total') }}</span>
           <span class="value" [class.critical]="invoice.overdue">{{
-            fmt.money(invoice.open)
+            fmt.money(partial() ? invoice.open : invoice.total)
           }}</span>
-          <span class="note" [class.critical]="invoice.overdue">{{
-            t('cards.status.' + status())
-          }}</span>
+          <span
+            class="note"
+            [class.critical]="invoice.overdue"
+            [class.keep]="status() === 'paid' || partial()"
+          >
+            {{
+              partial()
+                ? t('cards.ofTotal', { value: fmt.money(invoice.total) })
+                : t('cards.status.' + status())
+            }}
+          </span>
         </div>
         <div class="figure end">
           <span class="label">{{ t('cards.dueOn') }}</span>
-          <span class="value">{{ fmt.date(invoice.dueDate) }}</span>
+          <span class="value">{{ fmt.dateInMonth(invoice.dueDate) }}</span>
           <span class="note">
             {{
               t(invoice.closingEstimated ? 'cards.closesOnEstimated' : 'cards.closesOn', {
-                date: fmt.date(invoice.closingDate),
+                date: fmt.dateInMonth(invoice.closingDate),
               })
             }}
           </span>
@@ -69,7 +106,26 @@
     }
 
     <div class="screen-body">
-      <fcf-load-state [of]="invoice" (retry)="reload()" />
+      <fcf-load-state [of]="month() ? invoice : invoices" (retry)="reload()" />
+
+      @if (listed(); as many) {
+        @for (invoice of many; track invoice.year * 12 + invoice.month) {
+          <button type="button" class="invoice" (click)="openInvoice(invoice)">
+            <span class="month">{{ fmt.month(invoice) }}</span>
+            <span class="note" [class.critical]="invoice.overdue">{{
+              t('cards.status.' + (invoice.overdue ? 'overdue' : invoice.status))
+            }}</span>
+            <span class="num">{{ fmt.money(invoice.total) }}</span>
+          </button>
+        } @empty {
+          @if (invoices.value()) {
+            <div class="empty">
+              <fcf-icon name="receipt" [size]="30" />
+              <h3>{{ t('cards.emptyManyTitle') }}</h3>
+            </div>
+          }
+        }
+      }
 
       @if (shown(); as invoice) {
         @if (invoice.entries.length > 0) {
@@ -77,6 +133,7 @@
             [entries]="invoice.entries"
             [readOnly]="!session.canEdit()"
             checking
+            oneAccount
             (opened)="open($event)"
             (settled)="settle($event)"
           />
@@ -107,7 +164,7 @@
     </div>
 
     @if (shown(); as invoice) {
-      <footer class="screen-foot">
+      <footer class="screen-foot beyond-phone" [class.pinned]="session.canEdit()">
         <span class="muted">{{ t('entries.count', { count: invoice.entryCount }) }}</span>
         @if (invoice.pendingCount) {
           <span class="muted">{{ t('cards.unconfirmed', { count: invoice.pendingCount }) }}</span>

@@ -41,7 +41,6 @@ const THEMES: { id: Theme; icon: IconName }[] = [
             </button>
           }
         </div>
-        <p class="muted small">{{ t('settings.deviceNote') }}</p>
       </div>
     </section>
   `,

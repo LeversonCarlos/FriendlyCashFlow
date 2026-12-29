@@ -61,6 +61,7 @@ const categoryOptions = (categories: Category[]): PickerOption[] =>
   imports: [OptionPicker],
   template: `
     <fcf-option-picker
+      [compact]="compact()"
       [options]="options()"
       [value]="value()"
       [label]="label()"
@@ -77,6 +78,9 @@ export class AccountPicker extends SignalControl<number> {
   private readonly catalog = inject(Catalog);
   private readonly i18n = inject(TranslocoService);
   private readonly fmt = inject(Formatter);
+
+  /** On the bar of a screen: no label above, the height of the controls beside it. */
+  readonly compact = input(false, { transform: booleanAttribute });
 
   /** An account that cannot be picked here, e.g. the other side of a transfer. */
   readonly except = input<number | null>(null);

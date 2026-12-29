@@ -121,6 +121,11 @@ internal static class RegisterEndpoints
             dispatcher.Send(new GetBudgetQuery(year, month), ct))
          .WithSummary("Monthly budget by category against what was spent");
 
+      budgets.MapGet("/period", (DateOnly from, DateOnly to, IDispatcher dispatcher, CancellationToken ct) =>
+            dispatcher.Send(new GetPeriodBudgetQuery(from, to), ct))
+         .WithSummary("Budget by category over the whole months between two dates")
+         .WithDescription("Each ceiling is a monthly one and counts once per month of the period; `months` says how many.");
+
       budgets.MapPut("/{categoryId:long}", (long categoryId, SetBudgetRequest body, IDispatcher dispatcher, CancellationToken ct) =>
             dispatcher.NoContent(new SetBudgetCommand(categoryId, body.Value), ct))
          .WithSummary("Set (or, with no value, remove) the monthly budget of a category");

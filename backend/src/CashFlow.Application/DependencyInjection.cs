@@ -53,8 +53,6 @@ public static class DependencyInjection
       services.AddScoped<LedgerStatistics>();
       services.AddScoped<BudgetCalculator>();
       services.AddScoped<InvoiceReader>();
-      services.AddSingleton<IndexRateUpdater>();
-      services.AddScoped<IndexRates>();
       services.AddScoped<StatementPeriod>();
       services.AddScoped<DescriptionMemory>();
 

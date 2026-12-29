@@ -23,6 +23,8 @@ import { Session } from '../../core/auth/session';
 import { Catalog } from '../../core/ledger/catalog';
 import { Notifier } from '../../core/notifier';
 import { Preferences } from '../../core/preferences';
+import { ScreenActions } from '../../core/screen-actions';
+import { Viewport } from '../../core/viewport';
 import { Icon, IconName } from '../../shared/icon';
 import { Logo } from '../../shared/logo';
 import { EntryEditor, EntryKind } from '../entries/entry-editor';
@@ -55,7 +57,6 @@ const GROUPS: Destination[][] = [
   [
     { path: '/accounts', label: 'nav.accounts', icon: 'wallet' },
     { path: '/categories', label: 'nav.categories', icon: 'categories' },
-    { path: '/import', label: 'nav.import', icon: 'spreadsheet' },
   ],
 ];
 const DESTINATIONS = GROUPS.flat();
@@ -98,8 +99,15 @@ export class Shell {
   private readonly window = inject(DOCUMENT).defaultView!;
   protected readonly session = inject(Session);
   protected readonly preferences = inject(Preferences);
-  /** The menu as a strip of icons: every word it had becomes the tip of its icon. */
-  protected readonly compact = this.preferences.compactMenu;
+  protected readonly viewport = inject(Viewport);
+  protected readonly screenActions = inject(ScreenActions);
+  /**
+   * The menu as a strip of icons: every word it had becomes the tip of its icon. It is a choice
+   * on a wide window and the only way it fits on a tablet.
+   */
+  protected readonly compact = computed(
+    () => this.viewport.strip() || this.preferences.compactMenu(),
+  );
   protected readonly catalog = inject(Catalog);
 
   protected readonly groups = GROUPS;

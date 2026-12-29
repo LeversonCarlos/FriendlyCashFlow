@@ -29,6 +29,7 @@ import { MoneyInput } from '../../shared/money-input';
 import { AccountPicker, CategoryPicker } from '../../shared/pickers/ledger-pickers';
 import { EntryDraft } from './entry-editor';
 import { LastAccount } from './last-account';
+import { suggestedDate } from './suggested-date';
 
 const FREQUENCIES: RecurrenceType[] = [
   'weekly',
@@ -86,14 +87,16 @@ export class EntryDialog {
 
   protected readonly text = signal(this.editing?.text ?? '');
   protected readonly value = signal<number | null>(this.editing?.value ?? null);
-  protected readonly dueDate = signal<IsoDate | null>(
-    this.editing?.dueDate ?? this.draft.date ?? today(),
-  );
   /** What the form opened with when nobody said which account: a guess, replaced by a better one. */
   private readonly guessedAccountId =
     this.editing || this.draft.accountId ? null : this.lastAccount.suggest();
   protected readonly accountId = signal<number | null>(
     this.editing?.accountId ?? this.draft.accountId ?? this.guessedAccountId,
+  );
+  /** While nobody picked a day, the form keeps suggesting one as the account changes. */
+  private dateIsSuggested = !this.editing && !this.draft.date;
+  protected readonly dueDate = signal<IsoDate | null>(
+    this.editing?.dueDate ?? this.draft.date ?? this.suggestedDate(),
   );
   protected readonly categoryId = signal<number | null>(this.editing?.categoryId ?? null);
   protected readonly paid = signal(this.editing?.paid ?? false);
@@ -141,12 +144,32 @@ export class EntryDialog {
 
     this.text.set(suggestion.text);
     this.categoryId.set(suggestion.categoryId);
-    if (this.value() == null && suggestion.lastValue) this.value.set(suggestion.lastValue);
+    if (this.value() == null && suggestion.usualValue) this.value.set(suggestion.usualValue);
     // The account this description went to last time beats the guess, never a choice.
     if (this.accountId() === this.guessedAccountId && suggestion.lastAccountId) {
       const account = this.catalog.account(suggestion.lastAccountId);
-      if (account?.active) this.accountId.set(account.id);
+      if (account?.active) this.pickAccount(account.id);
     }
+  }
+
+  protected pickAccount(accountId: number | null): void {
+    this.accountId.set(accountId);
+    if (this.dateIsSuggested) this.dueDate.set(this.suggestedDate());
+  }
+
+  protected pickDate(date: IsoDate | null): void {
+    this.dateIsSuggested = false;
+    this.dueDate.set(date);
+  }
+
+  /** Today, or the day the screen in view points to; on a card, the invoice the purchase goes to. */
+  private suggestedDate(): IsoDate {
+    const account = this.catalog.account(this.accountId());
+    const card =
+      account?.type === 'creditCard' && account.dueDay
+        ? { dueDay: account.dueDay, closingDay: account.closingDay }
+        : null;
+    return suggestedDate(this.draft.range, card);
   }
 
   protected async save(): Promise<void> {

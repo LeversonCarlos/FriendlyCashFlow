@@ -29,8 +29,7 @@ interface Crumb {
 }
 
 /**
- * One expense category followed through the years: what each year cost, in the money of the
- * time or brought to today's, and how much of that year's income it took. The table under the
+ * One expense category followed through the years: what each year cost. The table under the
  * chart has every category, and choosing a line puts it in the chart.
  */
 @Component({
@@ -48,7 +47,7 @@ interface Crumb {
     }
     .picked-name {
       margin-bottom: -10px;
-      font-weight: 600;
+      color: var(--fcf-ink-soft);
     }
     .matrix {
       th,
@@ -85,9 +84,6 @@ interface Crumb {
   template: `
     <ng-container *transloco="let t">
       <h2>{{ t('reports.categoryYears.title') }}</h2>
-      <p class="note">
-        {{ t(real() ? 'reports.categoryYears.realNote' : 'reports.categoryYears.nominalNote') }}
-      </p>
       @if (trail().length > 0) {
         <nav class="trail" [attr.aria-label]="t('reports.trail')">
           <button type="button" (click)="climb(0)">{{ t('reports.allCategories') }}</button>
@@ -104,7 +100,6 @@ interface Crumb {
         @if (chosen(); as category) {
           <p class="picked-name">{{ category.text }}</p>
           <fcf-chart [options]="chart()" [label]="category.text" />
-          <p class="note">{{ t('reports.categoryYears.pickHint') }}</p>
           <div class="table-scroll">
             <table class="data matrix">
               <thead>
@@ -168,9 +163,6 @@ export class CategoryYears {
   protected readonly fmt = inject(Formatter);
 
   readonly range = input.required<DateRange>();
-  /** Whether the figures are brought to today's money: the choice of the report this is part of. */
-  readonly real = input(false);
-
   protected readonly data = new Loadable<CategoryShareReport>();
   protected readonly trail = signal<Crumb[]>([]);
   protected readonly picked = signal<string | null>(null);
@@ -186,38 +178,18 @@ export class CategoryYears {
     Math.max(
       0.0001,
       ...(this.data.value()?.categories ?? []).flatMap((category) =>
-        category.years.map((year) => this.value(year)),
+        category.years.map((year) => year.amount),
       ),
     ),
   );
 
   protected readonly chart = computed(() => {
-    const years = this.chosen()?.years ?? [];
-    const real = this.real();
+    const chosen = this.chosen();
+    const years = chosen?.years ?? [];
     return this.charts.over(
       years.map((year) => String(year.year)),
-      [
-        {
-          name: this.translator.text(real ? 'reports.real' : 'reports.nominal'),
-          values: years.map((year) => this.value(year)),
-          color: 0,
-        },
-      ],
+      [{ name: chosen?.text ?? '', values: years.map((year) => year.amount), color: 0 }],
       [],
-      {
-        marks: real
-          ? [
-              {
-                name: this.translator.text('reports.categoryYears.paidThen'),
-                values: years.map((year) => year.amount),
-                color: 0,
-              },
-            ]
-          : [],
-        sublabels: years.map((year) =>
-          year.shareOfIncome ? this.fmt.rate(year.shareOfIncome) : '',
-        ),
-      },
     );
   });
 
@@ -248,15 +220,10 @@ export class CategoryYears {
   }
 
   protected show(year: CategoryYear): string {
-    const value = this.value(year);
-    return value ? this.fmt.compact(value) : '';
+    return year.amount ? this.fmt.compact(year.amount) : '';
   }
 
   protected weight(year: CategoryYear): number {
-    return Math.min(1, Math.max(0, this.value(year) / this.largest()));
-  }
-
-  private value(year: CategoryYear): number {
-    return (this.real() ? year.real : undefined) ?? year.amount;
+    return Math.min(1, Math.max(0, year.amount / this.largest()));
   }
 }

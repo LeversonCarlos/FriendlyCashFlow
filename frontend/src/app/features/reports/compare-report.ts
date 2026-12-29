@@ -12,14 +12,11 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { EntryType } from '../../core/api/models';
 import { ComparedCategory, PeriodComparison, ReportsApi } from '../../core/api/reports.api';
 import { Formatter } from '../../core/format/formatter';
-import { DateRange, justBefore, presetRange, yearsBefore } from '../../core/format/ranges';
+import { DateRange, shiftRange } from '../../core/format/ranges';
 import { Catalog } from '../../core/ledger/catalog';
 import { Loadable } from '../../core/loadable';
 import { Icon } from '../../shared/icon';
 import { LoadState } from '../../shared/load-state';
-import { RangePicker } from '../../shared/range-picker';
-
-type Against = 'yearBefore' | 'justBefore' | 'custom';
 
 interface Crumb {
   id: number;
@@ -34,7 +31,7 @@ interface Crumb {
 @Component({
   selector: 'fcf-compare-report',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoDirective, Icon, LoadState, RangePicker],
+  imports: [TranslocoDirective, Icon, LoadState],
   styles: `
     .totals {
       td:first-child {
@@ -69,25 +66,6 @@ interface Crumb {
   `,
   template: `
     <div class="report" *transloco="let t">
-      <div class="controls">
-        <span class="note">{{ t('reports.compareWith') }}</span>
-        <div class="segmented" role="group">
-          @for (option of options; track option) {
-            <button
-              type="button"
-              [attr.aria-pressed]="against() === option"
-              (click)="against.set(option)"
-            >
-              {{ t('reports.against.' + option) }}
-            </button>
-          }
-        </div>
-        @if (against() === 'custom') {
-          <fcf-range-picker [(range)]="custom" />
-        }
-        <span class="note">{{ periodText(other()) }}</span>
-      </div>
-
       <fcf-load-state [of]="data" (retry)="load()" />
       @if (data.value(); as r) {
         <div class="table-scroll">
@@ -95,45 +73,49 @@ interface Crumb {
             <thead>
               <tr>
                 <th></th>
-                <th class="end">{{ periodText(r.a) }}</th>
-                <th class="end">{{ periodText(r.b) }}</th>
+                <th class="end">{{ fmt.period(r.a.from, r.a.to) }}</th>
+                <th class="end">{{ fmt.period(r.b.from, r.b.to) }}</th>
                 <th class="end">{{ t('reports.difference') }}</th>
-                <th class="end"></th>
+                <th class="end beyond-phone"></th>
               </tr>
             </thead>
             <tbody>
               <tr>
                 <td>{{ t('entries.income') }}</td>
-                <td class="end num">{{ fmt.money(r.a.income) }}</td>
-                <td class="end num">{{ fmt.money(r.b.income) }}</td>
-                <td class="end num">{{ fmt.signed(r.b.income - r.a.income) }}</td>
-                <td class="end num delta" [class]="tone(r.b.income - r.a.income, 'income')">
+                <td class="end num">{{ fmt.tight(r.a.income) }}</td>
+                <td class="end num">{{ fmt.tight(r.b.income) }}</td>
+                <td class="end num">{{ fmt.tightSigned(r.b.income - r.a.income) }}</td>
+                <td
+                  class="end num delta beyond-phone"
+                  [class]="tone(r.b.income - r.a.income, 'income')"
+                >
                   {{ fmt.change(ratio(r.b.income, r.a.income)) }}
                 </td>
               </tr>
               <tr>
                 <td>{{ t('entries.expense') }}</td>
-                <td class="end num">{{ fmt.money(r.a.expense) }}</td>
-                <td class="end num">{{ fmt.money(r.b.expense) }}</td>
-                <td class="end num">{{ fmt.signed(r.b.expense - r.a.expense) }}</td>
-                <td class="end num delta" [class]="tone(r.b.expense - r.a.expense, 'expense')">
+                <td class="end num">{{ fmt.tight(r.a.expense) }}</td>
+                <td class="end num">{{ fmt.tight(r.b.expense) }}</td>
+                <td class="end num">{{ fmt.tightSigned(r.b.expense - r.a.expense) }}</td>
+                <td
+                  class="end num delta beyond-phone"
+                  [class]="tone(r.b.expense - r.a.expense, 'expense')"
+                >
                   {{ fmt.change(ratio(r.b.expense, r.a.expense)) }}
                 </td>
               </tr>
               <tr>
                 <td>{{ t('reports.net') }}</td>
-                <td class="end num" [class.critical]="r.a.net < 0">{{ fmt.signed(r.a.net) }}</td>
-                <td class="end num" [class.critical]="r.b.net < 0">{{ fmt.signed(r.b.net) }}</td>
-                <td class="end num delta" [class]="tone(r.b.net - r.a.net, 'income')">
-                  {{ fmt.signed(r.b.net - r.a.net) }}
+                <td class="end num" [class.critical]="r.a.net < 0">
+                  {{ fmt.tightSigned(r.a.net) }}
                 </td>
-                <td></td>
-              </tr>
-              <tr>
-                <td>{{ t('reports.savingsRate') }}</td>
-                <td class="end num">{{ fmt.rate(r.a.savingsRate) }}</td>
-                <td class="end num">{{ fmt.rate(r.b.savingsRate) }}</td>
-                <td colspan="2"></td>
+                <td class="end num" [class.critical]="r.b.net < 0">
+                  {{ fmt.tightSigned(r.b.net) }}
+                </td>
+                <td class="end num delta" [class]="tone(r.b.net - r.a.net, 'income')">
+                  {{ fmt.tightSigned(r.b.net - r.a.net) }}
+                </td>
+                <td class="beyond-phone"></td>
               </tr>
             </tbody>
           </table>
@@ -180,10 +162,10 @@ interface Crumb {
             <thead>
               <tr>
                 <th>{{ t('entries.category') }}</th>
-                <th class="end">{{ periodText(r.a) }}</th>
-                <th class="end">{{ periodText(r.b) }}</th>
-                <th class="end">{{ t('reports.difference') }}</th>
-                <th></th>
+                <th class="end">{{ fmt.period(r.a.from, r.a.to) }}</th>
+                <th class="end">{{ fmt.period(r.b.from, r.b.to) }}</th>
+                <th class="end beyond-phone">{{ t('reports.difference') }}</th>
+                <th class="beyond-phone"></th>
                 <th class="end"></th>
               </tr>
             </thead>
@@ -203,10 +185,10 @@ interface Crumb {
                       {{ item.text }}
                     }
                   </td>
-                  <td class="end num muted">{{ fmt.money(uneven() ? item.aMonthly : item.a) }}</td>
-                  <td class="end num">{{ fmt.money(uneven() ? item.bMonthly : item.b) }}</td>
-                  <td class="end num">{{ fmt.signed(delta(item)) }}</td>
-                  <td>
+                  <td class="end num muted">{{ fmt.tight(uneven() ? item.aMonthly : item.a) }}</td>
+                  <td class="end num">{{ fmt.tight(uneven() ? item.bMonthly : item.b) }}</td>
+                  <td class="end num beyond-phone">{{ fmt.tightSigned(delta(item)) }}</td>
+                  <td class="beyond-phone">
                     <div class="swing" aria-hidden="true">
                       <span
                         [class.up]="delta(item) > 0"
@@ -236,26 +218,14 @@ export class CompareReport {
   private readonly catalog = inject(Catalog);
   protected readonly fmt = inject(Formatter);
 
-  /** The period being looked at; the other one is chosen here. */
+  /** The period being looked at. It is compared with the one of the same length before it. */
   readonly range = input.required<DateRange>();
 
-  protected readonly options: Against[] = ['yearBefore', 'justBefore', 'custom'];
-  protected readonly against = signal<Against>('yearBefore');
-  protected readonly custom = signal<DateRange>(presetRange('lastYear'));
   protected readonly type = signal<EntryType>('expense');
   protected readonly trail = signal<Crumb[]>([]);
   protected readonly data = new Loadable<PeriodComparison>();
 
-  protected readonly other = computed<DateRange>(() => {
-    switch (this.against()) {
-      case 'yearBefore':
-        return yearsBefore(this.range());
-      case 'justBefore':
-        return justBefore(this.range());
-      case 'custom':
-        return this.custom();
-    }
-  });
+  protected readonly other = computed<DateRange>(() => shiftRange(this.range(), -1));
 
   /** Periods of different lengths are compared by what they average per month. */
   protected readonly uneven = computed(() => {
@@ -310,9 +280,5 @@ export class CompareReport {
   protected tone(delta: number, type: EntryType): string {
     if (Math.abs(delta) < 0.005) return '';
     return delta > 0 === (type === 'income') ? 'better' : 'worse';
-  }
-
-  protected periodText({ from, to }: { from: string; to: string }): string {
-    return `${this.fmt.date(from)} – ${this.fmt.date(to)}`;
   }
 }

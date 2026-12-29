@@ -1,11 +1,9 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { YearMonth } from '../format/dates';
 import { API, query } from './ledger.api';
 import { EntryType, IsoDate } from './models';
 
-/** Totals of a year, as recorded and in the money of `reference` when the price index is known. */
 export interface YearTotals {
   year: number;
   /** Months of the period that fall in this year: fewer than 12 at the edges. */
@@ -13,29 +11,15 @@ export interface YearTotals {
   income: number;
   expense: number;
   net: number;
-  savingsRate?: number;
-  /** Inflation accumulated in those months: 0.0483 is 4.83%. */
-  inflation?: number;
-  real?: { income: number; expense: number; net: number };
-}
-
-/** The price index of the workspace's currency and the last month it was published for. */
-export interface IndexReference extends YearMonth {
-  /** The short name of the index: IPCA, CPI-U. */
-  index: string;
 }
 
 export interface YearsReport {
-  /** False when the currency of the workspace has no price index, or it could not be obtained. */
-  indexAvailable: boolean;
-  reference?: IndexReference;
   years: YearTotals[];
 }
 
 export interface CategoryYear {
   year: number;
   amount: number;
-  real?: number;
   shareOfIncome?: number;
   shareOfExpense?: number;
 }
@@ -44,8 +28,6 @@ export interface CategoryShareReport {
   type: EntryType;
   parentId?: number;
   parentText?: string;
-  indexAvailable: boolean;
-  reference?: IndexReference;
   years: { year: number; income: number; expense: number }[];
   categories: {
     categoryId?: number;
@@ -63,7 +45,6 @@ export interface PeriodTotals {
   income: number;
   expense: number;
   net: number;
-  savingsRate?: number;
 }
 
 export interface ComparedCategory {
@@ -122,24 +103,18 @@ export interface RecurringReport {
 }
 
 export interface YieldReport {
-  /** False when the currency of the workspace has no reference rate, or it could not be obtained. */
-  indexAvailable: boolean;
-  /** The short name of that reference rate: CDI, T-Bills. */
-  index?: string;
   accounts: { id: number; text: string }[];
   years: {
     year: number;
     months: number;
     yield: number;
     averageBalance: number;
+    /** The yield over the average balance held. */
     rate?: number;
-    /** The reference rate accumulated in the same months. */
-    reference?: number;
-    percentOfReference?: number;
   }[];
 }
 
-/** The reports that look across years: what changed, in what proportion and against what yardstick. */
+/** The reports that look across years: what changed and in what proportion. */
 @Injectable({ providedIn: 'root' })
 export class ReportsApi {
   private readonly http = inject(HttpClient);
@@ -175,8 +150,9 @@ export class ReportsApi {
     return this.get('seasonality', { from, to });
   }
 
-  recurring(months = 12, minMonths = 10): Promise<RecurringReport> {
-    return this.get('recurring', { months, minMonths });
+  /** What repeats in the `months` that end in the month of `to`. */
+  recurring(months = 12, minMonths = 10, to?: IsoDate): Promise<RecurringReport> {
+    return this.get('recurring', { months, minMonths, to });
   }
 
   yield(from: IsoDate, to: IsoDate): Promise<YieldReport> {

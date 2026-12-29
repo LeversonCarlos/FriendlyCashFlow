@@ -1,3 +1,5 @@
+@use 'styles/viewport';
+
 // Three panes fill what is left of the window under the figures. Each one scrolls on its own
 // when it has more than fits; the page itself never does.
 .board {
@@ -74,25 +76,6 @@
   font-size: 0.92rem;
 }
 
-.figure.budget {
-  color: inherit;
-  text-decoration: none;
-
-  &:hover .label {
-    color: var(--fcf-brand);
-    text-decoration: underline;
-  }
-
-  // The note may be a sentence with the name of a category: it wraps where a number would not.
-  .note {
-    white-space: normal;
-  }
-
-  .note.critical {
-    color: var(--fcf-critical-ink);
-  }
-}
-
 .quiet {
   padding: 20px var(--fcf-gutter);
   color: var(--fcf-ink-soft);
@@ -108,6 +91,29 @@
 
   &.late {
     color: var(--fcf-critical-ink);
+  }
+}
+
+// "See all" under the first lines of a part, on a phone.
+.rest {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 var(--fcf-gutter);
+  border-top: 1px solid var(--fcf-line);
+  color: var(--fcf-brand-strong);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+// The invoice of a card among what is open: the same line, and it leads to the card.
+a.due.invoice {
+  color: inherit;
+  text-decoration: none;
+
+  fcf-icon {
+    justify-self: center;
+    color: var(--fcf-ink-soft);
   }
 }
 
@@ -162,7 +168,8 @@
 .accounts {
   .columns,
   .type,
-  .account {
+  .account,
+  .total {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 120px 120px;
     column-gap: 12px;
@@ -212,15 +219,43 @@
   }
 }
 
+// The sum of the accounts closes the pane: it stays in sight while the list above it scrolls.
+.accounts .total {
+  flex: none;
+  height: 40px;
+  padding: 0 var(--fcf-gutter);
+  border-top: 1px solid var(--fcf-line-strong);
+  font-weight: 600;
+}
+
 .empty .actions {
   justify-content: center;
 }
 
-// On a narrow window the panes stack and the screen scrolls as one.
-@media (max-width: 959px) {
+// Between a phone and a wide window the two figures of an account close in, and its name
+// keeps the room it needs.
+@include viewport.strip {
+  .accounts {
+    .columns,
+    .type,
+    .account,
+    .total {
+      grid-template-columns: minmax(0, 1fr) 100px 100px;
+      column-gap: 8px;
+    }
+
+    .columns {
+      flex-basis: 208px;
+      grid-template-columns: 100px 100px;
+    }
+  }
+}
+
+// On a narrow or low window the panes stack and the screen scrolls as one.
+@include viewport.flowing {
   .board {
     display: block;
-    overflow-y: auto;
+    flex: none;
   }
 
   .pane .scroll {
@@ -244,12 +279,20 @@
     .where {
       display: none;
     }
+
+    // A phone writes the year with two figures.
+    @include viewport.phone {
+      grid-template-columns: 30px 8ch minmax(0, 1fr) auto;
+      column-gap: 10px;
+      height: 40px;
+    }
   }
 
   .accounts {
     .columns,
     .type,
-    .account {
+    .account,
+    .total {
       grid-template-columns: minmax(0, 1fr) 104px;
 
       > :last-child {

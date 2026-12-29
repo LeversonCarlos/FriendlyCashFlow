@@ -33,17 +33,17 @@ import { ReportCharts } from './report-charts';
     <div class="report" *transloco="let t">
       <fcf-load-state [of]="data" (retry)="load()" />
       @if (data.value(); as r) {
-        <section class="figures">
+        <section class="figures one-line">
           <div class="figure">
             <span class="label">{{ t('entries.income') }}</span>
-            <span class="value">{{ fmt.money(r.income) }}</span>
+            <span class="value">{{ fmt.tight(r.income) }}</span>
             <span class="note">{{
               t('reports.perMonth', { value: fmt.money(r.averageIncome) })
             }}</span>
           </div>
           <div class="figure">
             <span class="label">{{ t('entries.expense') }}</span>
-            <span class="value">{{ fmt.money(r.expense) }}</span>
+            <span class="value">{{ fmt.tight(r.expense) }}</span>
             <span class="note">{{
               t('reports.perMonth', { value: fmt.money(r.averageExpense) })
             }}</span>
@@ -51,13 +51,8 @@ import { ReportCharts } from './report-charts';
           <div class="figure">
             <span class="label">{{ t('reports.net') }}</span>
             <span class="value" [class.income]="r.net > 0" [class.critical]="r.net < 0">{{
-              fmt.signed(r.net)
+              fmt.tightSigned(r.net)
             }}</span>
-          </div>
-          <div class="figure">
-            <span class="label">{{ t('reports.savingsRate') }}</span>
-            <span class="value">{{ fmt.percent(r.savingsRate) }}</span>
-            <span class="note">{{ t('reports.savingsRateNote') }}</span>
           </div>
         </section>
 
@@ -71,43 +66,35 @@ import { ReportCharts } from './report-charts';
                 <th class="end">{{ t('entries.income') }}</th>
                 <th class="end">{{ t('entries.expense') }}</th>
                 <th class="end">{{ t('reports.net') }}</th>
-                <th class="end">{{ t('reports.accumulated') }}</th>
-                <th class="end">{{ t('reports.balance') }}</th>
+                <th class="end beyond-phone">{{ t('reports.accumulated') }}</th>
+                <th class="end beyond-phone">{{ t('reports.balance') }}</th>
               </tr>
             </thead>
             <tbody>
               <!-- What there was before the first month: where the balance of the period starts. -->
-              <tr class="opening">
+              <tr class="opening beyond-phone">
                 <td colspan="5">{{ t('reports.openingBalance') }}</td>
                 <td class="end num" [class.critical]="r.openingBalance < 0">
-                  {{ fmt.money(r.openingBalance) }}
+                  {{ fmt.tight(r.openingBalance) }}
                 </td>
               </tr>
               @for (row of r.months; track row.year * 100 + row.month) {
                 <tr>
-                  <td>{{ fmt.month(row) }}</td>
-                  <td class="end num">{{ fmt.money(row.income) }}</td>
-                  <td class="end num">{{ fmt.money(row.expense) }}</td>
-                  <td class="end num" [class.critical]="row.net < 0">{{ fmt.signed(row.net) }}</td>
-                  <td class="end num" [class.critical]="row.accumulated < 0">
-                    {{ fmt.signed(row.accumulated) }}
+                  <td>{{ fmt.monthCell(row) }}</td>
+                  <td class="end num">{{ fmt.tight(row.income) }}</td>
+                  <td class="end num">{{ fmt.tight(row.expense) }}</td>
+                  <td class="end num" [class.critical]="row.net < 0">
+                    {{ fmt.tightSigned(row.net) }}
                   </td>
-                  <td class="end num" [class.critical]="row.balance < 0">
-                    {{ fmt.money(row.balance) }}
+                  <td class="end num beyond-phone" [class.critical]="row.accumulated < 0">
+                    {{ fmt.tightSigned(row.accumulated) }}
+                  </td>
+                  <td class="end num beyond-phone" [class.critical]="row.balance < 0">
+                    {{ fmt.tight(row.balance) }}
                   </td>
                 </tr>
               }
             </tbody>
-            <tfoot>
-              <tr>
-                <td>{{ t('common.total') }}</td>
-                <td class="end num">{{ fmt.money(r.income) }}</td>
-                <td class="end num">{{ fmt.money(r.expense) }}</td>
-                <td class="end num">{{ fmt.signed(r.net) }}</td>
-                <td></td>
-                <td></td>
-              </tr>
-            </tfoot>
           </table>
         </div>
       }

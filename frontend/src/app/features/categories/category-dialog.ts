@@ -31,13 +31,6 @@ export interface CategoryDraft {
     CategoryPicker,
     TranslocoDirective,
   ],
-  styles: `
-    .hint {
-      margin: -6px 0 0;
-      color: var(--fcf-ink-soft);
-      font-size: 0.86rem;
-    }
-  `,
   template: `
     <form *transloco="let t" (ngSubmit)="save()">
       <h2 mat-dialog-title>
@@ -59,7 +52,6 @@ export interface CategoryDraft {
           [error]="failure()?.field('parentId') ?? null"
           [(ngModel)]="parentId"
         />
-        <p class="hint">{{ t('categories.noParent') }}</p>
       </mat-dialog-content>
       <mat-dialog-actions align="end">
         <button matButton type="button" mat-dialog-close>{{ t('common.cancel') }}</button>
