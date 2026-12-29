@@ -3,7 +3,8 @@ name: Release
 # Every push to the release branch becomes a version, numbered by the run as the releases before
 # it: the API is built with the frontend inside (wwwroot), the package is attached to a GitHub
 # release and then published to the web app on Azure. main receives the branch by pull request
-# once what was published is right, and publishes nothing by itself.
+# once what was published is right, and publishes nothing by itself: that pull request is opened
+# here, after the web app answers, and waits for a person to review, approve and merge it.
 on:
   push:
     branches: ['releases/v[0-9]+']
@@ -123,3 +124,21 @@ jobs:
           timeout 300 bash -c 'until curl --fail --silent --max-time 30 "${FCF_HOST%/}/health" > /dev/null; do sleep 5; done'
         env:
           FCF_HOST: ${{ secrets.AZURE_HOST_URL }}
+
+  # What was published is offered to main: the pull request is opened, unless one is already
+  # open, and waits for a person to review, approve and merge it.
+  main:
+    name: Pull request to main
+    needs: [deploy]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Open it
+        run: |
+          [ -z "$(gh pr list --base main --head "$GITHUB_REF_NAME" --json number --jq '.[].number')" ] || exit 0
+          gh pr create --base main --head "$GITHUB_REF_NAME" --title "chores: Merge $GITHUB_REF_NAME into main" --body "Published as v$FCF_VERSION."
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

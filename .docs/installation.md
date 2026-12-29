@@ -158,7 +158,12 @@ The integration tests create and drop their own `Tests_*` databases on LocalDB, 
 | Workflow | When | What |
 | --- | --- | --- |
 | `pull-request.yml` | every pull request | backend build and tests, frontend formatting, dictionaries, tests and build, the container built and started with its database |
-| `release.yml` | every push to the release branch (`releases/v7`) | numbers the version by the run (`v7.0.x`), packages the API with the frontend inside, attaches it to a GitHub release and publishes it to the web app on Azure with the `AZURE_*` secrets of the repository |
+| `release.yml` | every push to the release branch (`releases/v7`) | numbers the version by the run (`v7.0.x`), packages the API with the frontend inside, attaches it to a GitHub release and publishes it to the web app on Azure with the `AZURE_*` secrets of the repository; once the web app answers, opens the pull request of the branch into `main`, which waits for a person to approve and merge it |
 | `codeql.yml` | pushes, pull requests, weekly | security analysis of the C# and TypeScript |
+
+For the release to open that pull request, the repository has to let workflows create one:
+Settings → Actions → General → Workflow permissions → "Allow GitHub Actions to create and approve
+pull requests". The workflow only creates it; it never approves or merges. A pull request opened
+this way does not start `pull-request.yml` or `codeql.yml` by itself: closing and reopening it does.
 
 GitHub reads workflows only from `.github/workflows`, so they stay there; the files of the container live in `.docker`.
