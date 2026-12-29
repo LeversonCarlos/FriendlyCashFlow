@@ -5,8 +5,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CashFlow.Application.Entries;
 
-/// <summary>The statement of a month: every entry in order, with the running balance after each one.</summary>
-/// <param name="AccountIds">The accounts to look at together; when omitted, all active accounts.</param>
+/// <summary>
+/// The statement of a month: every entry in order, with the running balance after each one. An
+/// account taken out of use receives nothing new, but what it holds is still listed and still is
+/// income or expense of its month; only the balance leaves it out, as the home screen and the reports do.
+/// </summary>
+/// <param name="AccountIds">The accounts to look at together; when omitted, every account.</param>
 public sealed record GetMonthFlowQuery(int Year, int Month, IReadOnlyList<long>? AccountIds = null) : IQuery<MonthFlowDto>;
 
 /// <summary>The same statement for any period between two days, both included.</summary>
@@ -17,7 +21,7 @@ public sealed record GetPeriodFlowQuery(DateOnly From, DateOnly To, IReadOnlyLis
 /// <param name="From">First day of the statement.</param>
 /// <param name="To">Last day of the statement.</param>
 /// <param name="AccountId">Present when exactly one account was asked for.</param>
-/// <param name="AccountIds">The accounts asked for; empty means all active accounts.</param>
+/// <param name="AccountIds">The accounts asked for; empty means every account, with the balances of the ones in use.</param>
 /// <param name="OpeningBalance">Paid balance carried from before the statement.</param>
 /// <param name="OpeningPending">Unpaid entries from before the statement that are still open (overdue).</param>
 /// <param name="Expense">Expenses of the statement, as a positive amount.</param>
@@ -52,6 +56,7 @@ internal sealed class GetMonthFlowHandler(IAppDbContext db, EntryMapper mapper, 
    private async Task<MonthFlowDto> ReadAsync(DateTime start, DateTime end, IReadOnlyList<long>? asked, CancellationToken ct)
    {
       var selected = (asked ?? []).Where(x => x > 0).Distinct().ToArray();
+      // The accounts whose money the balances count.
       var accountIds = await AccountsInScopeAsync(selected, ct);
 
       // The balances are kept by month: they give what there was when the month of the first day
@@ -74,18 +79,21 @@ internal sealed class GetMonthFlowHandler(IAppDbContext db, EntryMapper mapper, 
          openingPaid += earlier.Where(x => x.Paid).Sum(x => x.SignedValue);
       }
 
-      var entries = await db.Entries.AsNoTracking()
-         .Where(x => x.AccountID != null && accountIds.Contains(x.AccountID.Value))
-         .Between(start, end)
-         .ToListAsync(ct);
+      var listed = db.Entries.AsNoTracking().Where(x => x.AccountID != null);
+      if (selected.Length > 0) listed = listed.Where(x => accountIds.Contains(x.AccountID!.Value));
+      var entries = await listed.Between(start, end).ToListAsync(ct);
       var ordered = await mapper.MapAsync(entries.OrderBy(x => x.SearchDate.Date).ThenBy(x => x.Sorting), ct);
 
       decimal total = openingTotal, paid = openingPaid;
+      var balanced = accountIds.ToHashSet();
       var statement = new List<EntryDto>(ordered.Count);
       foreach (var entry in ordered)
       {
-         total += entry.SignedValue;
-         if (entry.Paid) paid += entry.SignedValue;
+         if (entry.AccountId is { } account && balanced.Contains(account))
+         {
+            total += entry.SignedValue;
+            if (entry.Paid) paid += entry.SignedValue;
+         }
          statement.Add(entry with { Balance = total, PaidBalance = paid });
       }
 

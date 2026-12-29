@@ -70,6 +70,33 @@ public class MonthAndDashboardTests(ApiFactory api)
    }
 
    [Fact]
+   public async Task The_month_statement_keeps_the_entries_of_an_account_taken_out_of_use()
+   {
+      var ana = await api.RegisterAsync();
+      var checking = await ana.Account("Corrente");
+      var old = await ana.Account("Conta antiga");
+      await ana.Income(checking.Id, 1000m, new DateOnly(2026, 6, 5), paid: true);
+      await ana.Expense(old.Id, 280m, new DateOnly(2026, 6, 20), "Assinatura", paid: true);
+      await ana.Call(HttpMethod.Put, $"accounts/{old.Id}", new AccountInput("Conta antiga", AccountType.Bank, Active: false));
+
+      // The entry is still there and still is an expense of its month, and the filters count what is listed.
+      var month = await ana.Get<MonthFlowDto>("entries/month?year=2026&month=6");
+      Assert.Equal(["Salário", "Assinatura"], month.Entries.Select(x => x.Text));
+      Assert.Equal((1000m, 280m), (month.Income, month.Expense));
+      var counts = await ana.Get<EntryFacets>("entries/facets?from=2026-06-01&to=2026-06-30");
+      Assert.Equal(month.Entries.Count, counts.Texts.Sum(x => x.Count));
+
+      // The balance is of the accounts in use, as on the home screen: the old account does not move it.
+      Assert.Equal((1000m, 1000m), (month.Entries[^1].Balance, month.ClosingBalance));
+      var dashboard = await ana.Get<DashboardDto>("dashboard");
+      Assert.DoesNotContain(dashboard.Accounts, x => x.Id == old.Id);
+
+      // Asked for by name, it is a statement like any other.
+      var alone = await ana.Get<MonthFlowDto>($"entries/month?year=2026&month=6&accountIds={old.Id}");
+      Assert.Equal((-280m, -280m), (Assert.Single(alone.Entries).Balance, alone.ClosingBalance));
+   }
+
+   [Fact]
    public async Task The_dashboard_says_what_there_is_today_what_is_open_and_where_the_month_ends()
    {
       var ana = await api.RegisterAsync();
