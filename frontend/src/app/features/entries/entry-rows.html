@@ -194,6 +194,9 @@
               <fcf-icon name="recurrence" [size]="14" />
             </span>
           }
+          @if (entry.accountActive === false) {
+            <span class="part out-of-use">{{ t('accounts.inactive') }}</span>
+          }
           @if (entry.overdue) {
             <span class="late">{{ t('entries.late') }}</span>
           } @else if (selectable() && !entry.paid) {
@@ -215,9 +218,13 @@
             <fcf-icon [name]="line.accountIcon" [size]="15" /> <span>{{ entry.accountText }}</span>
           }
         </span>
-        <span class="value num" role="cell" [class.income]="entry.signedValue > 0">{{
-          fmt.signed(entry.signedValue)
-        }}</span>
+        <span
+          class="value num"
+          role="cell"
+          [class.income]="entry.signedValue > 0 && entry.accountActive !== false"
+          [class.moved]="entry.accountActive === false"
+          >{{ fmt.signed(entry.signedValue) }}</span
+        >
       }
       @if (showBalance()) {
         <span class="balance num" role="cell" [class.critical]="(line.balance ?? 0) < 0">

@@ -196,13 +196,13 @@ public class InsightTests(ApiFactory api)
       // A period that starts later does not start from nothing: the balance carries what came before it.
       var december = await ana.Get<CashflowReportDto>("reports/cashflow?from=2025-12-01&to=2025-12-31");
       Assert.Equal((3000m, -1000m, 2000m), (december.OpeningBalance, december.Months[0].Accumulated, december.Months[0].Balance));
-      // What sits in an account taken out of use is not money to count on: the balance leaves it out,
-      // as the net worth and the home screen do, while what was earned there is still income of its month.
+      // An account taken out of use leaves every figure, as in the net worth and on the home screen:
+      // neither what it holds nor what was earned there is counted.
       var closed = await ana.Account("Conta encerrada");
       await ana.Income(closed.Id, 700m, new DateOnly(2025, 11, 10), paid: true);
       await ana.Call(HttpMethod.Put, $"accounts/{closed.Id}", new AccountInput("Conta encerrada", AccountType.Bank, Active: false));
       var withClosed = await ana.Get<CashflowReportDto>("reports/cashflow?from=2025-11-01&to=2025-12-31");
-      Assert.Equal([(3700m, 3000m), (0m, 2000m)], withClosed.Months.Select(x => (x.Income, x.Balance)));
+      Assert.Equal([(3000m, 3000m), (0m, 2000m)], withClosed.Months.Select(x => (x.Income, x.Balance)));
 
       var netWorth = await ana.Get<NetWorthReportDto>("reports/net-worth?from=2025-10-01&to=2025-12-31");
       Assert.Equal([0m, 3000m, 2000m], netWorth.Months.Select(x => x.Balance));

@@ -133,7 +133,7 @@
     "dueDay": "Dia do vencimento",
     "dueDayNote": "vence dia {{day}}",
     "active": "Conta em uso",
-    "activeHint": "Uma conta fora de uso some das listas de escolha, mas o histórico dela continua.",
+    "activeHint": "Uma conta fora de uso sai das listas de escolha, dos totais e dos gráficos. Os lançamentos dela continuam nas listas.",
     "inactive": "fora de uso",
     "showInactive": "Mostrar fora de uso",
     "entryCount": "Lançamentos: {{count}}",

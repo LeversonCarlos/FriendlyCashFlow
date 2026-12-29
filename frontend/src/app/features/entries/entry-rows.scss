@@ -182,6 +182,11 @@
   }
 }
 
+// On the screen of one account the mark would repeat on every line.
+:host(.one-account) .out-of-use {
+  display: none;
+}
+
 // In the head the same cell is plain words.
 .head .text {
   height: auto;
@@ -228,6 +233,7 @@
   }
 
   // Money that only changed accounts: neither a gain nor a loss, so no sign and no colour.
+  // The same goes for an account out of use: it is listed and counted nowhere.
   &.moved {
     color: var(--fcf-ink-soft);
     font-weight: 400;

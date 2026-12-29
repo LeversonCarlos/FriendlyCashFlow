@@ -133,7 +133,7 @@
     "dueDay": "Payment due day",
     "dueDayNote": "due on day {{day}}",
     "active": "Account in use",
-    "activeHint": "An account out of use leaves the pick lists, but its history stays.",
+    "activeHint": "An account out of use leaves the pick lists, the totals and the charts. Its entries stay on the lists.",
     "inactive": "out of use",
     "showInactive": "Show accounts out of use",
     "entryCount": "Entries: {{count}}",

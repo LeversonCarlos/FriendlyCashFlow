@@ -253,10 +253,11 @@ internal sealed class GetCommitmentsHandler(IAppDbContext db, DateConvention dat
       }
 
       var pending = await db.Entries.AsNoTracking()
+         .InUse(db.Accounts)
          .Where(x => !x.Paid && x.DueDate >= start && x.DueDate < end)
          .Select(x => new { x.DueDate, x.Type, x.EntryValue, x.RecurrencyID })
          .ToListAsync(ct);
-      var running = await db.Recurrencies.AsNoTracking().Where(x => x.Count == 0)
+      var running = await db.Recurrencies.AsNoTracking().Where(x => x.Count == 0 && db.Accounts.Any(account => account.AccountID == x.AccountID && account.Active))
          .Join(db.Patterns, x => x.PatternID, x => x.PatternID, (series, pattern) => new { series.RecurrencyID, series.EntryDate, series.Type, series.EntryValue, Kind = pattern.Type })
          .ToListAsync(ct);
       var openEnded = running.Select(x => x.RecurrencyID).ToHashSet();

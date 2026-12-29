@@ -79,21 +79,27 @@ public class MonthAndDashboardTests(ApiFactory api)
       await ana.Expense(old.Id, 280m, new DateOnly(2026, 6, 20), "Assinatura", paid: true);
       await ana.Call(HttpMethod.Put, $"accounts/{old.Id}", new AccountInput("Conta antiga", AccountType.Bank, Active: false));
 
-      // The entry is still there and still is an expense of its month, and the filters count what is listed.
+      // The entry is still there, marked, and the filters count what is listed.
       var month = await ana.Get<MonthFlowDto>("entries/month?year=2026&month=6");
       Assert.Equal(["Salário", "Assinatura"], month.Entries.Select(x => x.Text));
-      Assert.Equal((1000m, 280m), (month.Income, month.Expense));
+      Assert.Equal([true, false], month.Entries.Select(x => x.AccountActive));
       var counts = await ana.Get<EntryFacets>("entries/facets?from=2026-06-01&to=2026-06-30");
       Assert.Equal(month.Entries.Count, counts.Texts.Sum(x => x.Count));
 
-      // The balance is of the accounts in use, as on the home screen: the old account does not move it.
+      // Every figure is of the accounts in use, here, on the home screen and in the reports: the old account moves none.
+      Assert.Equal((1000m, 0m), (month.Income, month.Expense));
       Assert.Equal((1000m, 1000m), (month.Entries[^1].Balance, month.ClosingBalance));
       var dashboard = await ana.Get<DashboardDto>("dashboard");
       Assert.DoesNotContain(dashboard.Accounts, x => x.Id == old.Id);
+      var cashflow = await ana.Get<CashflowReportDto>("reports/cashflow?from=2026-06-01&to=2026-06-30");
+      Assert.Equal((1000m, 0m), (cashflow.Months[0].Income, cashflow.Months[0].Expense));
+      var spent = await ana.Get<CategoryReportDto>("reports/categories?from=2026-06-01&to=2026-06-30");
+      Assert.Equal(0m, spent.Total);
 
       // Asked for by name, it is a statement like any other.
       var alone = await ana.Get<MonthFlowDto>($"entries/month?year=2026&month=6&accountIds={old.Id}");
       Assert.Equal((-280m, -280m), (Assert.Single(alone.Entries).Balance, alone.ClosingBalance));
+      Assert.Equal(280m, alone.Expense);
    }
 
    [Fact]

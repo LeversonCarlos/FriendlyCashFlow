@@ -71,7 +71,7 @@ installation (12 months unless it says otherwise): an older record stays in the 
 | `GET /accounts`, `GET /categories` | the ids every entry refers to |
 | `GET /dashboard` | balance today and forecast for the end of the month per account, what is overdue, what is coming, the balance day by day for the next 30 days (`ahead`) and how the month stands against the budget (`budget`) |
 | `GET /insights/month` | indicators of a month, top expenses, budget and written insights |
-| `GET /entries/month?year=2026&month=12` | the statement of a month, with the running balance; repeat `accountIds=` to look at some accounts together. Without it every account is listed, the ones taken out of use included, and the balance counts the ones in use |
+| `GET /entries/month?year=2026&month=12` | the statement of a month, with the running balance; repeat `accountIds=` to look at some accounts together. Without it every account is listed, the ones taken out of use included (`accountActive` false on their entries), and the totals and balances count the ones in use |
 | `GET /entries?text=...` | search across months. `text` is words the description must contain; repeat `texts=` to keep whole descriptions, `accountIds=` and `categoryIds=` for accounts and categories (`0` is "no category") |
 | `GET /entries/facets?text=...` | for the same filters, how many matches each account, each category and each description has (`texts`: the 200 most repeated). Each list is counted without its own filter, so it says what ticking another one would bring |
 | `GET /patterns?type=expense&text=...` | how the workspace usually records that description: reuse its category and account; `usualValue` comes only when its latest three entries repeat the same value |
@@ -157,6 +157,9 @@ Send `X-Operation-Id` and `X-Operation-Note` on the apply call, and when in doub
 `GET /reports/cashflow`, `/reports/categories`, `/reports/net-worth` and
 `/reports/commitments` return the numbers behind the screens of the same name, and
 `GET /budgets` the ceiling and the spending of each category in a month.
+
+Every figure, here and on the dashboard, counts the accounts in use. An account taken out of use
+keeps its entries on the statement and in the search, and leaves totals and charts.
 
 In the cash flow, `openingBalance` is what the accounts in use held before the period and each
 month has its `balance` at the end, counting what is still to be paid or received, besides

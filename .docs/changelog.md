@@ -13,6 +13,7 @@
 - Series can be repriced, extended, given an end or have their end removed
 - API for programs and AI agents with tokens, rounds of work in the audit trail and undo
 - The audit trail keeps what an undo needs for 12 months, a limit each installation can change
+- An account taken out of use leaves totals and charts, and its entries stay on the lists
 - Import from CSV, pt-BR and en-US, light and dark, layouts for a phone
 - Registration can be closed for a published installation
 - A currency per workspace

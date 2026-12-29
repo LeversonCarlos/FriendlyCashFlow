@@ -101,7 +101,11 @@ internal sealed class GetMonthFlowHandler(IAppDbContext db, EntryMapper mapper, 
       var neutral = selected.Length == 0
          ? ordered.Where(x => x.TransferId is not null).Select(x => x.TransferId!).ToHashSet()
          : ordered.Where(x => x.TransferId is not null).GroupBy(x => x.TransferId!).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
-      var counted = ordered.Where(x => x.TransferId is null || !neutral.Contains(x.TransferId)).ToList();
+      // An account taken out of use keeps its lines on the statement and stays out of every figure of it.
+      var counted = ordered
+         .Where(x => x.AccountId is { } account && balanced.Contains(account))
+         .Where(x => x.TransferId is null || !neutral.Contains(x.TransferId))
+         .ToList();
       return new MonthFlowDto(
          start.Year, start.Month, DateOnly.FromDateTime(start), DateOnly.FromDateTime(end.AddDays(-1)),
          selected.Length == 1 ? selected[0] : null, selected,

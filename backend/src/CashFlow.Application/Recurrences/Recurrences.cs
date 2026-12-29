@@ -144,6 +144,7 @@ internal sealed class SuggestFixedBillsHandler(IAppDbContext db, Lookups lookups
       var end = scheduler.ThisMonth;
       var start = end.AddMonths(-MonthsWatched);
       var uses = await db.Entries
+         .InUse(db.Accounts)
          .Where(x => x.PatternID != null && x.DueDate >= start && x.DueDate < end)
          .GroupBy(x => new { x.PatternID, x.DueDate.Year, x.DueDate.Month })
          .Select(g => new { g.Key.PatternID, Entries = g.Count() })

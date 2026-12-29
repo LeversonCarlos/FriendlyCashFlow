@@ -235,7 +235,7 @@ internal sealed class GetRecurringReportHandler(IAppDbContext db, Lookups lookup
       var end = new DateTime(to.Year, to.Month, 1);
       var start = end.AddMonths(-months);
 
-      var entries = await db.Entries.WithoutTransfers().Between(start, end)
+      var entries = await db.Entries.WithoutTransfers().InUse(db.Accounts).Between(start, end)
          .Select(x => new { x.Type, x.Text, x.CategoryID, x.SearchDate, x.EntryValue, x.EntryID })
          .ToListAsync(ct);
       var categories = await lookups.CategoriesAsync(ct);
@@ -277,7 +277,7 @@ public sealed record AccountReferenceDto(long Id, string Text);
 /// <param name="Rate">Yield divided by the average balance; absent when there was no balance.</param>
 public sealed record YieldYearDto(int Year, int Months, decimal Yield, decimal AverageBalance, decimal? Rate);
 
-/// <param name="Accounts">The investment accounts considered, the ones no longer in use included.</param>
+/// <param name="Accounts">The investment accounts in use.</param>
 public sealed record YieldReportDto(IReadOnlyList<AccountReferenceDto> Accounts, IReadOnlyList<YieldYearDto> Years);
 
 internal sealed class GetYieldReportHandler(IAppDbContext db) : IRequestHandler<GetYieldReportQuery, YieldReportDto>
@@ -285,7 +285,7 @@ internal sealed class GetYieldReportHandler(IAppDbContext db) : IRequestHandler<
    public async Task<YieldReportDto> Handle(GetYieldReportQuery request, CancellationToken ct)
    {
       var (start, end) = DateConvention.Months(request.From, request.To);
-      var accounts = await db.Accounts.AsNoTracking().Where(x => x.Type == (short)AccountType.Investment).OrderBy(x => x.Text).ToListAsync(ct);
+      var accounts = await db.Accounts.AsNoTracking().Where(x => x.Active && x.Type == (short)AccountType.Investment).OrderBy(x => x.Text).ToListAsync(ct);
       var ids = accounts.Select(x => x.AccountID).ToArray();
 
       var earned = (await db.Entries.WithoutTransfers().Between(start, end)

@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CashFlow.Application.Insights;
 
-/// <summary>Income or expense of one category in one month. Transfers are never part of it.</summary>
+/// <summary>Income or expense of one category in one month, in the accounts in use. Transfers are never part of it.</summary>
 public readonly record struct MonthCategoryTotal(DateTime Month, EntryType Type, long? CategoryId, decimal Total, decimal Pending);
 
 /// <summary>Accumulated position of an account: what was settled and what is still pending.</summary>
@@ -22,6 +22,7 @@ public sealed class LedgerStatistics(IAppDbContext db)
    {
       var rows = await db.Entries
          .WithoutTransfers()
+         .InUse(db.Accounts)
          .Between(start, end)
          .GroupBy(x => new { x.SearchDate.Year, x.SearchDate.Month, x.Type, x.CategoryID })
          .Select(g => new
