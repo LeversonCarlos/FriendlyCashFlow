@@ -26,7 +26,7 @@ public sealed record UndoAuditCommand(IReadOnlyList<long>? Ids, string? Operatio
 /// <param name="Records">Audit records selected.</param>
 /// <param name="Changes">Changes those records carry.</param>
 /// <param name="Conflicts">Changes left alone because the record was changed again later, outside the selection.</param>
-/// <param name="NotUndoable">Records that keep no previous state (members, tokens, accounts, categories…).</param>
+/// <param name="NotUndoable">Records that keep no previous state (members, tokens, accounts, categories…) or are past the retention of the installation.</param>
 /// <param name="Truncated">The list of items was cut; the counters are complete.</param>
 public sealed record UndoResult(
    bool DryRun, string OperationId, int Records, int Changes, int Undone, int Conflicts, int NotUndoable, int AlreadyUndone,
@@ -50,11 +50,12 @@ internal sealed class UndoAuditValidator : IValidator<UndoAuditCommand>
 }
 
 internal sealed class UndoAuditHandler(
-   IAppDbContext db, ICurrentUser user, UnitOfWork unitOfWork, AuditTrail audit, OperationContext operation, PatternBook patterns, DateConvention dates)
+   IAppDbContext db, ICurrentUser user, UnitOfWork unitOfWork, AuditTrail audit, OperationContext operation, PatternBook patterns, DateConvention dates,
+   AuditRetention retention)
    : IRequestHandler<UndoAuditCommand, UndoResult>
 {
    public Task<UndoResult> Handle(UndoAuditCommand request, CancellationToken ct) =>
-      unitOfWork.RunAsync(() => new UndoRun(db, user, audit, operation, patterns, dates.UtcNow).ExecuteAsync(request, ct), ct, commit: !request.DryRun);
+      unitOfWork.RunAsync(() => new UndoRun(db, user, audit, operation, patterns, retention, dates.UtcNow).ExecuteAsync(request, ct), ct, commit: !request.DryRun);
 }
 
 /// <summary>
@@ -62,7 +63,8 @@ internal sealed class UndoAuditHandler(
 /// ones already reverted in this run; a record that no longer is as the audited command left it is a
 /// conflict and stays untouched. The two legs of a transfer are reverted together or not at all.
 /// </summary>
-internal sealed class UndoRun(IAppDbContext db, ICurrentUser user, AuditTrail audit, OperationContext operation, PatternBook patterns, DateTime now)
+internal sealed class UndoRun(
+   IAppDbContext db, ICurrentUser user, AuditTrail audit, OperationContext operation, PatternBook patterns, AuditRetention retention, DateTime now)
 {
    private const int MaxItems = 500;
 
@@ -93,8 +95,10 @@ internal sealed class UndoRun(IAppDbContext db, ICurrentUser user, AuditTrail au
       if (records.Count == 0) throw Errors.NotFound("Registro de auditoria");
       _records = records.ToDictionary(x => x.AuditLogID);
 
+      // Past the retention the before and after are no longer answered for, already let go or not.
+      var expired = records.Where(x => x.CanBeUndone && !retention.Holds(x.At)).ToList();
       var changes = new List<AuditChange>();
-      foreach (var chunk in records.Select(x => x.AuditLogID).Chunk(1000))
+      foreach (var chunk in records.Except(expired).Select(x => x.AuditLogID).Chunk(1000))
          changes.AddRange(await db.AuditChanges.Where(x => chunk.Contains(x.AuditLogID)).ToListAsync(ct));
       // Newest first; a series that was removed is announced before anything else, so the entries that come back can find it.
       var pending = changes.Where(x => x.UndoneAt is null)
@@ -107,6 +111,12 @@ internal sealed class UndoRun(IAppDbContext db, ICurrentUser user, AuditTrail au
          _notUndoable++;
          Report(new UndoItemDto(record.AuditLogID, record.Action, null, null, record.Summary, "notUndoable", null,
             Loc.T("Este tipo de registro não guarda o estado anterior.")));
+      }
+      foreach (var record in expired)
+      {
+         _notUndoable++;
+         Report(new UndoItemDto(record.AuditLogID, record.Action, null, null, record.Summary, "notUndoable", null,
+            Loc.T("O estado anterior deste registro já não é guardado.")));
       }
 
       await LoadAsync(pending, ct);

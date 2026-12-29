@@ -1,7 +1,6 @@
 using CashFlow.Domain.Assistant;
 using CashFlow.Domain.Auditing;
 using CashFlow.Domain.Identity;
-using CashFlow.Domain.Insights;
 using CashFlow.Domain.Ledger;
 using CashFlow.Domain.Statements;
 using Microsoft.EntityFrameworkCore;
@@ -159,13 +158,3 @@ internal sealed class StatementAliasMap : IEntityTypeConfiguration<StatementAlia
    }
 }
 
-internal sealed class IndexRateMap : IEntityTypeConfiguration<IndexRate>
-{
-   public void Configure(EntityTypeBuilder<IndexRate> builder)
-   {
-      builder.ToTable("IndexRates");
-      builder.HasKey(x => new { x.IndexCode, x.Year, x.Month });
-      builder.Property(x => x.IndexCode).HasMaxLength(IndexRate.CodeMaxLength).IsUnicode(false);
-      builder.Property(x => x.Rate).HasColumnType("decimal(9,4)");
-   }
-}

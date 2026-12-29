@@ -3,7 +3,6 @@ using CashFlow.Application.Assistant;
 using CashFlow.Application.Auditing;
 using CashFlow.Infrastructure.Assistant;
 using CashFlow.Application.Insights;
-using CashFlow.Infrastructure.Insights;
 using CashFlow.Application.Ledger;
 using CashFlow.Infrastructure.Persistence;
 using CashFlow.Application.Statements;
@@ -28,6 +27,7 @@ public static class DependencyInjection
          .Validate(x => x.JwtSecret.Length >= 32, "Auth:JwtSecret must have at least 32 characters. Set it with the Auth__JwtSecret environment variable, or name a file for the installation to keep its own in Auth__JwtSecretFile.")
          .ValidateOnStart();
       services.AddOptions<CompatibilityOptions>().Bind(configuration.GetSection(CompatibilityOptions.Section));
+      services.AddOptions<AuditOptions>().Bind(configuration.GetSection(AuditOptions.Section));
 
       var connectionString = configuration.GetConnectionString(ConnectionStringName)
          ?? throw new InvalidOperationException($"Connection string '{ConnectionStringName}' is not configured.");
@@ -50,28 +50,7 @@ public static class DependencyInjection
          })
          // The key goes to the address that was chosen and nowhere a redirect would send it.
          .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
-      services.AddIndexSource<BrazilIndexSource>(BrazilIndexSource.BaseAddress);
-      services.AddIndexSource<UnitedStatesIndexSource>();
       return services;
-   }
-
-   /// <summary>Several times the whole history of a monthly series; an answer beyond this is not what was asked for and is refused.</summary>
-   private const int MaxIndexResponseBytes = 512 * 1024;
-   private const string IndexClientName = "economic-index-reader/1.0";
-
-   /// <summary>One more currency whose economic indices the reports can use. Each source has an HTTP client of its own.</summary>
-   private static void AddIndexSource<TSource>(this IServiceCollection services, string? baseAddress = null)
-      where TSource : class, IEconomicIndexSource
-   {
-      services.AddHttpClient<TSource>(http =>
-      {
-         if (baseAddress is not null) http.BaseAddress = new Uri(baseAddress);
-         http.Timeout = TimeSpan.FromSeconds(8);
-         http.MaxResponseContentBufferSize = MaxIndexResponseBytes;
-         // Some public APIs refuse a client that does not say what it is. It says that much and nothing about the installation.
-         http.DefaultRequestHeaders.UserAgent.ParseAdd(IndexClientName);
-      });
-      services.AddTransient<IEconomicIndexSource>(provider => provider.GetRequiredService<TSource>());
    }
 }
 

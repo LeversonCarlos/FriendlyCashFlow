@@ -1,12 +1,8 @@
-// With more cards than fit, the row of cards scrolls sideways and the month stays where it is.
-.cards {
-  min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
+@use 'styles/viewport';
 
-  button {
-    flex: none;
-  }
+// The field that chooses the card, on the bar: as wide as the name of a card asks for.
+.card {
+  width: 240px;
 }
 
 .figure .note.critical {
@@ -14,6 +10,49 @@
 }
 
 // What was already paid of the invoice, after its purchases: one line per payment.
+// An invoice of the list of a longer period: its month, how it stands and how much.
+.invoice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 14ch;
+  align-items: center;
+  column-gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--fcf-gutter);
+  border: 0;
+  border-bottom: 1px solid var(--fcf-line);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--fcf-surface-sunken);
+  }
+
+  .month {
+    font-weight: 500;
+
+    &::first-letter {
+      text-transform: uppercase;
+    }
+  }
+
+  .note {
+    color: var(--fcf-ink-soft);
+    font-size: 0.86rem;
+
+    &.critical {
+      color: var(--fcf-critical);
+    }
+  }
+
+  .num {
+    text-align: right;
+  }
+}
+
 .payments {
   padding: 18px 0 24px;
 
@@ -63,9 +102,5 @@
   fcf-icon {
     margin-right: 6px;
     color: var(--fcf-ink-faint);
-  }
-
-  @media (max-width: 719px) {
-    padding-inline: 14px;
   }
 }

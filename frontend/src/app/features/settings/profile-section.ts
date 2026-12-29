@@ -37,7 +37,6 @@ import { Notifier } from '../../core/notifier';
         <mat-form-field>
           <mat-label>{{ t('auth.email') }}</mat-label>
           <input matInput name="email" disabled [ngModel]="session.user()?.email" />
-          <mat-hint>{{ t('settings.emailHint') }}</mat-hint>
         </mat-form-field>
         <button
           matButton="filled"
@@ -50,7 +49,6 @@ import { Notifier } from '../../core/notifier';
 
       <form class="panel" (ngSubmit)="changePassword()">
         <h2>{{ t('settings.passwordTitle') }}</h2>
-        <p class="muted">{{ t('settings.passwordLede') }}</p>
         <mat-form-field>
           <mat-label>{{ t('settings.currentPassword') }}</mat-label>
           <input

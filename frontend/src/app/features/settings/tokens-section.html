@@ -1,12 +1,6 @@
 <ng-container *transloco="let t">
   <section class="panel intro">
     <h2>{{ t('tokens.title') }}</h2>
-    <p class="muted">{{ t('tokens.lede') }}</p>
-    <ul class="muted">
-      <li>{{ t('tokens.ruleScope') }}</li>
-      <li>{{ t('tokens.ruleLimits') }}</li>
-      <li>{{ t('tokens.ruleAudit') }}</li>
-    </ul>
     <p class="meta">
       <a href="/docs" target="_blank" rel="noopener">{{ t('tokens.openDocs') }}</a>
       <a href="/openapi/v1.json" target="_blank" rel="noopener">{{ t('tokens.openSpec') }}</a>
@@ -35,7 +29,6 @@
       <mat-form-field>
         <mat-label>{{ t('tokens.name') }}</mat-label>
         <input matInput name="name" maxlength="100" [(ngModel)]="name" />
-        <mat-hint>{{ t('tokens.nameHint') }}</mat-hint>
       </mat-form-field>
       <mat-form-field>
         <mat-label>{{ t('tokens.scope') }}</mat-label>

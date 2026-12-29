@@ -13,6 +13,12 @@ import { Account, AccountInput, AccountType } from '../../core/api/models';
 import { Notifier } from '../../core/notifier';
 import { ACCOUNT_TYPES } from '../../shared/account-types';
 
+/** The account to change, or the kind a new one starts as. */
+export interface AccountDialogData {
+  account?: Account;
+  type?: AccountType;
+}
+
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
@@ -99,11 +105,12 @@ export class AccountDialog {
   private readonly reference = inject(MatDialogRef<AccountDialog, boolean>);
   private readonly api = inject(AccountsApi);
   private readonly notifier = inject(Notifier);
-  protected readonly account = inject<Account | undefined>(MAT_DIALOG_DATA);
+  private readonly data = inject<AccountDialogData>(MAT_DIALOG_DATA);
+  protected readonly account = this.data.account;
   protected readonly types = ACCOUNT_TYPES;
 
   protected readonly text = signal(this.account?.text ?? '');
-  protected readonly type = signal<AccountType>(this.account?.type ?? 'bank');
+  protected readonly type = signal<AccountType>(this.account?.type ?? this.data.type ?? 'bank');
   protected readonly active = signal(this.account?.active ?? true);
   protected readonly closingDay = signal<number | null>(this.account?.closingDay ?? null);
   protected readonly dueDay = signal<number | null>(this.account?.dueDay ?? null);

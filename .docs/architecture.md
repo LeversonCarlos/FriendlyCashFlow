@@ -98,22 +98,10 @@ every entity by the workspace of the caller, and refuses to save a row that belo
 One database for everyone is the right size for this product: simple to host and to back up.
 A separate database per tenant would only pay off with tenants large enough to need it.
 
-## A currency per workspace, and the indices that come with it
+## A currency per workspace
 
 A workspace is kept in one currency. A new one starts in the currency of the language it was
-created in, its owner can change it, and changing converts nothing: it only says how amounts read
-and which indices the reports compare them with.
-
-Inflation and the reference rate are not tied to a country in the code. `IEconomicIndexSource`
-(Application) is the contract: a source says which currency it speaks of, names the index it has
-for prices and for the reference rate (either may be missing), and fetches the monthly readings.
-Infrastructure brings two, `BrazilIndexSource` (IPCA and CDI, from the Banco Central do Brasil) and
-`UnitedStatesIndexSource` (CPI-U from the Bureau of Labor Statistics and the average rate of the
-Treasury bills), both public and without a key. Only the sources of currencies some workspace uses
-are ever asked, once a day, and what they answer is kept in `IndexRates`. To cover another
-currency, write a class for it and register it beside those two in `DependencyInjection`; the
-reports, the API and the screens take its name from there. Without a source the reports simply
-come without the corrected amounts.
+created in, its owner can change it, and changing converts nothing: it only says how amounts read.
 
 ## Security
 
@@ -144,7 +132,7 @@ Built to the usual secure-development practice (OWASP ASVS as the checklist):
 * A month statement with a running balance, and a search across months.
 * A budget ceiling per category, with a suggestion from the average of the last six months.
 * Reports: cash flow, categories with drill-down, net worth, commitments ahead.
-* Insights computed on the server: overdue bills, spending above the average, savings rate.
+* Insights computed on the server: overdue bills, spending above the average.
 * Suggestions while typing a description, from what was recorded before.
 * Workspaces shared between people, API tokens, audit log.
 * Two languages, light and dark appearance, a layout for the phone, installation as an app.

@@ -137,7 +137,7 @@ internal sealed class GetDashboardHandler(
    {
       var from = today.ToDateTime(TimeOnly.MinValue);
       var until = from.AddDays(DaysAhead + 1);
-      var open = db.Entries.AsNoTracking().Where(x => !x.Paid);
+      var open = db.Entries.AsNoTracking().InUse(db.Accounts).Where(x => !x.Paid);
       var overdue = await open.Where(x => x.DueDate < from)
          .OrderBy(x => x.DueDate).ThenBy(x => x.EntryID).Take(MaxOverdue).ToListAsync(ct);
       var upcoming = await open.Where(x => x.DueDate >= from && x.DueDate < until)

@@ -8,36 +8,36 @@ import {
   untracked,
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatChipsModule } from '@angular/material/chips';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { EntriesApi } from '../../core/api/ledger.api';
 import { Entry, EntryFacets, EntryFilter, MonthFlow, NO_CATEGORY } from '../../core/api/models';
 import { Session } from '../../core/auth/session';
-import {
-  YearMonth,
-  currentMonth,
-  firstDay,
-  lastDay,
-  monthKey,
-  parseMonthKey,
-} from '../../core/format/dates';
+import { monthOf } from '../../core/format/dates';
 import { Formatter } from '../../core/format/formatter';
+import { DateRange, rangeFromParams, rangeParams, singleMonth } from '../../core/format/ranges';
 import { roundCents } from '../../core/format/money';
 import { Catalog } from '../../core/ledger/catalog';
 import { Loadable } from '../../core/loadable';
 import { Notifier } from '../../core/notifier';
+import { FlowFigures } from '../../shared/flow-figures';
 import { Icon } from '../../shared/icon';
 import { LoadState } from '../../shared/load-state';
-import { MonthPicker } from '../../shared/month-picker';
+import { PeriodPicker } from '../../shared/period-picker';
+import { ACCOUNT_ICON } from '../../shared/account-types';
 import { AccountFilter } from '../../shared/pickers/ledger-pickers';
 import { saveFile } from '../../shared/save-file';
 import { EntryEditor, EntryKind } from './entry-editor';
 import { EntryRows } from './entry-rows';
 
+/** How many lines go on screen at a time: a statement of years is read a stretch at a time. */
+const STRETCH = 300;
+
 /**
- * The statement of a month: what came in and went out, day by day, with the balance each day
- * ended on. The switch of a line says whether it was paid. The headings of description,
+ * The statement of a period, a month unless another is chosen: what came in and went out, day
+ * by day, with the balance each day ended on. The switch of a line says whether it was paid. The headings of description,
  * category and account filter the lines the way a spreadsheet does. Finding entries across
  * months and changing many at once is the job of the search screen.
  */
@@ -50,9 +50,11 @@ import { EntryRows } from './entry-rows';
     TranslocoDirective,
     AccountFilter,
     EntryRows,
+    FlowFigures,
     Icon,
     LoadState,
-    MonthPicker,
+    MatChipsModule,
+    PeriodPicker,
   ],
   templateUrl: './entries-page.html',
   styleUrl: './entries-page.scss',
@@ -65,13 +67,24 @@ export class EntriesPage {
   private readonly catalog = inject(Catalog);
   protected readonly session = inject(Session);
   protected readonly fmt = inject(Formatter);
+  protected readonly icons = ACCOUNT_ICON;
 
   private readonly params = inject(ActivatedRoute).snapshot.queryParamMap;
 
-  protected readonly month = signal<YearMonth>(
-    parseMonthKey(this.params.get('m')) ?? currentMonth(),
-  );
+  protected readonly range = signal<DateRange>(rangeFromParams(this.params));
+  /** Set while the statement is of exactly one month: the words of the screen say "month" then. */
+  protected readonly oneMonth = computed(() => singleMonth(this.range()) !== null);
+  /** How much of its date each day of the list has to say. */
+  protected readonly days = computed(() => {
+    const { from, to } = this.range();
+    if (this.oneMonth()) return 'day';
+    return monthOf(from).year === monthOf(to).year ? 'month' : 'year';
+  });
   protected readonly accountIds = signal<number[]>(this.numbers('accounts'));
+  /** The one account the statement is of, when it is of one. */
+  protected readonly onlyAccount = computed(() =>
+    this.accountIds().length === 1 ? this.catalog.account(this.accountIds()[0]) : undefined,
+  );
   // Category and description leave lines out of what the month has; they do not change the month.
   protected readonly categoryIds = signal<number[]>(this.numbers('categories', true));
   protected readonly texts = signal<string[]>([]);
@@ -99,6 +112,16 @@ export class EntriesPage {
         (categories.size === 0 || this.inCategories(entry, categories)),
     );
   });
+  /** How many lines are on screen; the rest comes a stretch at a time. */
+  private readonly limit = signal(STRETCH);
+  /** The lines on screen: whole days, so that the balance of the last one is the one it ended on. */
+  protected readonly listed = computed(() => {
+    const shown = this.shown();
+    let end = this.limit();
+    if (end >= shown.length) return shown;
+    while (end < shown.length && shown[end].date === shown[end - 1].date) end++;
+    return shown.slice(0, end);
+  });
   protected readonly shownSum = computed(() =>
     roundCents(this.shown().reduce((sum, entry) => sum + entry.signedValue, 0)),
   );
@@ -117,17 +140,18 @@ export class EntriesPage {
     return balances;
   });
   protected readonly openCount = computed(() => this.shown().filter((entry) => !entry.paid).length);
-  protected readonly result = computed(() => {
-    const statement = this.flow.value();
-    return statement ? roundCents(statement.income - statement.expense) : 0;
-  });
 
   constructor() {
+    // Kept in the memory of this window alone: another tab has its own account and period.
+    this.editor.startFrom(() => ({ accountId: this.onlyAccount()?.id, range: this.range() }));
     effect(() => {
       this.catalog.ledgerRevision();
-      const month = this.month();
+      const { from, to } = this.range();
       const accountIds = this.accountIds();
-      untracked(() => void this.flow.load(() => this.api.month(month, accountIds)));
+      untracked(() => {
+        this.limit.set(STRETCH);
+        void this.flow.load(() => this.api.period(from, to, accountIds));
+      });
     });
 
     // Each list is counted with the other filters on and without its own, as in a spreadsheet.
@@ -137,13 +161,13 @@ export class EntriesPage {
       untracked(() => void this.countFacets(filter));
     });
 
-    // Month, accounts and categories stay in the address, so a reload or a shared link lands in
+    // Period, accounts and categories stay in the address, so a reload or a shared link lands in
     // the same place.
     effect(() => {
       void this.router.navigate([], {
         replaceUrl: true,
         queryParams: {
-          m: monthKey(this.month()),
+          ...rangeParams(this.range()),
           accounts: this.accountIds().join(',') || null,
           categories: this.categoryIds().join(',') || null,
         },
@@ -151,10 +175,10 @@ export class EntriesPage {
     });
   }
 
-  /** What is on screen, in the terms of the search: the month and the filters of the columns. */
+  /** What is on screen, in the terms of the search: the period and the filters of the columns. */
   private readonly filter = computed<EntryFilter>(() => ({
-    from: firstDay(this.month()),
-    to: lastDay(this.month()),
+    from: this.range().from,
+    to: this.range().to,
     accountIds: this.accountIds(),
     categoryIds: this.categoryIds(),
     texts: this.texts(),
@@ -191,12 +215,19 @@ export class EntriesPage {
   }
 
   protected reload(): void {
-    this.month.update((month) => ({ ...month }));
+    this.range.update((range) => ({ ...range }));
+  }
+
+  protected showMore(): void {
+    this.limit.update((limit) => limit + STRETCH);
   }
 
   protected record(kind: EntryKind): void {
-    const [only] = this.accountIds().length === 1 ? this.accountIds() : [null];
-    void this.editor.create(kind, { accountId: only });
+    void this.editor.create(kind);
+  }
+
+  protected showAllAccounts(): void {
+    this.accountIds.set([]);
   }
 
   protected open(entry: Entry): void {
@@ -211,7 +242,8 @@ export class EntriesPage {
   protected async exportCsv(): Promise<void> {
     try {
       const file = await this.api.export(this.filter());
-      saveFile(file, `friendly-cash-flow-${monthKey(this.month())}.csv`);
+      const { from, to } = this.range();
+      saveFile(file, `friendly-cash-flow-${from}_${to}.csv`);
     } catch (error) {
       this.notifier.failed(error);
     }

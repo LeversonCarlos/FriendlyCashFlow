@@ -8,19 +8,27 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CashFlow.Application.Budgets;
 
-/// <param name="Spent">Realised in the month, subcategories included.</param>
+/// <param name="Budget">The ceiling of the period: the monthly ceiling times its months.</param>
+/// <param name="Spent">Realised in the period, subcategories included.</param>
 /// <param name="Ratio">Spent ÷ budget; zero when there is no budget.</param>
-/// <param name="Average">Monthly average of the six previous months.</param>
+/// <param name="Average">Monthly average of the six months before the period.</param>
 /// <param name="Source"><c>category</c> (a ceiling set on the category), <c>legacy</c> (inherited from the previous version) or <c>none</c>.</param>
 public sealed record BudgetLineDto(
    long CategoryId, string CategoryText, EntryType Type, int Level,
    decimal Budget, decimal Spent, decimal Remaining, decimal Ratio, decimal Average, string Source);
 
+/// <param name="Year">The year the period starts in.</param>
+/// <param name="Month">The month the period starts in.</param>
 /// <param name="Budget">Sum of the expense budgets, counting nested budgets once.</param>
-public sealed record BudgetDto(int Year, int Month, decimal Budget, decimal Spent, decimal Remaining, decimal Ratio, IReadOnlyList<BudgetLineDto> Lines);
+/// <param name="Months">How many months the period has; every ceiling is a monthly one, multiplied by this.</param>
+public sealed record BudgetDto(
+   int Year, int Month, decimal Budget, decimal Spent, decimal Remaining, decimal Ratio, IReadOnlyList<BudgetLineDto> Lines, int Months = 1);
 
 /// <summary>Monthly budget by category against what was actually spent.</summary>
 public sealed record GetBudgetQuery(int Year, int Month) : IQuery<BudgetDto>;
+
+/// <summary>The same budget over the whole months between two dates: each ceiling counts once per month.</summary>
+public sealed record GetPeriodBudgetQuery(DateOnly From, DateOnly To) : IQuery<BudgetDto>;
 
 /// <summary>
 /// How the spending of each budgeted category compared with its ceiling, month by month. A ceiling is one
@@ -53,9 +61,16 @@ public sealed record BudgetReportDto(
 [RequireRole(WorkspaceRole.Editor)]
 public sealed record SetBudgetCommand(long CategoryId, decimal? Value) : ICommand<Unit>;
 
-internal sealed class GetBudgetHandler(BudgetCalculator calculator) : IRequestHandler<GetBudgetQuery, BudgetDto>
+internal sealed class GetBudgetHandler(BudgetCalculator calculator)
+   : IRequestHandler<GetBudgetQuery, BudgetDto>, IRequestHandler<GetPeriodBudgetQuery, BudgetDto>
 {
    public Task<BudgetDto> Handle(GetBudgetQuery request, CancellationToken ct) => calculator.ComputeAsync(request.Year, request.Month, ct);
+
+   public Task<BudgetDto> Handle(GetPeriodBudgetQuery request, CancellationToken ct)
+   {
+      var (start, end) = DateConvention.Months(request.From, request.To);
+      return calculator.ComputeAsync(start, end, ct);
+   }
 }
 
 internal sealed class GetBudgetReportHandler(BudgetCalculator calculator) : IRequestHandler<GetBudgetReportQuery, BudgetReportDto>
@@ -90,14 +105,21 @@ public sealed class BudgetCalculator(IAppDbContext db, LedgerStatistics statisti
 {
    private const int AverageMonths = 6;
 
-   public async Task<BudgetDto> ComputeAsync(int year, int month, CancellationToken ct = default)
+   public Task<BudgetDto> ComputeAsync(int year, int month, CancellationToken ct = default)
    {
       var (start, end) = DateConvention.Month(year, month);
+      return ComputeAsync(start, end, ct);
+   }
+
+   /// <summary>The budget of the whole months from <paramref name="start"/> to <paramref name="end"/> (exclusive).</summary>
+   public async Task<BudgetDto> ComputeAsync(DateTime start, DateTime end, CancellationToken ct = default)
+   {
+      var months = Math.Max(1, DateConvention.MonthsBetween(start, end));
       var categories = await db.Categories.AsNoTracking().ToListAsync(ct);
       var (budgets, source) = await BudgetsAsync(ct);
       var totals = await statistics.ByMonthAndCategoryAsync(start.AddMonths(-AverageMonths), end, ct);
 
-      var monthByCategory = Sum(totals.Where(x => x.Month == start));
+      var monthByCategory = Sum(totals.Where(x => x.Month >= start));
       var historyByCategory = Sum(totals.Where(x => x.Month < start));
 
       var lines = new List<BudgetLineDto>();
@@ -106,7 +128,8 @@ public sealed class BudgetCalculator(IAppDbContext db, LedgerStatistics statisti
          var family = CategoryTree.WithDescendants(categories, [category.CategoryID]);
          var spent = family.Sum(id => monthByCategory.GetValueOrDefault(id));
          var average = Math.Round(family.Sum(id => historyByCategory.GetValueOrDefault(id)) / AverageMonths, 2);
-         var hasBudget = budgets.TryGetValue(category.CategoryID, out var budget);
+         var hasBudget = budgets.TryGetValue(category.CategoryID, out var ceiling);
+         var budget = ceiling * months;
 
          // Besides what has a budget, show the top-level expense groups in use, as an invitation to set one.
          var worthShowing = hasBudget || (category.ParentID is null && category.Kind == EntryType.Expense && (spent > 0 || average > 0));
@@ -123,8 +146,8 @@ public sealed class BudgetCalculator(IAppDbContext db, LedgerStatistics statisti
          .ToList();
       var totalBudget = counted.Sum(x => x.Budget);
       var totalSpent = counted.Sum(x => x.Spent);
-      return new BudgetDto(year, month, totalBudget, totalSpent, totalBudget - totalSpent,
-         totalBudget > 0 ? Math.Round(totalSpent / totalBudget, 4) : 0, lines);
+      return new BudgetDto(start.Year, start.Month, totalBudget, totalSpent, totalBudget - totalSpent,
+         totalBudget > 0 ? Math.Round(totalSpent / totalBudget, 4) : 0, lines, months);
    }
 
    /// <summary>Every budgeted expense category against the months from <paramref name="start"/> to <paramref name="end"/> (exclusive).</summary>

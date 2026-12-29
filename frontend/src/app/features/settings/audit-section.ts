@@ -29,7 +29,7 @@ import { Notifier } from '../../core/notifier';
 import { Icon } from '../../shared/icon';
 import { LoadState } from '../../shared/load-state';
 import { ChoiceFilter, injectChoices } from '../../shared/pickers/choice';
-import { RangePicker } from '../../shared/range-picker';
+import { PeriodPicker } from '../../shared/period-picker';
 import { AuditDetailDialog, UNDO_THIS } from './audit-detail-dialog';
 import { AuditRecords, shortRound } from './audit-records';
 import { AuditUndoDialog, UndoTarget } from './audit-undo-dialog';
@@ -80,7 +80,7 @@ const ENTITIES = [
     AuditRecords,
     Icon,
     LoadState,
-    RangePicker,
+    PeriodPicker,
   ],
   templateUrl: './audit-section.html',
   styleUrl: './audit-section.scss',

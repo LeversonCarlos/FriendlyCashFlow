@@ -41,6 +41,7 @@ public static class DependencyInjection
       services.AddScoped<LedgerChanges>();
       services.AddScoped<LedgerReconciler>();
       services.AddScoped<AuditTrail>();
+      services.AddSingleton<AuditRetention>();
       services.AddScoped<Lookups>();
       services.AddScoped<PatternBook>();
       services.AddScoped<EntryMapper>();
@@ -53,8 +54,6 @@ public static class DependencyInjection
       services.AddScoped<LedgerStatistics>();
       services.AddScoped<BudgetCalculator>();
       services.AddScoped<InvoiceReader>();
-      services.AddSingleton<IndexRateUpdater>();
-      services.AddScoped<IndexRates>();
       services.AddScoped<StatementPeriod>();
       services.AddScoped<DescriptionMemory>();
 

@@ -4,6 +4,7 @@ import {
   computed,
   effect,
   inject,
+  input,
   signal,
   untracked,
 } from '@angular/core';
@@ -16,6 +17,7 @@ import { RecurrencesApi } from '../../core/api/ledger.api';
 import { Commitments, Recurrence } from '../../core/api/models';
 import { Session } from '../../core/auth/session';
 import { Formatter } from '../../core/format/formatter';
+import { DateRange } from '../../core/format/ranges';
 import { Catalog } from '../../core/ledger/catalog';
 import { Loadable } from '../../core/loadable';
 import { Translator } from '../../core/translator';
@@ -24,8 +26,6 @@ import { Icon } from '../../shared/icon';
 import { LoadState } from '../../shared/load-state';
 import { SeriesDialog } from '../recurrences/series-dialog';
 import { ReportCharts } from './report-charts';
-
-const HORIZONS = [6, 12, 24];
 
 /**
  * What is already promised for the months ahead: installments, fixed bills and one-off entries.
@@ -49,37 +49,23 @@ const HORIZONS = [6, 12, 24];
   `,
   template: `
     <div class="report" *transloco="let t">
-      <div class="controls">
-        <span class="note">{{ t('reports.horizon') }}</span>
-        <div class="segmented" role="group" [attr.aria-label]="t('reports.horizon')">
-          @for (option of horizons; track option) {
-            <button
-              type="button"
-              [attr.aria-pressed]="horizon() === option"
-              (click)="horizon.set(option)"
-            >
-              {{ t('reports.nextMonths', { count: option }) }}
-            </button>
-          }
-        </div>
-      </div>
-
       <fcf-load-state [of]="data" (retry)="load()" />
       @if (data.value(); as r) {
-        <section class="figures">
-          <div class="figure">
+        <section class="figures one-line">
+          <div class="figure half">
             <span class="label">{{ t('reports.committed') }}</span>
-            <span class="value">{{ fmt.money(r.expense) }}</span>
-            <span class="note">{{ t('reports.committedNote') }}</span>
+            <span class="value">{{ fmt.tight(r.expense) }}</span>
+            @if (r.installmentsRemaining > 0) {
+              <span class="note keep num">{{
+                r.installmentsRemaining === r.expense
+                  ? t('reports.allInstallments')
+                  : t('reports.inInstallments', { value: fmt.tight(r.installmentsRemaining) })
+              }}</span>
+            }
           </div>
-          <div class="figure">
-            <span class="label">{{ t('reports.installmentsLeft') }}</span>
-            <span class="value">{{ fmt.money(r.installmentsRemaining) }}</span>
-            <span class="note">{{ t('reports.installmentsLeftNote') }}</span>
-          </div>
-          <div class="figure">
+          <div class="figure half">
             <span class="label">{{ t('reports.expectedIncome') }}</span>
-            <span class="value income">{{ fmt.money(r.income) }}</span>
+            <span class="value income">{{ fmt.tight(r.income) }}</span>
           </div>
         </section>
 
@@ -91,21 +77,27 @@ const HORIZONS = [6, 12, 24];
               <tr>
                 <th>{{ t('common.month') }}</th>
                 <th class="end">{{ t('reports.expectedIncome') }}</th>
-                <th class="end">{{ t('reports.installments') }}</th>
-                <th class="end">{{ t('reports.fixed') }}</th>
-                <th class="end">{{ t('reports.oneOff') }}</th>
+                <th class="end phone-only">{{ t('entries.expense') }}</th>
+                <th class="end beyond-phone">{{ t('reports.installments') }}</th>
+                <th class="end beyond-phone">{{ t('reports.fixed') }}</th>
+                <th class="end beyond-phone">{{ t('reports.oneOff') }}</th>
                 <th class="end">{{ t('reports.whatIsLeft') }}</th>
               </tr>
             </thead>
             <tbody>
               @for (row of r.months; track row.year * 100 + row.month) {
                 <tr>
-                  <td>{{ fmt.month(row) }}</td>
-                  <td class="end num">{{ fmt.money(row.income) }}</td>
-                  <td class="end num">{{ fmt.money(row.installments) }}</td>
-                  <td class="end num">{{ fmt.money(row.fixed) }}</td>
-                  <td class="end num">{{ fmt.money(row.oneOff) }}</td>
-                  <td class="end num" [class.critical]="row.net < 0">{{ fmt.signed(row.net) }}</td>
+                  <td>{{ fmt.monthCell(row) }}</td>
+                  <td class="end num">{{ fmt.tight(row.income) }}</td>
+                  <td class="end num phone-only">
+                    {{ fmt.tight(row.installments + row.fixed + row.oneOff) }}
+                  </td>
+                  <td class="end num beyond-phone">{{ fmt.tight(row.installments) }}</td>
+                  <td class="end num beyond-phone">{{ fmt.tight(row.fixed) }}</td>
+                  <td class="end num beyond-phone">{{ fmt.tight(row.oneOff) }}</td>
+                  <td class="end num" [class.critical]="row.net < 0">
+                    {{ fmt.tightSigned(row.net) }}
+                  </td>
                 </tr>
               }
             </tbody>
@@ -120,9 +112,9 @@ const HORIZONS = [6, 12, 24];
                 <thead>
                   <tr>
                     <th>{{ t('entries.description') }}</th>
-                    <th>{{ t('entries.account') }}</th>
+                    <th class="beyond-phone">{{ t('entries.account') }}</th>
                     <th>{{ t('reports.series.next') }}</th>
-                    <th class="end">{{ t('reports.series.left') }}</th>
+                    <th class="end beyond-phone">{{ t('reports.series.left') }}</th>
                     <th class="end">{{ t('entries.value') }}</th>
                     @if (session.canEdit()) {
                       <th></th>
@@ -138,9 +130,9 @@ const HORIZONS = [6, 12, 24];
                           <span class="note"> {{ item.categoryText }}</span>
                         }
                       </td>
-                      <td class="where">{{ item.accountText }}</td>
-                      <td class="num">{{ fmt.date(item.nextDueDate) }}</td>
-                      <td class="end num">
+                      <td class="where beyond-phone">{{ item.accountText }}</td>
+                      <td class="num">{{ fmt.dateCell(item.nextDueDate) }}</td>
+                      <td class="end num beyond-phone">
                         {{
                           item.openEnded
                             ? t('reports.series.noEnd')
@@ -151,7 +143,7 @@ const HORIZONS = [6, 12, 24];
                         }}
                       </td>
                       <td class="end num" [class.income]="item.type === 'income'">
-                        {{ fmt.money(item.value) }}
+                        {{ fmt.tight(item.value) }}
                       </td>
                       @if (session.canEdit()) {
                         <td class="act">
@@ -187,8 +179,8 @@ export class CommitmentsReport {
   private readonly charts = inject(ReportCharts);
   protected readonly fmt = inject(Formatter);
 
-  protected readonly horizons = HORIZONS;
-  protected readonly horizon = signal(12);
+  /** The months to look at: those the period touches. */
+  readonly range = input.required<DateRange>();
   protected readonly data = new Loadable<Commitments>();
   /** The series still running. They fail quietly: the report stands without their list. */
   private readonly series = signal<Recurrence[]>([]);
@@ -227,14 +219,14 @@ export class CommitmentsReport {
   constructor() {
     effect(() => {
       this.catalog.ledgerRevision();
-      this.horizon();
+      this.range();
       untracked(() => this.load());
     });
   }
 
   protected load(): void {
-    const months = this.horizon();
-    void this.data.load(() => this.api.commitments(months));
+    const { from, to } = this.range();
+    void this.data.load(() => this.api.commitments(from, to));
     void this.recurrences
       .list()
       .then((series) => this.series.set(series))

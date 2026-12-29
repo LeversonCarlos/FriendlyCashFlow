@@ -44,7 +44,7 @@ internal static class InsightEndpoints
 
       reports.MapGet("/years", (DateOnly from, DateOnly to, IDispatcher dispatcher, CancellationToken ct) =>
             dispatcher.Send(new GetYearsReportQuery(from, to), ct))
-         .WithSummary("Each year side by side: income, expense, result, inflation of the year and the amounts in today's money");
+         .WithSummary("Each year side by side: income, expense and result");
 
       reports.MapGet("/category-share", (DateOnly from, DateOnly to, IDispatcher dispatcher, CancellationToken ct, string? type = null, long? categoryId = null) =>
             dispatcher.Send(new GetCategoryShareReportQuery(from, to, ApiV1.ParseEnum(type, EntryType.Expense, "type"), categoryId), ct))
@@ -68,18 +68,13 @@ internal static class InsightEndpoints
          .WithSummary("What shows up almost every month: the floor of the budget")
          .WithDescription("Looks at the `months` full months before `to` (today by default) and keeps the descriptions present in at least `minMonths` of them.");
 
-      reports.MapGet("/inflation", (IDispatcher dispatcher, CancellationToken ct, int months = 12) =>
-            dispatcher.Send(new GetInflationQuery(months), ct))
-         .WithSummary("The price index of the workspace's currency accumulated over the last months")
-         .WithDescription("What a bill would have to rise to keep up with prices: the index over the `months` up to the last one published.");
-
       reports.MapGet("/yield", (DateOnly from, DateOnly to, IDispatcher dispatcher, CancellationToken ct) =>
             dispatcher.Send(new GetYieldReportQuery(from, to), ct))
-         .WithSummary("What the investment accounts paid each year, against the reference rate of the workspace's currency")
-         .WithDescription("The reference rate is the usual yardstick of that currency (CDI for BRL, Treasury bills for USD); a currency without one gets the yield alone.");
+         .WithSummary("What the investment accounts paid each year, in money and over the balance they held");
 
-      reports.MapGet("/commitments", (IDispatcher dispatcher, CancellationToken ct, int months = 12) =>
-            dispatcher.Send(new GetCommitmentsQuery(months), ct))
-         .WithSummary("What is already scheduled for the coming months: installments, fixed bills and one-off entries");
+      reports.MapGet("/commitments", (IDispatcher dispatcher, CancellationToken ct, int months = 12, DateOnly? from = null, DateOnly? to = null) =>
+            dispatcher.Send(new GetCommitmentsQuery(months, from, to), ct))
+         .WithSummary("What is already scheduled for the coming months: installments, fixed bills and one-off entries")
+         .WithDescription("`months` counts from the current month. `from` and `to` together choose the months instead, whole ones, up to ten years.");
    }
 }

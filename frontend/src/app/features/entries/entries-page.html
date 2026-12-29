@@ -3,50 +3,44 @@
     <h1>{{ t('entries.title') }}</h1>
     <div class="tools">
       <!-- On a wide window the filters live in the head of the columns they filter. -->
-      <fcf-account-filter class="narrow-only" [(value)]="accountIds" [facets]="facets()" />
-      <fcf-month-picker [(month)]="month" />
+      <fcf-account-filter class="narrow-only second" [(value)]="accountIds" [facets]="facets()" />
+      <!-- There the filter is a small mark on the head of a column: the bar says what it left. -->
+      @if (accountIds().length > 0) {
+        <mat-chip-set class="wide-only" [attr.aria-label]="t('pickers.accounts')">
+          <mat-chip (removed)="showAllAccounts()">
+            <fcf-icon
+              matChipAvatar
+              [name]="onlyAccount() ? icons[onlyAccount()!.type] : 'wallet'"
+              [size]="16"
+            />
+            {{ onlyAccount()?.text ?? t('pickers.accountsCount', { count: accountIds().length }) }}
+            <button matChipRemove type="button" [attr.aria-label]="t('pickers.allAccounts')">
+              <fcf-icon name="close" [size]="16" />
+            </button>
+          </mat-chip>
+        </mat-chip-set>
+      }
+      <fcf-period-picker [(range)]="range" />
+      <button
+        matIconButton
+        type="button"
+        class="phone-only second-end"
+        [attr.aria-label]="t('entries.export')"
+        (click)="exportCsv()"
+      >
+        <fcf-icon name="download" />
+      </button>
     </div>
   </header>
 
   @if (flow.value(); as statement) {
-    <section class="screen-strip figures" [attr.aria-label]="t('entries.summary')">
-      <div class="figure">
-        <span class="label">{{ t('entries.income') }}</span>
-        <span class="value income">{{ fmt.money(statement.income) }}</span>
-        <span class="note num">
-          {{
-            statement.pendingIncome
-              ? t('entries.toReceive', { value: fmt.money(statement.pendingIncome) })
-              : t('entries.allReceived')
-          }}
-        </span>
-      </div>
-      <div class="figure">
-        <span class="label">{{ t('entries.expense') }}</span>
-        <span class="value">{{ fmt.money(statement.expense) }}</span>
-        <span class="note num">
-          {{
-            statement.pendingExpense
-              ? t('entries.toPay', { value: fmt.money(statement.pendingExpense) })
-              : t('entries.allPaid')
-          }}
-        </span>
-      </div>
-      <div class="figure">
-        <span class="label">{{ t('entries.monthResult') }}</span>
-        <span class="value" [class.critical]="result() < 0">{{ fmt.signed(result()) }}</span>
-        <span class="note">{{ t(result() < 0 ? 'entries.spentMore' : 'entries.leftOver') }}</span>
-      </div>
-      <div class="figure end">
-        <span class="label">{{ t('entries.projectedClosing') }}</span>
-        <span class="value" [class.critical]="statement.projectedBalance < 0">{{
-          fmt.money(statement.projectedBalance)
-        }}</span>
-        <span class="note num">{{
-          t('entries.settledSoFar', { value: fmt.money(statement.closingBalance) })
-        }}</span>
-      </div>
-    </section>
+    <fcf-flow-figures
+      [income]="statement.income"
+      [expense]="statement.expense"
+      [pendingIncome]="statement.pendingIncome"
+      [pendingExpense]="statement.pendingExpense"
+      [period]="!oneMonth()"
+    />
   }
 
   <div class="screen-body">
@@ -56,7 +50,8 @@
       <fcf-entry-rows
         showBalance
         filters
-        [entries]="shown()"
+        [entries]="listed()"
+        [days]="days()"
         [facets]="facets()"
         [dayBalances]="dayBalances()"
         [(accountIds)]="accountIds"
@@ -66,6 +61,13 @@
         (opened)="open($event)"
         (settled)="settle($event)"
       />
+      @if (listed().length < shown().length) {
+        <div class="more">
+          <button matButton="outlined" type="button" (click)="showMore()">
+            {{ t('entries.loadMore') }}
+          </button>
+        </div>
+      }
       @if (shown().length === 0) {
         <div class="empty">
           <fcf-icon name="filter" [size]="30" />
@@ -97,7 +99,7 @@
   </div>
 
   @if (flow.value(); as statement) {
-    <footer class="screen-foot">
+    <footer class="screen-foot balances">
       <span>
         <span class="muted">{{ t('entries.opening') }}</span>
         <span class="num"> {{ fmt.money(statement.openingBalance) }}</span>
@@ -111,21 +113,32 @@
           </button>
         </span>
       } @else {
-        <span class="muted">{{ t('entries.count', { count: entries().length }) }}</span>
+        <span class="muted beyond-phone">{{
+          t('entries.count', { count: entries().length })
+        }}</span>
       }
       @if (openCount()) {
-        <span class="muted">{{ t('entries.openCount', { count: openCount() }) }}</span>
+        <span class="muted beyond-phone">{{ t('entries.openCount', { count: openCount() }) }}</span>
       }
       <div class="end">
         <button
           matIconButton
           type="button"
+          class="beyond-phone"
           [matTooltip]="t('entries.export')"
           [attr.aria-label]="t('entries.export')"
           (click)="exportCsv()"
         >
           <fcf-icon name="download" />
         </button>
+        @if (
+          statement.closingBalance !== statement.projectedBalance &&
+          statement.closingBalance !== statement.openingBalance
+        ) {
+          <span class="muted num beyond-phone">{{
+            t('entries.settledSoFar', { value: fmt.money(statement.closingBalance) })
+          }}</span>
+        }
         <span>
           <span class="muted">{{ t('entries.closing') }}</span>
           <strong class="num" [class.critical]="statement.projectedBalance < 0">

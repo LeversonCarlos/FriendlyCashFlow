@@ -43,7 +43,7 @@ interface Crumb {
   imports: [MatButtonModule, MatTooltipModule, TranslocoDirective, Chart, Icon, LoadState],
   styles: `
     .meter {
-      width: 160px;
+      width: min(160px, 100%);
       height: 6px;
       margin-top: 6px;
     }
@@ -91,8 +91,7 @@ interface Crumb {
                   <th>{{ t('entries.category') }}</th>
                   <th class="end">{{ t('common.total') }}</th>
                   <th class="end">{{ t('reports.share') }}</th>
-                  <th class="end">{{ t('reports.cumulative') }}</th>
-                  <th class="end">{{ t('reports.monthlyAverage') }}</th>
+                  <th class="end beyond-phone">{{ t('reports.monthlyAverage') }}</th>
                   <th></th>
                 </tr>
               </thead>
@@ -115,10 +114,9 @@ interface Crumb {
                         <span [style.width.%]="(item.share / largestShare()) * 100"></span>
                       </div>
                     </td>
-                    <td class="end num">{{ fmt.money(item.total) }}</td>
+                    <td class="end num">{{ fmt.tight(item.total) }}</td>
                     <td class="end num">{{ fmt.rate(item.share) }}</td>
-                    <td class="end num muted">{{ fmt.rate(item.cumulativeShare) }}</td>
-                    <td class="end num">{{ fmt.money(item.monthlyAverage) }}</td>
+                    <td class="end num beyond-phone">{{ fmt.tight(item.monthlyAverage) }}</td>
                     <td class="end">
                       <button
                         matIconButton
@@ -136,7 +134,7 @@ interface Crumb {
               <tfoot>
                 <tr>
                   <td>{{ t('common.total') }}</td>
-                  <td class="end num">{{ fmt.money(r.total) }}</td>
+                  <td class="end num">{{ fmt.tight(r.total) }}</td>
                   <td colspan="4"></td>
                 </tr>
               </tfoot>

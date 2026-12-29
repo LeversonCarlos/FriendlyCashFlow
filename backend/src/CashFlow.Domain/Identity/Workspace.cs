@@ -15,7 +15,7 @@ public class Workspace
    public string ResourceID { get; private set; } = default!;
    public string Name { get; private set; } = default!;
 
-   /// <summary>ISO 4217 code of the money the workspace is kept in. It decides how amounts are written and which economic indices apply.</summary>
+   /// <summary>ISO 4217 code of the money the workspace is kept in. It decides how amounts are written.</summary>
    public string Currency { get; private set; } = default!;
    public DateTime CreatedAt { get; private set; }
 

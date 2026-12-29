@@ -98,15 +98,16 @@ public class EntryTests(ApiFactory api)
       var ana = await api.RegisterAsync();
       var account = await ana.Account("Conta");
       var category = await ana.Category("Internet");
-      await ana.Expense(account.Id, 99.9m, new DateOnly(2026, 1, 15), "Internet", category.Id, recurrence: new RecurrenceInput(RecurrenceType.Monthly, 0));
+      var today = DateOnly.FromDateTime(DateTime.Today);
+      await ana.Expense(account.Id, 99.9m, today, "Internet", category.Id, recurrence: new RecurrenceInput(RecurrenceType.Monthly, 0));
 
-      // It is stored a year ahead and numbered as it goes; "1 of 12" would promise an end it does not have.
+      // It is stored three months ahead and numbered as it goes; "1 of 3" would promise an end it does not have.
       var series = (await ana.Get<EntrySearchResult>("entries?text=Internet&sort=date")).Items;
-      Assert.True(series.Count >= 12);
+      Assert.Equal(3, series.Count);
       Assert.Equal((short?)1, series[0].RecurrenceItem);
       Assert.All(series, x => Assert.NotNull(x.RecurrenceId));
       Assert.All(series, x => Assert.Null(x.RecurrenceTotal));
-      Assert.All((await ana.Get<MonthFlowDto>("entries/month?year=2026&month=1")).Entries, x => Assert.Null(x.RecurrenceTotal));
+      Assert.All((await ana.Get<MonthFlowDto>($"entries/month?year={today.Year}&month={today.Month}")).Entries, x => Assert.Null(x.RecurrenceTotal));
    }
 
    [Fact]
@@ -146,7 +147,7 @@ public class EntryTests(ApiFactory api)
    }
 
    [Fact]
-   public async Task An_open_ended_bill_is_scheduled_a_year_ahead_until_it_is_ended()
+   public async Task An_open_ended_bill_is_scheduled_three_months_ahead_until_it_is_ended()
    {
       var ana = await api.RegisterAsync();
       var account = await ana.Account("Conta");
@@ -156,7 +157,7 @@ public class EntryTests(ApiFactory api)
 
       var series = Assert.Single(await ana.Get<List<RecurrenceDto>>("recurrences"));
       Assert.True(series.OpenEnded);
-      Assert.Equal(12, series.Total);
+      Assert.InRange(series.LastDueDate, today.AddMonths(2), today.AddMonths(3));
       Assert.Equal(1500m, series.MonthlyValue);
 
       // Ending it drops what was scheduled from today on; what is already due stays to be settled.
@@ -204,12 +205,12 @@ public class EntryTests(ApiFactory api)
       await ana.Fail(HttpStatusCode.BadRequest, HttpMethod.Put, $"recurrences/{series.Id}", new { count = 1 });
       Assert.Equal(3, (await Entries()).Count);
 
-      // Without an end: scheduled a year ahead, like a bill that was born open-ended.
+      // Without an end: scheduled three months ahead, like a bill that was born open-ended.
       await ana.Call(HttpMethod.Put, $"recurrences/{series.Id}", new { count = 0 });
       var open = Assert.Single(await ana.Get<List<RecurrenceDto>>("recurrences"));
       var today = DateOnly.FromDateTime(DateTime.Today);
       Assert.True(open.OpenEnded);
-      Assert.InRange(open.LastDueDate, today.AddMonths(11), today.AddMonths(12));
+      Assert.InRange(open.LastDueDate, today.AddMonths(2), today.AddMonths(3));
       Assert.Equal(open.Total, (await Entries()).Count);
 
       // And with an end again, counting what already happened.
@@ -219,6 +220,93 @@ public class EntryTests(ApiFactory api)
 
       var bia = await api.RegisterAsync("Bia");
       await bia.Fail(HttpStatusCode.NotFound, HttpMethod.Put, $"recurrences/{series.Id}", new { count = 4 });
+   }
+
+   [Fact]
+   public async Task Bills_that_come_every_month_are_suggested_and_made_to_go_on_by_themselves()
+   {
+      var ana = await api.RegisterAsync();
+      var account = await ana.Account("Conta");
+      var category = await ana.Category("Contas da casa");
+      var today = DateOnly.FromDateTime(DateTime.Today);
+      var thisMonth = new DateOnly(today.Year, today.Month, 1);
+
+      // A year of a bill in a series that ends, one typed month after month, and shopping done many times a month.
+      await ana.Expense(account.Id, 100m, thisMonth.AddMonths(-12).AddDays(9), "Luz", category.Id, paid: true, recurrence: new RecurrenceInput(RecurrenceType.Monthly, 12));
+      for (var month = 12; month >= 1; month--)
+      {
+         await ana.Expense(account.Id, 50m + month, thisMonth.AddMonths(-month).AddDays(4), "Internet", category.Id, paid: true);
+         for (var visit = 0; visit < 3; visit++)
+            await ana.Expense(account.Id, 20m, thisMonth.AddMonths(-month).AddDays(visit), "Padaria", category.Id, paid: true);
+      }
+
+      var suggestions = await ana.Get<List<FixedBillSuggestion>>("recurrences/suggestions");
+      Assert.Equal(["Internet", "Luz"], suggestions.Select(x => x.Text));
+      var (internet, light) = (suggestions[0], suggestions[1]);
+      Assert.Equal((12, 51m, (long?)null), (internet.Months, internet.Value, internet.RecurrenceId));
+      Assert.NotNull(light.RecurrenceId);
+
+      // The series loses its end; the one typed by hand becomes a series that starts at its latest entry.
+      await ana.Call(HttpMethod.Post, $"recurrences/suggestions/{light.PatternId}");
+      await ana.Call(HttpMethod.Post, $"recurrences/suggestions/{internet.PatternId}");
+      Assert.Empty(await ana.Get<List<FixedBillSuggestion>>("recurrences/suggestions"));
+
+      var running = await ana.Get<List<RecurrenceDto>>("recurrences");
+      Assert.Equal(["Internet", "Luz"], running.Select(x => x.Text).Order());
+      Assert.All(running, x => Assert.True(x.OpenEnded));
+      Assert.All(running, x => Assert.InRange(x.LastDueDate, today.AddMonths(2), today.AddMonths(3)));
+      var scheduled = (await ana.Get<EntrySearchResult>("entries?text=Internet&pageSize=100")).Items.Where(x => !x.Paid).ToList();
+      Assert.NotEmpty(scheduled);
+      Assert.All(scheduled, x => Assert.Equal((51m, 5, true), (x.Value, x.DueDate.Day, x.DueDate >= thisMonth)));
+      Assert.Equal(1, (await ana.Get<EntrySearchResult>("entries?text=Internet&pageSize=100")).Items.Count(x => x.Paid && x.RecurrenceId != null));
+   }
+
+   [Fact]
+   public async Task Series_that_are_over_come_a_page_at_a_time_the_latest_first()
+   {
+      var ana = await api.RegisterAsync();
+      var account = await ana.Account("Conta");
+      var category = await ana.Category("Parcelas antigas");
+      foreach (var year in new[] { 2019, 2021, 2020 })
+         await ana.Expense(account.Id, 10m, new DateOnly(year, 3, 10), $"Compra de {year}", category.Id, paid: true, recurrence: new RecurrenceInput(RecurrenceType.Monthly, 2));
+      foreach (var entry in (await ana.Get<EntrySearchResult>("entries?text=Compra&pageSize=100")).Items.Where(x => !x.Paid))
+         await ana.Call(HttpMethod.Post, $"entries/{entry.Id}/pay");
+
+      var first = await ana.Get<EndedRecurrencesDto>("recurrences/ended?take=2");
+      Assert.Equal((3, 2), (first.Total, first.Items.Count));
+      Assert.Equal(["Compra de 2021", "Compra de 2020"], first.Items.Select(x => x.Text));
+      var rest = await ana.Get<EndedRecurrencesDto>("recurrences/ended?skip=2&take=2");
+      Assert.Equal("Compra de 2019", Assert.Single(rest.Items).Text);
+
+      // Found by words of the description, the category or the account, whatever the case and the accents.
+      var found = await ana.Get<EndedRecurrencesDto>("recurrences/ended?text=COMPRA 2020");
+      Assert.Equal((1, "Compra de 2020"), (found.Total, Assert.Single(found.Items).Text));
+      Assert.Equal(3, (await ana.Get<EndedRecurrencesDto>("recurrences/ended?text=parcelas")).Total);
+   }
+
+   [Fact]
+   public async Task A_series_that_was_over_goes_on_from_this_month_when_its_end_is_removed()
+   {
+      var ana = await api.RegisterAsync();
+      var account = await ana.Account("Conta");
+      var category = await ana.Category("Prédio");
+      await ana.Expense(account.Id, 100m, new DateOnly(2020, 1, 10), "Condomínio", category.Id, recurrence: new RecurrenceInput(RecurrenceType.Monthly, 3));
+      async Task<List<EntryDto>> Entries() => [.. (await ana.Get<EntrySearchResult>("entries?text=Condom&pageSize=100")).Items.OrderBy(x => x.DueDate)];
+      foreach (var entry in await Entries()) await ana.Call(HttpMethod.Post, $"entries/{entry.Id}/pay");
+
+      // Over, it leaves the list of what is running and stays among the ended ones.
+      Assert.Empty(await ana.Get<List<RecurrenceDto>>("recurrences"));
+      var series = Assert.Single(await ana.Get<List<RecurrenceDto>>("recurrences?activeOnly=false"));
+
+      await ana.Call(HttpMethod.Put, $"recurrences/{series.Id}", new { count = 0 });
+      var today = DateOnly.FromDateTime(DateTime.Today);
+      var thisMonth = new DateOnly(today.Year, today.Month, 1);
+      var added = (await Entries()).Skip(3).ToList();
+      Assert.NotEmpty(added);
+      Assert.All(added, x => Assert.Equal((10, 100m, false), (x.DueDate.Day, x.Value, x.Paid)));
+      Assert.Equal(new DateOnly(today.Year, today.Month, 10), added[0].DueDate);
+      Assert.InRange(added[^1].DueDate, today.AddMonths(2), today.AddMonths(3));
+      Assert.DoesNotContain(added, x => x.DueDate < thisMonth);
    }
 
    [Fact]
@@ -263,7 +351,7 @@ public class EntryTests(ApiFactory api)
    }
 
    [Fact]
-   public async Task Descriptions_are_remembered_with_their_category_and_last_value()
+   public async Task Descriptions_are_remembered_with_their_category_and_the_value_they_repeat()
    {
       var ana = await api.RegisterAsync();
       var account = await ana.Account("Conta");
@@ -271,11 +359,20 @@ public class EntryTests(ApiFactory api)
       var first = await ana.Expense(account.Id, 12m, March10, "Pão de queijo", category.Id);
       var second = await ana.Expense(account.Id, 15m, March10.AddDays(1), "Pão de queijo", category.Id);
 
+      // A purchase that costs something else each time brings no value: only what it is and where it goes.
       var suggestion = Assert.Single(await ana.Get<List<PatternSuggestion>>("patterns?type=expense&text=queijo"));
-      Assert.Equal(("Pão de queijo", category.Id, 2, 15m, account.Id), (suggestion.Text, suggestion.CategoryId, suggestion.Count, suggestion.LastValue!.Value, suggestion.LastAccountId!.Value));
+      Assert.Equal(("Pão de queijo", category.Id, 2, account.Id), (suggestion.Text, suggestion.CategoryId, suggestion.Count, suggestion.LastAccountId!.Value));
+      Assert.Null(suggestion.UsualValue);
+
+      // Once its latest entries repeat a value, by the day they are due, that value is suggested.
+      var other = await ana.Account("Outra");
+      var third = await ana.Expense(account.Id, 15m, March10.AddDays(2), "Pão de queijo", category.Id);
+      var fourth = await ana.Expense(other.Id, 15m, March10.AddDays(3), "Pão de queijo", category.Id);
+      suggestion = Assert.Single(await ana.Get<List<PatternSuggestion>>("patterns?type=expense&text=queijo"));
+      Assert.Equal((4, 15m, other.Id), (suggestion.Count, suggestion.UsualValue!.Value, suggestion.LastAccountId!.Value));
 
       // A description nobody uses any more is forgotten.
-      await ana.Post<BulkResult>("entries/bulk-delete", new { ids = new[] { first.Id, second.Id } });
+      await ana.Post<BulkResult>("entries/bulk-delete", new { ids = new[] { first.Id, second.Id, third.Id, fourth.Id } });
       Assert.Empty(await ana.Get<List<PatternSuggestion>>("patterns?type=expense&text=queijo"));
    }
 

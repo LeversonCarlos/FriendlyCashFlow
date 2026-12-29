@@ -197,6 +197,42 @@ public class ImportTests(ApiFactory api)
    }
 
    [Fact]
+   public async Task An_account_out_of_use_takes_no_new_entry_and_an_import_still_brings_its_history()
+   {
+      var ana = await api.RegisterAsync();
+      var checking = await ana.Account("Corrente");
+      var old = await ana.Account("Conta antiga");
+      var day = new DateOnly(2026, 3, 10);
+      var kept = await ana.Expense(old.Id, 50m, day, "Assinatura");
+      var elsewhere = await ana.Expense(checking.Id, 20m, day);
+      var health = await ana.Category("Treino");
+      var bill = await ana.Expense(old.Id, 30m, day, "Academia", health.Id, recurrence: new RecurrenceInput(RecurrenceType.Monthly, 2));
+      await ana.Call(HttpMethod.Put, $"accounts/{old.Id}", new AccountInput("Conta antiga", AccountType.Bank, Active: false));
+
+      // Nothing new is written to it: an entry, a transfer, an entry brought from another account, more of a series.
+      var refused = await ana.Fail(HttpStatusCode.BadRequest, HttpMethod.Post, "entries", new EntryInput(EntryType.Expense, "Mercado", 10m, day, old.Id));
+      Assert.Contains("accountId", refused.Errors!.Keys);
+      await ana.Fail(HttpStatusCode.BadRequest, HttpMethod.Post, "transfers", new TransferInput(checking.Id, old.Id, 100m, day));
+      await ana.Fail(HttpStatusCode.BadRequest, HttpMethod.Put, $"entries/{elsewhere.Id}", new EntryInput(EntryType.Expense, "Mercado", 20m, day, old.Id));
+      await ana.Fail(HttpStatusCode.BadRequest, HttpMethod.Put, $"recurrences/{bill.RecurrenceId}", new { count = 5 });
+
+      // What it has is still changed where it is.
+      await ana.Call(HttpMethod.Put, $"entries/{kept.Id}", new EntryInput(EntryType.Expense, "Assinatura", 55m, day, old.Id));
+
+      // An import brings history, and history lives in accounts out of use too.
+      var result = await ana.Post<ImportResult>("import/entries", """
+         CategoryText,Description,DueDate,Value,IsPaid,AccountsText,AccountsType,AccountsDueDay,AccountsActive,RecurrencyID,RecurrencyItem,RecurrencyTotal,PatternID,TransferID
+         Lazer,Cinema,2020-10-20 00:00:00.0000000,-40.00,1,Conta antiga,1,NULL,0,NULL,NULL,NULL,20,NULL
+         Lazer,Teatro,2019-05-02 00:00:00.0000000,-60.00,1,Cartão encerrado,2,7,0,NULL,NULL,NULL,21,NULL
+
+         """);
+      Assert.Equal((2, 1), (result.Entries, result.Accounts));
+      var accounts = await ana.Get<List<AccountDto>>("accounts");
+      Assert.Equal(4, accounts.Single(x => x.Id == old.Id).EntryCount);
+      Assert.Equal((false, 1), accounts.Where(x => x.Text == "Cartão encerrado").Select(x => (x.Active, x.EntryCount)).Single());
+   }
+
+   [Fact]
    public async Task A_file_in_another_layout_is_refused_naming_what_is_missing()
    {
       var ana = await api.RegisterAsync();

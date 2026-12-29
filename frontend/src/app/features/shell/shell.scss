@@ -1,3 +1,5 @@
+@use 'styles/viewport';
+
 .shell {
   display: grid;
   grid-template-columns: var(--fcf-rail-width) minmax(0, 1fr);
@@ -285,7 +287,6 @@
   }
 }
 
-.topbar,
 .tabbar {
   display: none;
 }
@@ -315,6 +316,11 @@ main {
   padding: 8px 16px 4px;
   color: var(--fcf-ink-soft);
   font-size: 0.82rem;
+
+  // The last line of a menu, under what can be clicked.
+  &.foot {
+    padding: 4px 16px 6px;
+  }
 }
 
 // What closes a line of a menu (the role in a workspace, the key of a shortcut) goes to its
@@ -361,32 +367,48 @@ kbd {
   color: var(--fcf-income-ink);
 }
 
-@media (max-width: 959px) {
+// The line of the menu of a phone that says who is in and opens the account.
+.who-line {
+  .initial {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    box-shadow: inset 0 0 0 1px var(--fcf-line-strong);
+    font-size: 0.86rem;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+
+  .names {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.25;
+  }
+
+  .workspace {
+    font-weight: 600;
+  }
+
+  .person {
+    color: var(--fcf-ink-soft);
+    font-size: 0.82rem;
+  }
+}
+
+// A phone has no side: the menu is a bar at the bottom, within reach of the thumb, and the
+// screen above it has the whole width and its own bar at the top.
+@include viewport.phone {
   .shell {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr) auto;
   }
 
   .rail {
     display: none;
-  }
-
-  .topbar {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 8px 8px 8px 14px;
-    border-bottom: 1px solid var(--fcf-line);
-    background: var(--fcf-surface);
-
-    .workspace {
-      flex: 1;
-      overflow: hidden;
-      font-family: var(--fcf-font-display);
-      font-weight: 600;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
   }
 
   .tabbar {
@@ -394,7 +416,7 @@ kbd {
     grid-auto-columns: 1fr;
     grid-auto-flow: column;
     align-items: center;
-    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    padding: 4px 6px calc(4px + env(safe-area-inset-bottom));
     border-top: 1px solid var(--fcf-line);
     background: var(--fcf-surface);
 
@@ -422,11 +444,18 @@ kbd {
     .add {
       justify-self: center;
       justify-content: center;
-      width: 48px;
-      height: 48px;
+      width: 44px;
+      height: 44px;
       border-radius: 14px;
       background: var(--fcf-brand);
       color: var(--fcf-on-brand);
     }
+  }
+}
+
+// A phone has no keyboard to press them on.
+@include viewport.phone {
+  kbd {
+    display: none;
   }
 }

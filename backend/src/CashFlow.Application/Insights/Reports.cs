@@ -3,7 +3,6 @@ using CashFlow.Application.Common;
 using CashFlow.Application.Entries;
 using CashFlow.Application.Ledger;
 using CashFlow.Domain;
-using CashFlow.Domain.Insights;
 using CashFlow.Domain.Ledger;
 using Microsoft.EntityFrameworkCore;
 
@@ -30,7 +29,7 @@ public sealed record CashflowMonthDto(int Year, int Month, decimal Income, decim
 public sealed record CashflowReportDto(
    IReadOnlyList<CashflowMonthDto> Months,
    decimal Income, decimal Expense, decimal Net,
-   decimal AverageIncome, decimal AverageExpense, decimal? SavingsRate, decimal OpeningBalance);
+   decimal AverageIncome, decimal AverageExpense, decimal OpeningBalance);
 
 internal sealed class GetCashflowReportHandler(IAppDbContext db, LedgerStatistics statistics, Lookups lookups) : IRequestHandler<GetCashflowReportQuery, CashflowReportDto>
 {
@@ -63,8 +62,7 @@ internal sealed class GetCashflowReportHandler(IAppDbContext db, LedgerStatistic
       var expense = months.Sum(x => x.Expense);
       return new CashflowReportDto(
          months, income, expense, income - expense,
-         Math.Round(income / months.Count, 2), Math.Round(expense / months.Count, 2),
-         income > 0 ? Math.Round((income - expense) / income, 4) : null, opening);
+         Math.Round(income / months.Count, 2), Math.Round(expense / months.Count, 2), opening);
    }
 }
 
@@ -152,21 +150,15 @@ public sealed record GetNetWorthReportQuery(DateOnly From, DateOnly To) : IQuery
 /// <param name="Projected">Balance counting what was still pending.</param>
 /// <param name="Income">What came into those accounts in the month, settled, transfers left out: with <paramref name="Expense"/>, why the balance moved.</param>
 /// <param name="Expense">What left those accounts in the month, settled, transfers left out.</param>
-/// <param name="KeepingUp">
-/// What the balance of the first month would have to be in this one to buy the same: that balance corrected by
-/// the consumer price index. Null when the index is not available or the period starts with nothing or in debt.
-/// </param>
 public sealed record NetWorthMonthDto(
    int Year, int Month, decimal Balance, decimal Projected, IReadOnlyList<AccountTypeBalanceDto> ByType,
-   decimal Income = 0, decimal Expense = 0, decimal? KeepingUp = null);
+   decimal Income = 0, decimal Expense = 0);
 
 public sealed record AccountTypeBalanceDto(AccountType Type, decimal Balance);
 
-/// <param name="Inflation">Price index accumulated from the first month to the last, as a fraction; null when not available.</param>
-/// <param name="PriceIndex">The short name of that index, the one of the workspace's currency: IPCA, CPI-U.</param>
-public sealed record NetWorthReportDto(IReadOnlyList<NetWorthMonthDto> Months, decimal Change, decimal? Inflation = null, string? PriceIndex = null);
+public sealed record NetWorthReportDto(IReadOnlyList<NetWorthMonthDto> Months, decimal Change);
 
-internal sealed class GetNetWorthReportHandler(IAppDbContext db, Lookups lookups, IndexRates indices) : IRequestHandler<GetNetWorthReportQuery, NetWorthReportDto>
+internal sealed class GetNetWorthReportHandler(IAppDbContext db, Lookups lookups) : IRequestHandler<GetNetWorthReportQuery, NetWorthReportDto>
 {
    public async Task<NetWorthReportDto> Handle(GetNetWorthReportQuery request, CancellationToken ct)
    {
@@ -205,8 +197,7 @@ internal sealed class GetNetWorthReportHandler(IAppDbContext db, Lookups lookups
       }
       if (months.Count == 0) return new NetWorthReportDto(months, 0);
 
-      // The balance alone says where the money got to. What came in and went out says why, and the
-      // price index says whether what is there still buys what it bought when the period began.
+      // The balance alone says where the money got to. What came in and went out says why.
       var owners = inUse.Cast<long?>().ToArray();
       var moved = (await db.Entries.AsNoTracking()
             .WithoutTransfers()
@@ -216,34 +207,31 @@ internal sealed class GetNetWorthReportHandler(IAppDbContext db, Lookups lookups
             .Select(g => new { g.Key.Year, g.Key.Month, g.Key.Type, Total = g.Sum(x => x.EntryValue) })
             .ToListAsync(ct))
          .ToDictionary(x => (x.Year, x.Month, x.Type), x => x.Total);
-      var prices = months[0].Balance > 0 ? await indices.SeriesAsync(IndexKind.Prices, ct) : null;
-      var since = new List<DateTime>();
 
       for (var i = 0; i < months.Count; i++)
       {
          var month = months[i];
-         if (i > 0) since.Add(new DateTime(month.Year, month.Month, 1));
-         var inflation = i == 0 ? 0m : prices?.Accumulated(since);
          months[i] = month with
          {
             Income = moved.GetValueOrDefault((month.Year, month.Month, (short)EntryType.Income)),
-            Expense = moved.GetValueOrDefault((month.Year, month.Month, (short)EntryType.Expense)),
-            KeepingUp = prices is null || inflation is null ? null : Math.Round(months[0].Balance * (1 + inflation.Value), 2)
+            Expense = moved.GetValueOrDefault((month.Year, month.Month, (short)EntryType.Expense))
          };
       }
-      return new NetWorthReportDto(months, months[^1].Balance - months[0].Balance, months.Count > 1 ? prices?.Accumulated(since) : null, prices?.Code);
+      return new NetWorthReportDto(months, months[^1].Balance - months[0].Balance);
    }
 }
 
 // ---------------------------------------------------------------------------------------------
-// Commitments: what is already scheduled for the coming months
+// Commitments: what is scheduled for the coming months, and what the bills without end will bring
 // ---------------------------------------------------------------------------------------------
 
-/// <param name="Months">How many months ahead, starting at the current one (1 to 36).</param>
-public sealed record GetCommitmentsQuery(int Months = 12) : IQuery<CommitmentsDto>;
+/// <param name="Months">How many months ahead, starting at the current one (1 to 120). Ignored when the dates are given.</param>
+/// <param name="From">Any day of the first month to look at; the current month when omitted.</param>
+/// <param name="To">Any day of the last month to look at.</param>
+public sealed record GetCommitmentsQuery(int Months = 12, DateOnly? From = null, DateOnly? To = null) : IQuery<CommitmentsDto>;
 
 /// <param name="Installments">Pending expenses that belong to a series with an end.</param>
-/// <param name="Fixed">Pending expenses of open-ended series (rent, subscriptions).</param>
+/// <param name="Fixed">Pending expenses of open-ended series (rent, subscriptions), with the months they have not scheduled yet.</param>
 /// <param name="OneOff">Pending expenses that do not repeat.</param>
 public sealed record CommitmentMonthDto(int Year, int Month, decimal Income, decimal Installments, decimal Fixed, decimal OneOff, decimal Net);
 
@@ -251,17 +239,37 @@ public sealed record CommitmentsDto(IReadOnlyList<CommitmentMonthDto> Months, de
 
 internal sealed class GetCommitmentsHandler(IAppDbContext db, DateConvention dates) : IRequestHandler<GetCommitmentsQuery, CommitmentsDto>
 {
+   private const int MaxMonths = 120;
+
    public async Task<CommitmentsDto> Handle(GetCommitmentsQuery request, CancellationToken ct)
    {
       var today = dates.Today;
       var start = new DateTime(today.Year, today.Month, 1);
-      var end = start.AddMonths(Math.Clamp(request.Months, 1, 36));
+      var end = start.AddMonths(Math.Clamp(request.Months, 1, MaxMonths));
+      if (request.From is { } from && request.To is { } to)
+      {
+         (start, end) = DateConvention.Months(from, to);
+         if (DateConvention.MonthsBetween(start, end) > MaxMonths) end = start.AddMonths(MaxMonths);
+      }
 
       var pending = await db.Entries.AsNoTracking()
+         .InUse(db.Accounts)
          .Where(x => !x.Paid && x.DueDate >= start && x.DueDate < end)
          .Select(x => new { x.DueDate, x.Type, x.EntryValue, x.RecurrencyID })
          .ToListAsync(ct);
-      var openEnded = (await db.Recurrencies.Where(x => x.Count == 0).Select(x => x.RecurrencyID).ToListAsync(ct)).ToHashSet();
+      var running = await db.Recurrencies.AsNoTracking().Where(x => x.Count == 0 && db.Accounts.Any(account => account.AccountID == x.AccountID && account.Active))
+         .Join(db.Patterns, x => x.PatternID, x => x.PatternID, (series, pattern) => new { series.RecurrencyID, series.EntryDate, series.Type, series.EntryValue, Kind = pattern.Type })
+         .ToListAsync(ct);
+      var openEnded = running.Select(x => x.RecurrencyID).ToHashSet();
+
+      // A bill without end is scheduled only a few months ahead: past that, it is still to come.
+      foreach (var series in running)
+         for (var index = 1; ; index++)
+         {
+            var due = LedgerRules.Occurrence(series.EntryDate, (RecurrenceType)series.Type, index);
+            if (due >= end) break;
+            if (due >= start) pending.Add(new { DueDate = due, Type = series.Kind, series.EntryValue, RecurrencyID = (long?)series.RecurrencyID });
+         }
 
       var months = DateConvention.EachMonth(start, end).Select(month =>
       {

@@ -8,24 +8,12 @@ export interface Series {
   color: number;
   /** Bars stacked on the same key share a column. */
   stack?: string;
-  /**
-   * A line the others are read against (a price index, a target): dashed, in the grey of the
-   * axis and without markers, so that it never passes for one more thing being measured.
-   */
-  reference?: boolean;
 }
 
 export interface CartesianChart {
   categories: string[];
-  /** A second line under each label of the axis: a figure about that column that is not money. */
-  sublabels?: string[];
   bars?: Series[];
   lines?: Series[];
-  /**
-   * A short stroke across each column, in the colour of the text: where the same thing stood
-   * by another measure (what was paid then, under a column in today's money).
-   */
-  marks?: Series[];
   money: (value: number) => string;
   compact: (value: number) => string;
 }
@@ -131,11 +119,30 @@ export function balanceAhead(chart: BalanceChart, colors: ChartColors): EChartsC
  * a legend whenever there is more than one series and a tooltip listing every series of the period.
  */
 export function cartesian(chart: CartesianChart, colors: ChartColors): EChartsCoreOption {
+  return cartesianOf(chart, colors);
+}
+
+/** How many lines the names of the series take across the window: a mark, the name and the gap after it. */
+function linesOfLegend(names: readonly string[]): number {
+  const room = Math.max(240, Math.min(globalThis.innerWidth ?? 1200, 1200) - 40);
+  let lines = 1;
+  let used = 0;
+  for (const name of names) {
+    const width = 10 + 6 + name.length * 7.4 + 18;
+    if (used > 0 && used + width > room) {
+      lines++;
+      used = 0;
+    }
+    used += width;
+  }
+  return lines;
+}
+
+function cartesianOf(chart: CartesianChart, colors: ChartColors): EChartsCoreOption {
   const bars = chart.bars ?? [];
   const lines = chart.lines ?? [];
-  const marks = chart.marks ?? [];
-  const sublabels = chart.sublabels;
-  const drawn = bars.length + lines.length + marks.length;
+  const drawn = bars.length + lines.length;
+  const legendLines = linesOfLegend([...bars, ...lines].map((series) => series.name));
   const stacked = bars.some((series) => series.stack);
   const lastOfStack = new Map(
     bars.map((series, index) => [series.stack ?? `solo-${index}`, index]),
@@ -145,32 +152,23 @@ export function cartesian(chart: CartesianChart, colors: ChartColors): EChartsCo
     aria: { enabled: true },
     animationDuration: 300,
     textStyle: { fontFamily: FONT, color: colors.ink },
-    color: [
-      ...[...bars, ...lines].map((series) =>
-        series.reference ? colors.inkSoft : colors.series[series.color],
-      ),
-      ...marks.map(() => colors.ink),
-    ],
+    color: [...bars, ...lines].map((series) => colors.series[series.color]),
     grid: {
       left: 8,
       right: 12,
-      top: drawn > 1 ? 40 : 16,
+      top: drawn > 1 ? 18 + legendLines * 22 : 16,
       bottom: 4,
       containLabel: true,
     },
     legend:
       drawn > 1
         ? {
-            // Where the names do not fit in one line (a phone), the legend pages sideways
-            // and never wraps over the plot.
-            type: 'scroll',
+            // Every name stays on screen: where they do not fit in one line (a phone) the
+            // legend takes another, and the plot starts under it.
+            type: 'plain',
             top: 0,
             left: 0,
             right: 0,
-            pageIconSize: 10,
-            pageIconColor: colors.inkSoft,
-            pageIconInactiveColor: colors.line,
-            pageTextStyle: { color: colors.inkSoft, fontFamily: FONT, fontSize: 12 },
             icon: 'roundRect',
             itemWidth: 10,
             itemHeight: 10,
@@ -201,10 +199,6 @@ export function cartesian(chart: CartesianChart, colors: ChartColors): EChartsCo
         fontFamily: FONT,
         fontSize: 12,
         hideOverlap: true,
-        lineHeight: 17,
-        formatter: sublabels
-          ? (value: string, index: number) => `${value}\n${sublabels[index] ?? ''}`
-          : undefined,
       },
     },
     yAxis: {
@@ -241,18 +235,10 @@ export function cartesian(chart: CartesianChart, colors: ChartColors): EChartsCo
         data: series.values,
         symbol: 'circle',
         symbolSize: 8,
-        showSymbol: !series.reference && series.values.length <= 13,
-        lineStyle: series.reference ? { width: 1.5, type: 'dashed' } : { width: 2 },
+        showSymbol: series.values.length <= 13,
+        lineStyle: { width: 2 },
         itemStyle: { borderColor: colors.surface, borderWidth: 2 },
         emphasis: { focus: 'series' },
-      })),
-      ...marks.map((series) => ({
-        type: 'scatter',
-        name: series.name,
-        data: series.values,
-        symbol: 'rect',
-        symbolSize: [26, 3],
-        z: 3,
       })),
     ],
   };

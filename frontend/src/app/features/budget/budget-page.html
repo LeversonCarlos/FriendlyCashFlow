@@ -2,7 +2,7 @@
   <header class="screen-head">
     <h1>{{ t('budget.title') }}</h1>
     <div class="tools">
-      <fcf-month-picker [(month)]="month" />
+      <fcf-period-picker months [(range)]="range" />
     </div>
   </header>
 
@@ -58,7 +58,6 @@
           <section class="panel">
             <div class="panel-head">
               <h2>{{ t('budget.suggestedTitle') }}</h2>
-              <span class="hint">{{ t('budget.suggestedHint') }}</span>
             </div>
             @for (line of suggested(); track line.categoryId) {
               <ng-container *ngTemplateOutlet="row; context: { $implicit: line }" />
@@ -66,7 +65,7 @@
           </section>
         }
 
-        @if (session.canEdit() && available().length > 0) {
+        @if (canEdit() && available().length > 0) {
           <form class="panel add" (ngSubmit)="add()">
             <h2>{{ t('budget.addTitle') }}</h2>
             <div class="field-row add-fields">
@@ -89,13 +88,12 @@
                 {{ t('budget.add') }}
               </button>
             </div>
-            <p class="muted small">{{ t('budget.addHint') }}</p>
           </form>
         }
       }
 
       <ng-template #row let-line>
-        <div class="line">
+        <div class="line" [class.planned]="line.budget > 0">
           <div class="what">
             <a
               class="name"
@@ -104,8 +102,8 @@
                 view: 'search',
                 type: 'expense',
                 category: line.categoryId,
-                from: period().from,
-                to: period().to,
+                from: range().from,
+                to: range().to,
               }"
               [matTooltip]="t('dashboard.seeEntries')"
             >
@@ -126,11 +124,13 @@
                   }}</span>
                 }
               }
-              <span>{{ t('budget.average', { value: fmt.money(line.average) }) }}</span>
+              <span class="average">{{
+                t('budget.average', { value: fmt.money(line.average) })
+              }}</span>
             </span>
           </div>
 
-          <span class="num end">{{ fmt.money(line.spent) }}</span>
+          <span class="num end spent">{{ fmt.money(line.spent) }}</span>
 
           @if (editing() === line.categoryId) {
             <input
@@ -143,47 +143,28 @@
               (keydown.enter)="saveEditing(line)"
               (keydown.escape)="editing.set(null)"
             />
-          } @else {
+          } @else if (line.budget > 0 || canEdit()) {
             <button
               type="button"
               class="ceiling num end"
               [class.unset]="line.budget === 0"
-              [disabled]="!session.canEdit()"
-              [matTooltip]="session.canEdit() ? t('budget.changeCeiling') : ''"
+              [disabled]="!canEdit()"
+              [matTooltip]="canEdit() ? t('budget.changeCeiling') : ''"
               (click)="startEditing(line)"
             >
               {{ line.budget > 0 ? fmt.money(line.budget) : t('budget.setCeiling') }}
             </button>
           }
 
-          <span class="row-actions">
-            @if (session.canEdit()) {
-              @if (line.average > 0) {
-                <button
-                  matIconButton
-                  type="button"
-                  class="use-average"
-                  [matTooltip]="t('budget.useAverage')"
-                  [attr.aria-label]="t('budget.useAverage')"
-                  (click)="useAverage(line)"
-                >
-                  <fcf-icon name="sparkles" />
-                </button>
-              }
-              @if (line.budget > 0) {
-                <button
-                  matIconButton
-                  type="button"
-                  class="remove"
-                  [matTooltip]="t('budget.remove')"
-                  [attr.aria-label]="t('budget.removeOf', { name: line.categoryText })"
-                  (click)="remove(line)"
-                >
-                  <fcf-icon name="close" />
-                </button>
-              }
-            }
-          </span>
+          @if (canEdit()) {
+            <fcf-row-actions
+              class="row-actions"
+              folded
+              [actions]="actionsOf(line)"
+              [about]="line.categoryText"
+              (chosen)="act($event, line)"
+            />
+          }
         </div>
       </ng-template>
     </div>

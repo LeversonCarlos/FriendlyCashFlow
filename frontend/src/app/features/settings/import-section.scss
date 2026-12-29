@@ -1,8 +1,18 @@
+// The steps of bringing a file in and, at the other end of the line, taking everything out.
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+  margin-bottom: 18px;
+}
+
 .steps {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 28px;
-  margin: 0 0 18px;
+  margin: 0;
   padding: 0;
   list-style: none;
   color: var(--fcf-ink-soft);

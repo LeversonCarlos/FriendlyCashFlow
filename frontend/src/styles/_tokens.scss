@@ -1,3 +1,5 @@
+@use 'viewport';
+
 // Design tokens. Every colour is a role, declared once for the light and the dark appearance.
 //
 // Palette: cool paper, blue-black ink, petrol as the brand and the yellow of an ipê in bloom
@@ -68,6 +70,14 @@
     0 2px 6px -1px light-dark(rgb(19 32 42 / 16%), rgb(0 0 0 / 55%)),
     0 18px 44px -10px light-dark(rgb(19 32 42 / 34%), rgb(0 0 0 / 85%));
   --fcf-scrim: light-dark(rgb(19 32 42 / 42%), rgb(2 6 9 / 66%));
+}
+
+// A phone: tighter margins and a lower bar, so that the list gets the room.
+@include viewport.phone {
+  :root {
+    --fcf-head-height: 48px;
+    --fcf-gutter: 14px;
+  }
 }
 
 :root[data-theme='light'] {

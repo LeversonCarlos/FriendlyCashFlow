@@ -6,32 +6,12 @@ using Microsoft.EntityFrameworkCore;
 namespace CashFlow.Api.Hosting;
 
 /// <summary>
-/// Once a day, keeps the open-ended series (rent, subscriptions) of every workspace scheduled one year ahead,
+/// Once a day, keeps the open-ended series (rent, subscriptions) of every workspace scheduled three months ahead,
 /// so forecasts always see the bills that are known to come.
 /// </summary>
-internal sealed class OpenSeriesScheduler(IServiceScopeFactory scopes, ILogger<OpenSeriesScheduler> logger) : BackgroundService
+internal sealed class OpenSeriesScheduler(IServiceScopeFactory scopes, ILogger<OpenSeriesScheduler> logger) : DailyService
 {
-   private static readonly TimeSpan StartupDelay = TimeSpan.FromSeconds(30);
-   private static readonly TimeSpan Interval = TimeSpan.FromHours(24);
-
-   protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-   {
-      try
-      {
-         await Task.Delay(StartupDelay, stoppingToken);
-         using var timer = new PeriodicTimer(Interval);
-         do
-         {
-            await RunAsync(stoppingToken);
-         } while (await timer.WaitForNextTickAsync(stoppingToken));
-      }
-      catch (OperationCanceledException)
-      {
-         // The host is shutting down.
-      }
-   }
-
-   private async Task RunAsync(CancellationToken ct)
+   protected override async Task RunAsync(CancellationToken ct)
    {
       try
       {

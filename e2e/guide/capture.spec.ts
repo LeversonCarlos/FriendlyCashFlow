@@ -100,7 +100,7 @@ test('every screen of the guide', async ({ browser }) => {
     await open('/entries');
     await shot('lancamentos');
 
-    await page.locator('fcf-month-picker .name').click();
+    await page.locator('fcf-period-picker .bar-control').click();
     await shot('seletor-de-mes');
     await page.keyboard.press('Escape');
 
@@ -250,13 +250,6 @@ test('every screen of the guide', async ({ browser }) => {
       await shot(name);
     }
 
-    await open('/reports?report=years');
-    const real = page.getByRole('button', { name: 'Em dinheiro de hoje' });
-    if (await real.isEnabled()) {
-      await real.click();
-      await shot('relatorio-ano-a-ano-real');
-    }
-
     await open('/reports?report=categories');
     await page.getByRole('button', { name: 'Ano a ano', exact: true }).last().click();
     await shot('relatorio-peso-na-renda');
@@ -267,7 +260,7 @@ test('every screen of the guide', async ({ browser }) => {
     await shot('contas');
     await open('/categories');
     await shot('categorias');
-    await open('/import');
+    await open('/settings?section=import');
     await shot('importar');
   });
 

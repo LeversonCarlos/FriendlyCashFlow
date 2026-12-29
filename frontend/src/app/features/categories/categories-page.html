@@ -11,50 +11,43 @@
             <div class="panel-head">
               <h2>{{ t(column.title) }}</h2>
               @if (session.canEdit()) {
-                <button matButton type="button" (click)="edit({ type: column.type })">
+                <button
+                  matButton
+                  type="button"
+                  class="beyond-phone"
+                  (click)="edit({ type: column.type })"
+                >
                   <fcf-icon name="plus" [size]="18" /> {{ t('categories.new') }}
                 </button>
               }
             </div>
             <ul class="list">
               @for (category of catalog.categoriesOf(column.type); track category.id) {
-                <li [class.root]="category.level === 0" [class.child]="category.level > 0">
+                <li
+                  [class.root]="category.level === 0"
+                  [class.child]="category.level > 0"
+                  [class.opens]="session.canEdit()"
+                  (click)="open(column.type, category)"
+                >
                   <div class="grow name" [style.--level]="category.level">
-                    {{ category.text }}
+                    @if (session.canEdit()) {
+                      <button type="button" class="open">{{ category.text }}</button>
+                    } @else {
+                      {{ category.text }}
+                    }
                   </div>
                   @if (category.entryCount > 0) {
-                    <span class="tag num" [matTooltip]="t('categories.entryCountTooltip')">{{
-                      category.entryCount
+                    <span class="count num">{{
+                      t('entries.count', { count: fmt.whole(category.entryCount) })
                     }}</span>
                   }
                   @if (session.canEdit()) {
-                    <span class="row-actions">
-                      <button
-                        matIconButton
-                        type="button"
-                        [matTooltip]="t('categories.addChild')"
-                        [attr.aria-label]="t('categories.addChildOf', { name: category.text })"
-                        (click)="edit({ type: column.type, parentId: category.id })"
-                      >
-                        <fcf-icon name="plus" />
-                      </button>
-                      <button
-                        matIconButton
-                        type="button"
-                        [attr.aria-label]="t('common.editNamed', { name: category.text })"
-                        (click)="edit({ type: column.type, category })"
-                      >
-                        <fcf-icon name="edit" />
-                      </button>
-                      <button
-                        matIconButton
-                        type="button"
-                        [attr.aria-label]="t('common.deleteNamed', { name: category.text })"
-                        (click)="remove(category)"
-                      >
-                        <fcf-icon name="delete" />
-                      </button>
-                    </span>
+                    <fcf-row-actions
+                      class="row-actions"
+                      [actions]="actions"
+                      [about]="category.text"
+                      (chosen)="act($event, column.type, category)"
+                    />
                   }
                 </li>
               } @empty {

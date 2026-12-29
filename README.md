@@ -51,7 +51,7 @@ A card is an account with a closing and a due day. Its month is an invoice: paid
 </p>
 
 ### Reports that answer a question
-Nine of them, over any period: cash flow with the balance carried from before, year by year in today's money (by the inflation of the currency the workspace is kept in), categories, two periods side by side, seasonality, fixed costs, budget, net worth and commitments.
+Nine of them, over any period: cash flow with the balance carried from before, year by year, categories, two periods side by side, seasonality, fixed costs, budget, net worth and commitments.
 
 <p align="center">
 <a href="./.docs/images/cashflow.png"><img src="./.docs/images/cashflow.png" title="Cash flow report" alt="Cash flow report: income and expenses per month, the result and the balance" width="48%" /></a>

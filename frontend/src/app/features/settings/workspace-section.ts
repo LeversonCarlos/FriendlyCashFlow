@@ -118,16 +118,12 @@ const ROLES: WorkspaceRole[] = ['viewer', 'editor', 'owner'];
               <span>{{ session.workspace()?.currency }}</span>
             </div>
           }
-          <p class="hint">
-            {{ t('workspace.currencyHint', { sample: fmt.money(1234.56) }) }}
-          </p>
         </div>
       </section>
 
       <section class="panel">
         <div class="panel-head">
           <h2>{{ t('workspace.membersTitle') }}</h2>
-          <span class="hint">{{ t('workspace.membersHint') }}</span>
         </div>
         <fcf-load-state [of]="members" (retry)="load()" />
         <ul class="list">
@@ -191,14 +187,6 @@ const ROLES: WorkspaceRole[] = ['viewer', 'editor', 'owner'];
             </button>
           </form>
         }
-
-        <ul class="roles muted small">
-          @for (role of roles; track role) {
-            <li>
-              <strong>{{ t('roles.' + role) }}</strong>: {{ t('workspace.roleMeaning.' + role) }}
-            </li>
-          }
-        </ul>
       </section>
     </ng-container>
   `,

@@ -112,6 +112,23 @@ html {
   --mat-datepicker-calendar-container-elevation-shadow: var(--fcf-shadow-float);
 }
 
+// What a menu offers is read on one line: the menu takes the width its longest item asks for.
+.mat-mdc-menu-panel.mat-mdc-menu-panel {
+  max-width: min(360px, calc(100vw - 24px));
+}
+
+// Material's own rule for the words comes later with the same weight, so this one names the panel.
+.mat-mdc-menu-panel .mat-mdc-menu-content .mat-mdc-menu-item .mat-mdc-menu-item-text {
+  white-space: nowrap;
+}
+
+// The words of an option take the width of the list, so what is inside them gives way instead
+// of being cut at its edge.
+.mat-mdc-option .mdc-list-item__primary-text {
+  flex: 1;
+  min-width: 0;
+}
+
 .mat-mdc-dialog-container .mat-mdc-dialog-surface,
 .mat-mdc-menu-panel,
 div.mat-mdc-select-panel,
@@ -264,6 +281,7 @@ div.mat-mdc-autocomplete-panel,
 // height of a grid of days, nor the year repeated above the months it already has at the top.
 // Material puts the class on the calendar itself and sizes it with two classes, and again for
 // the sheet of a phone: hence three here.
+.mat-calendar.month-calendar,
 .mat-datepicker-content .mat-calendar.month-calendar {
   height: auto;
   min-height: 0;

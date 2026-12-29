@@ -29,7 +29,7 @@ public class InsightTests(ApiFactory api)
 
       var dashboard = await ana.Get<MonthInsightsDto>("insights/month");
 
-      Assert.Equal((4000m, 2000m, 2000m, 0.5m), (dashboard.Kpis.Income, dashboard.Kpis.Expense, dashboard.Kpis.Net, dashboard.Kpis.SavingsRate));
+      Assert.Equal((4000m, 2000m, 2000m), (dashboard.Kpis.Income, dashboard.Kpis.Expense, dashboard.Kpis.Net));
       Assert.Equal((2500m, 2000m, 500m), (dashboard.Kpis.Balance, dashboard.Kpis.ProjectedBalance, dashboard.Kpis.PendingExpense));
       Assert.Equal(1000m, dashboard.Accounts.Single(x => x.Id == savings.Id).Balance);
       Assert.Equal(12, dashboard.Cashflow.Count);
@@ -37,7 +37,6 @@ public class InsightTests(ApiFactory api)
 
       // Expenses roll up to the top-level category; what has none is shown as such.
       Assert.Equal([("Casa", 1500m, 0.75m), ("Sem categoria", 500m, 0.25m)], dashboard.TopExpenses.Select(x => (x.Text, x.Total, x.Share)));
-      Assert.Contains(dashboard.Insights, x => x.Kind == "savings" && x.Severity == "positive");
       Assert.Contains(dashboard.Insights, x => x.Kind == "uncategorized");
    }
 
@@ -107,6 +106,10 @@ public class InsightTests(ApiFactory api)
       Assert.Equal((500m, 600m, -100m, 1.2m, 50m, "category"), (foodLine.Budget, foodLine.Spent, foodLine.Remaining, foodLine.Ratio, foodLine.Average, foodLine.Source));
       // The budget of the subcategory details the one above it; the total counts the money once.
       Assert.Equal((500m, 600m), (budget.Budget, budget.Spent));
+      // Over two months each ceiling counts twice, against everything spent in both.
+      var twoMonths = await ana.Get<BudgetDto>($"budgets/period?from={ThisMonth.AddMonths(-1):yyyy-MM-dd}&to={ThisMonth.AddMonths(1).AddDays(-1):yyyy-MM-dd}");
+      Assert.Equal((2, 1000m, 900m), (twoMonths.Months, twoMonths.Budget, twoMonths.Spent));
+      Assert.Equal(1, (await ana.Get<BudgetDto>($"budgets/period?from={ThisMonth:yyyy-MM-dd}&to={ThisMonth.AddDays(9):yyyy-MM-dd}")).Months);
 
       var dashboard = await ana.Get<MonthInsightsDto>("insights/month");
       Assert.Equal(2, dashboard.Budget!.OverBudget);
@@ -157,7 +160,7 @@ public class InsightTests(ApiFactory api)
    }
 
    [Fact]
-   public async Task Net_worth_says_what_moved_it_and_what_would_keep_up_with_prices()
+   public async Task Net_worth_says_what_moved_it()
    {
       var ana = await api.RegisterAsync();
       var account = await ana.Account("Conta");
@@ -172,9 +175,7 @@ public class InsightTests(ApiFactory api)
 
       // Money moved between the person's own accounts is neither income nor expense; what is not paid has not moved yet.
       Assert.Equal([(1000m, 1000m, 0m), (1300m, 500m, 200m), (1300m, 0m, 0m)], report.Months.Select(x => (x.Balance, x.Income, x.Expense)));
-      // The fake index rises 1% a month: 1000 of October needs to be 1020.10 in December to buy the same.
-      Assert.Equal([1000m, 1010m, 1020.10m], report.Months.Select(x => x.KeepingUp!.Value));
-      Assert.Equal(0.0201m, report.Inflation);
+      Assert.Equal(300m, report.Change);
    }
 
    [Fact]
@@ -195,18 +196,16 @@ public class InsightTests(ApiFactory api)
       // A period that starts later does not start from nothing: the balance carries what came before it.
       var december = await ana.Get<CashflowReportDto>("reports/cashflow?from=2025-12-01&to=2025-12-31");
       Assert.Equal((3000m, -1000m, 2000m), (december.OpeningBalance, december.Months[0].Accumulated, december.Months[0].Balance));
-      // What sits in an account taken out of use is not money to count on: the balance leaves it out,
-      // as the net worth and the home screen do, while what was earned there is still income of its month.
+      // An account taken out of use leaves every figure, as in the net worth and on the home screen:
+      // neither what it holds nor what was earned there is counted.
       var closed = await ana.Account("Conta encerrada");
       await ana.Income(closed.Id, 700m, new DateOnly(2025, 11, 10), paid: true);
       await ana.Call(HttpMethod.Put, $"accounts/{closed.Id}", new AccountInput("Conta encerrada", AccountType.Bank, Active: false));
       var withClosed = await ana.Get<CashflowReportDto>("reports/cashflow?from=2025-11-01&to=2025-12-31");
-      Assert.Equal([(3700m, 3000m), (0m, 2000m)], withClosed.Months.Select(x => (x.Income, x.Balance)));
+      Assert.Equal([(3000m, 3000m), (0m, 2000m)], withClosed.Months.Select(x => (x.Income, x.Balance)));
 
       var netWorth = await ana.Get<NetWorthReportDto>("reports/net-worth?from=2025-10-01&to=2025-12-31");
       Assert.Equal([0m, 3000m, 2000m], netWorth.Months.Select(x => x.Balance));
-      // A period that starts with nothing has no purchasing power to keep up with.
-      Assert.All(netWorth.Months, x => Assert.Null(x.KeepingUp));
       Assert.Equal(2000m, netWorth.Change);
       Assert.Equal(AccountType.Bank, netWorth.Months[^1].ByType.Single().Type);
 
@@ -216,5 +215,12 @@ public class InsightTests(ApiFactory api)
       Assert.Equal(800m, commitments.InstallmentsRemaining);
       Assert.Equal(0m, commitments.Months[4].Installments);
       Assert.Equal(100m, commitments.Months[5].Fixed);
+      // Between two dates the months are those the dates touch, wherever they start.
+      var later = ThisMonth.AddMonths(2);
+      var between = await ana.Get<CommitmentsDto>($"reports/commitments?from={later:yyyy-MM-dd}&to={later.AddMonths(3).AddDays(-1):yyyy-MM-dd}");
+      Assert.Equal(3, between.Months.Count);
+      Assert.Equal((later.Year, later.Month), (between.Months[0].Year, between.Months[0].Month));
+      Assert.Equal([200m, 200m, 0m], between.Months.Select(x => x.Installments));
+      Assert.Equal(400m, between.InstallmentsRemaining);
    }
 }

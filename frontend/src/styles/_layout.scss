@@ -1,5 +1,7 @@
 // Building blocks shared by every screen: the page frame, panels, rows of data and small markers.
 
+@use 'viewport';
+
 // Lists scroll inside the screen, so a scrollbar is always near the data: a thin one in the
 // colours of the lines, not the wide grey bar with arrows the system draws by default.
 * {
@@ -55,9 +57,23 @@ main > :not(router-outlet, .offline) {
     margin-left: auto;
   }
 
-  @media (max-width: 719px) {
-    flex-wrap: wrap;
-    padding-inline: 14px;
+  // On a phone the bar is one line: the name of the screen and, at its end, what it is about.
+  @include viewport.phone {
+    gap: 4px;
+    padding: 0 6px 0 var(--fcf-gutter);
+
+    h1 {
+      flex: 0 1 auto;
+      overflow: hidden;
+      margin-right: 0;
+      text-overflow: ellipsis;
+    }
+
+    .tools {
+      flex: none;
+      flex-wrap: nowrap;
+      gap: 2px;
+    }
   }
 }
 
@@ -66,10 +82,6 @@ main > :not(router-outlet, .offline) {
   padding: 0 var(--fcf-gutter);
   border-bottom: 1px solid var(--fcf-line);
   background: var(--fcf-surface);
-
-  @media (max-width: 719px) {
-    padding-inline: 14px;
-  }
 }
 
 .screen-body {
@@ -82,8 +94,8 @@ main > :not(router-outlet, .offline) {
   &.padded {
     padding: 20px var(--fcf-gutter) 32px;
 
-    @media (max-width: 719px) {
-      padding: 14px 14px 24px;
+    @include viewport.phone {
+      padding-block: 14px 24px;
     }
   }
 }
@@ -105,14 +117,110 @@ main > :not(router-outlet, .offline) {
     gap: 6px 20px;
     margin-left: auto;
   }
+}
 
-  @media (max-width: 719px) {
-    padding-inline: 14px;
+// On a phone, and in any window too low to spare the height, a screen scrolls as one piece.
+// Only its bar stays in sight; the figures, the list and the totals pass under it. A foot that
+// holds what can be done now (pay, change what is ticked) is `pinned` and stays at the bottom.
+@include viewport.flowing {
+  .screen {
+    // Whatever sticks inside the list (the head of its columns) stops under the bar.
+    --fcf-sticky-top: var(--fcf-head-height);
+
+    // Sideways nothing scrolls: the area Material keeps around a button for a finger reaches
+    // past the edge of the screen and would start a scrollbar for pixels nobody sees.
+    overflow: clip auto;
+    overscroll-behavior: contain;
+  }
+
+  .screen-head {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+  }
+
+  .screen-body {
+    flex: 1 0 auto;
+    overflow: visible;
+    scrollbar-gutter: auto;
+  }
+
+  .screen-foot {
+    border-top-color: var(--fcf-line-strong);
+    color: var(--fcf-ink-soft);
+
+    &.pinned {
+      position: sticky;
+      bottom: 0;
+      z-index: 3;
+      color: inherit;
+    }
   }
 }
 
 .page {
   width: min(100%, var(--fcf-page-width));
+}
+
+// A bar with something to choose besides the period (an account, a card) gives it a line of
+// its own under the title on a phone: what is chosen is read in full there, and what is done
+// with it sits at the end of that line.
+@include viewport.phone {
+  .screen:has(> .screen-head .second) {
+    --fcf-sticky-top: calc(var(--fcf-head-height) + 48px);
+  }
+
+  .screen-head:has(.second) {
+    flex-wrap: wrap;
+
+    .tools {
+      display: contents;
+    }
+
+    fcf-period-picker {
+      margin-left: auto;
+    }
+
+    .second {
+      display: flex;
+      flex: 1 0 calc(100% - 56px);
+      order: 1;
+      width: auto;
+      min-width: 0;
+      margin-bottom: 8px;
+
+      > * {
+        flex: 1;
+        min-width: 0;
+      }
+
+      fcf-option-filter {
+        display: flex;
+      }
+
+      .bar-control {
+        flex: 1;
+        min-width: 0;
+        padding: 0 10px;
+
+        .chevron {
+          display: inline-flex;
+          margin-left: auto;
+        }
+      }
+
+      fcf-option-filter .bar-control .summary {
+        display: inline;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+    }
+
+    .second-end {
+      order: 2;
+      margin-bottom: 8px;
+    }
+  }
 }
 
 // Figures side by side in a strip: a label over its amount, separated by hairlines.
@@ -138,26 +246,108 @@ main > :not(router-outlet, .offline) {
     }
   }
 
+  // Three figures that are read together fill the line: the last one closes it against the
+  // edge, on every size, and no rule is left standing before the gap.
+  @include viewport.beyond-phone {
+    &.one-line > .figure:nth-child(3):last-child {
+      margin-left: auto;
+      padding-right: 0;
+      text-align: right;
+    }
+
+    &.one-line > .figure:nth-child(2):nth-last-child(2) {
+      margin-right: 0;
+      border-right: 0;
+    }
+  }
+
   // On a phone the figures do not fit a line. Two columns, without the rules between them: a
-  // line that wraps leaves a rule standing at the end of each row, next to nothing.
-  @media (max-width: 599px) {
+  // line that wraps leaves a rule standing at the end of each row, next to nothing. Each is a
+  // name over its amount and no more: a note stays only where it is a warning.
+  @include viewport.phone {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 22px;
+    gap: 8px 16px;
+    padding-block: 10px;
 
     > .figure {
+      gap: 0;
       margin-right: 0;
-      padding-right: 0;
+      padding: 0;
       border-right: 0;
 
-      // The one at the end closes the strip: beside the last figure when there is room for it
-      // there, on a row of its own when there is not.
+      .label,
+      .note {
+        font-size: 0.78rem;
+      }
+
+      .value {
+        font-size: 1.07rem;
+      }
+
+      .note:not(.critical, .warning, .keep) {
+        display: none;
+      }
+
       &.end {
         margin-left: 0;
       }
 
-      &.end:nth-child(odd) {
+      // An odd one out closes the strip on a row of its own, its name beside its amount.
+      &:last-child:nth-child(odd):not(.one-line > .figure) {
+        flex-direction: row;
         grid-column: 1 / -1;
+        align-items: baseline;
+        justify-content: space-between;
+        text-align: left;
+      }
+    }
+
+    // Three figures that are read together share one line, a third of it each; what comes
+    // after them takes a half each. The amounts give up a little of their size for it.
+    &.one-line {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 8px 10px;
+
+      > .figure {
+        grid-column: span 2;
+        flex-direction: column;
+        align-items: stretch;
+        text-align: left;
+
+        .label {
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .value {
+          font-size: 1rem;
+          white-space: nowrap;
+        }
+      }
+
+      > .figure:nth-child(3),
+      > .figure.end {
+        text-align: right;
+      }
+
+      > .figure:nth-child(n + 4) {
+        grid-column: span 3;
+      }
+
+      > .figure:nth-child(4):last-child {
+        grid-column: 1 / -1;
+      }
+
+      // Figures that are read in pairs take half the line each, the second one against the edge.
+      > .figure.half {
+        grid-column: span 3;
+        text-align: left;
+      }
+
+      > .figure.half:nth-child(even) {
+        text-align: right;
       }
     }
   }
@@ -174,7 +364,27 @@ main > :not(router-outlet, .offline) {
 
 // What only a narrow window shows: a filter that, on a wide one, lives in the head of a column.
 .narrow-only {
-  @media (min-width: 900px) {
+  @include viewport.beyond-medium {
+    display: none !important;
+  }
+}
+
+// And what only a wide one shows: the words for what those columns are filtering.
+.wide-only {
+  @include viewport.medium-down {
+    display: none !important;
+  }
+}
+
+// What a phone has no room for, and what only a phone shows.
+.beyond-phone {
+  @include viewport.phone {
+    display: none !important;
+  }
+}
+
+.phone-only {
+  @include viewport.beyond-phone {
     display: none !important;
   }
 }
@@ -203,6 +413,55 @@ main > :not(router-outlet, .offline) {
 
   .chevron {
     color: var(--fcf-ink-faint);
+  }
+}
+
+// On the bar of a phone a control is what it takes to recognise it: a filter is its icon, which
+// wears the colour of the brand while it is narrowing the list.
+@include viewport.phone {
+  .screen-head .bar-control {
+    gap: 6px;
+    padding: 0 8px;
+
+    .chevron {
+      display: none;
+    }
+  }
+
+  .screen-head fcf-option-filter .bar-control .summary {
+    display: none;
+  }
+}
+
+// The filters a phone keeps behind the button at the end of their line: one under the other,
+// each as wide as the sheet.
+.filter-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+
+  > * {
+    display: flex;
+  }
+
+  fcf-option-filter {
+    display: flex;
+    flex: 1;
+  }
+
+  // Every control of the sheet reads from the same edge: its name on the left, the arrow on
+  // the right.
+  .bar-control {
+    flex: 1;
+    justify-content: flex-start;
+
+    .summary,
+    > span:first-of-type {
+      flex: 1;
+      max-width: none;
+      text-align: left;
+    }
   }
 }
 
@@ -276,6 +535,34 @@ main > :not(router-outlet, .offline) {
   padding: 14px 18px 18px;
 }
 
+// On a phone a sheet goes from edge to edge: a frame and a margin on each side would take a
+// tenth of the width from what is inside.
+@include viewport.phone {
+  .screen-body.padded .panel:not(.plain) {
+    margin-inline: calc(-1 * var(--fcf-gutter));
+    border-inline: 0;
+    border-radius: 0;
+  }
+
+  .panel-head {
+    padding: 12px var(--fcf-gutter) 0;
+  }
+
+  .panel-body {
+    padding: 10px var(--fcf-gutter) 14px;
+  }
+
+  .panel .list > li,
+  .panel .list > .list-row {
+    padding-inline: var(--fcf-gutter);
+
+    // The button that opens the menu of a line has its own margin around the three dots.
+    &:has(> fcf-row-actions) {
+      padding-right: 2px;
+    }
+  }
+}
+
 .grid {
   display: grid;
   gap: 16px;
@@ -316,6 +603,30 @@ main > :not(router-outlet, .offline) {
   > li:first-child,
   > .list-row:first-child {
     border-top: 0;
+  }
+
+  // A line that opens its record: the whole line takes the click, and its name is the button a
+  // keyboard reaches. What else can be done with it stays in the actions at its end.
+  > li.opens {
+    cursor: pointer;
+
+    &:hover {
+      background: var(--fcf-surface-sunken);
+    }
+  }
+
+  .open {
+    display: inline-block;
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    overflow: hidden;
+    text-align: start;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: bottom;
+    cursor: pointer;
   }
 
   .grow {
@@ -533,7 +844,7 @@ table.data {
     grid-column: 1 / -1;
   }
 
-  @media (max-width: 519px) {
+  @include viewport.phone {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -552,7 +863,7 @@ table.data {
     height: 48px;
   }
 
-  @media (max-width: 719px) {
+  @include viewport.phone {
     grid-auto-flow: row;
   }
 }

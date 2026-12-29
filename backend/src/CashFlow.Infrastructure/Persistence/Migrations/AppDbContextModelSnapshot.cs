@@ -530,27 +530,6 @@ namespace CashFlow.Infrastructure.Persistence.Migrations
                     b.ToTable("WorkspaceMembers", (string)null);
                 });
 
-            modelBuilder.Entity("CashFlow.Domain.Insights.IndexRate", b =>
-                {
-                    b.Property<string>("IndexCode")
-                        .HasMaxLength(10)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(10)");
-
-                    b.Property<short>("Year")
-                        .HasColumnType("smallint");
-
-                    b.Property<short>("Month")
-                        .HasColumnType("smallint");
-
-                    b.Property<decimal>("Rate")
-                        .HasColumnType("decimal(9,4)");
-
-                    b.HasKey("IndexCode", "Year", "Month");
-
-                    b.ToTable("IndexRates", (string)null);
-                });
-
             modelBuilder.Entity("CashFlow.Domain.Ledger.Account", b =>
                 {
                     b.Property<long>("AccountID")

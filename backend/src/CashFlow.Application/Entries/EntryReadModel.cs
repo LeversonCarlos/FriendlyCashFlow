@@ -24,7 +24,7 @@ public sealed class EntryMapper(Lookups lookups, DateConvention dates)
 
    private static EntryDto Map(Entry entry, Dictionary<long, Account> accounts, Dictionary<long, Category> categories, HashSet<long> open, DateOnly today)
    {
-      // A series without an end is stored a year ahead at a time: "3 of 12" would promise an end it does not have.
+      // A series without an end is stored a few months ahead at a time: "3 of 12" would promise an end it does not have.
       var total = entry.RecurrencyID is { } series && open.Contains(series) ? null : entry.RecurrencyTotal;
       var due = DateConvention.ToDate(entry.DueDate);
       var account = entry.AccountID.HasValue ? accounts.GetValueOrDefault(entry.AccountID.Value) : null;
@@ -33,7 +33,7 @@ public sealed class EntryMapper(Lookups lookups, DateConvention dates)
          entry.EntryID, entry.Kind, entry.Text,
          DateConvention.ToDate(entry.SearchDate), due, DateConvention.ToDate(entry.PayDate),
          entry.EntryValue, entry.SignedValue, entry.Paid, Overdue: !entry.Paid && due < today,
-         entry.AccountID, account?.Text, entry.CategoryID, category?.HierarchyText,
+         entry.AccountID, account?.Text, account?.Active ?? true, entry.CategoryID, category?.HierarchyText,
          entry.RecurrencyID, entry.RecurrencyItem, total, entry.IsTransfer ? entry.TransferID : null);
    }
 }
@@ -105,6 +105,13 @@ public static class EntryQueries
    /// <summary>Income and expense figures never count money that only moved between the user's own accounts.</summary>
    public static IQueryable<Entry> WithoutTransfers(this IQueryable<Entry> query) =>
       query.Where(x => x.TransferID == null || x.TransferID == "");
+
+   /// <summary>
+   /// Figures, charts and totals count the accounts in use. An account taken out of use keeps
+   /// its entries on the lists, and only there.
+   /// </summary>
+   public static IQueryable<Entry> InUse(this IQueryable<Entry> query, IQueryable<Account> accounts) =>
+      query.Where(x => accounts.Any(account => account.AccountID == x.AccountID && account.Active));
 
    public static IQueryable<Entry> Between(this IQueryable<Entry> query, DateTime start, DateTime end) =>
       query.Where(x => x.SearchDate >= start && x.SearchDate < end);
