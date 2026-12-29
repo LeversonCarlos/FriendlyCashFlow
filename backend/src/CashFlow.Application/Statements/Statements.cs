@@ -1,5 +1,6 @@
 using System.Text;
 using CashFlow.Application.Abstractions;
+using CashFlow.Application.Accounts;
 using CashFlow.Application.Assistant;
 using CashFlow.Application.Auditing;
 using CashFlow.Application.Common;
@@ -312,6 +313,7 @@ internal sealed class ApplyStatementHandler(
          switch (decision.Action.Trim().ToLowerInvariant())
          {
             case StatementDecision.Create:
+               account.InUse("accountId");
                var type = decision.Type == EntryType.Income ? EntryType.Income : EntryType.Expense;
                var due = dates.ToStored(decision.Date ?? dueDate);
                entry = Entry.Create(user.ResourceId, type, decision.Text!, decision.Value!.Value, due, account.AccountID);

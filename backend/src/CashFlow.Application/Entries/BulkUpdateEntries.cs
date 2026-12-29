@@ -1,4 +1,5 @@
 using CashFlow.Application.Abstractions;
+using CashFlow.Application.Accounts;
 using CashFlow.Application.Common;
 using CashFlow.Application.Ledger;
 using CashFlow.Domain;
@@ -88,8 +89,8 @@ internal sealed class BulkUpdateEntriesHandler(IAppDbContext db, PatternBook pat
       Category? target = null;
       if (changes.CategoryId is > 0 && !categories.TryGetValue(changes.CategoryId.Value, out target))
          throw Errors.Validation("changes.categoryId", "Categoria não encontrada.");
-      if (changes.AccountId.HasValue && !await db.Accounts.AnyAsync(x => x.AccountID == changes.AccountId, ct))
-         throw Errors.Validation("changes.accountId", "Conta não encontrada.");
+      if (changes.AccountId.HasValue)
+         (await db.Accounts.FirstOrDefaultAsync(x => x.AccountID == changes.AccountId, ct)).InUse("changes.accountId");
 
       // A transfer moves as a whole: the other leg comes along even when only one was selected.
       var otherLegs = await OtherLegsAsync(selected, ct);

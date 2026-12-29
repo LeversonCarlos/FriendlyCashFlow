@@ -124,6 +124,7 @@ internal static class Translations
       ["Informe o dia de vencimento da fatura."] = "Enter the day the invoice is due.",
       ["Já existe uma conta com este nome."] = "There is already an account with this name.",
       ["Conta não encontrada."] = "Account not found.",
+      ["A conta {0} está fora de uso e não recebe lançamentos novos."] = "The account {0} is out of use and takes no new entries.",
       ["Esta conta possui lançamentos. Desative-a para preservar o histórico."] = "This account has entries. Deactivate it instead, to keep the history.",
       ["Conta corrente"] = "Checking account",
       ["Carteira"] = "Wallet",

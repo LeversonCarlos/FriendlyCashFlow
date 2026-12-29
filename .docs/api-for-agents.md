@@ -159,7 +159,9 @@ Send `X-Operation-Id` and `X-Operation-Note` on the apply call, and when in doub
 `GET /budgets` the ceiling and the spending of each category in a month.
 
 Every figure, here and on the dashboard, counts the accounts in use. An account taken out of use
-keeps its entries on the statement and in the search, and leaves totals and charts.
+keeps its entries on the statement and in the search, and leaves totals and charts. It takes no
+new entry either: creating one there, transferring to or from it, or moving an entry to it answers
+400 on the account field. An import still brings its history.
 
 In the cash flow, `openingBalance` is what the accounts in use held before the period and each
 month has its `balance` at the end, counting what is still to be paid or received, besides
