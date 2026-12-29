@@ -195,5 +195,7 @@
     <button mat-menu-item type="button" (click)="signOut()">
       <fcf-icon name="sign-out" />{{ t('shell.signOut') }}
     </button>
+    <hr />
+    <div class="menu-caption foot">{{ t('shell.version', { number: version }) }}</div>
   </mat-menu>
 </div>

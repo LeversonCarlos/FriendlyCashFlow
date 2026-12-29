@@ -59,6 +59,8 @@ export interface StatementLine {
   amount: number;
   kind: 'purchase' | 'refund' | 'payment';
   installment?: { number: number; total: number };
+  /** The last four digits of the card, when the statement prints them. */
+  card?: string;
 }
 
 export interface ParsedStatement {

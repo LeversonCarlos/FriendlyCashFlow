@@ -59,7 +59,9 @@ filters `GET /workspace/audit` by `operationId`, `actor`, `tokenId`, `entity`, `
 and reverts with `POST /workspace/audit/undo` (`{ "operationId": "..." }` or `{ "ids": [...] }`,
 `dryRun: true` to see first). A change is not undone when the record was changed again afterwards:
 it is reported as a conflict and left alone. Changes to accounts and categories are logged but
-cannot be undone from the trail.
+cannot be undone from the trail. The before and after are kept for the retention of the
+installation (12 months unless it says otherwise): an older record stays in the trail with
+`undoable: false`, and an undo reports it as `notUndoable`.
 
 ## A good first minute
 
@@ -69,7 +71,7 @@ cannot be undone from the trail.
 | `GET /accounts`, `GET /categories` | the ids every entry refers to |
 | `GET /dashboard` | balance today and forecast for the end of the month per account, what is overdue, what is coming, the balance day by day for the next 30 days (`ahead`) and how the month stands against the budget (`budget`) |
 | `GET /insights/month` | indicators of a month, top expenses, budget and written insights |
-| `GET /entries/month?year=2026&month=12` | the statement of a month, with the running balance; repeat `accountIds=` to look at some accounts together |
+| `GET /entries/month?year=2026&month=12` | the statement of a month, with the running balance; repeat `accountIds=` to look at some accounts together. Without it every account is listed, the ones taken out of use included (`accountActive` false on their entries), and the totals and balances count the ones in use |
 | `GET /entries?text=...` | search across months. `text` is words the description must contain; repeat `texts=` to keep whole descriptions, `accountIds=` and `categoryIds=` for accounts and categories (`0` is "no category") |
 | `GET /entries/facets?text=...` | for the same filters, how many matches each account, each category and each description has (`texts`: the 200 most repeated). Each list is counted without its own filter, so it says what ticking another one would bring |
 | `GET /patterns?type=expense&text=...` | how the workspace usually records that description: reuse its category and account; `usualValue` comes only when its latest three entries repeat the same value |
@@ -128,8 +130,9 @@ Reconciling a statement takes three calls. Only the last one writes.
    (text copied from the PDF, or the content of a CSV/OFX), with `multipart/form-data` and a
    `file` (CSV, OFX, TXT or PDF, up to 5 MB), or with the file itself as the body and
    `?year=&month=`. The answer is a list of lines: `date`, `description`, `amount` (positive is a
-   charge, negative a credit), `kind` (`purchase`, `refund`, `payment`) and `installment` when
-   the description says "PARCELA 03/10". `year`/`month` are the invoice: they give the year to
+   charge, negative a credit), `kind` (`purchase`, `refund`, `payment`), `installment` when
+   the description says "PARCELA 03/10" and `card`, the last four digits of the card, when the
+   statement prints them (one invoice may hold the purchases of several cards). `year`/`month` are the invoice: they give the year to
    dates written as `dd/mm`. Add `"assisted": true` (or `?assisted=true` with a file) to have the
    language model of the workspace read it instead of the rules: the text of the statement is then
    sent to the host `GET /assistant` names, the answer says `format: "assistant"`, and the call
@@ -155,6 +158,11 @@ Send `X-Operation-Id` and `X-Operation-Note` on the apply call, and when in doub
 `GET /reports/cashflow`, `/reports/categories`, `/reports/net-worth` and
 `/reports/commitments` return the numbers behind the screens of the same name, and
 `GET /budgets` the ceiling and the spending of each category in a month.
+
+Every figure, here and on the dashboard, counts the accounts in use. An account taken out of use
+keeps its entries on the statement and in the search, and leaves totals and charts. It takes no
+new entry either: creating one there, transferring to or from it, or moving an entry to it answers
+400 on the account field. An import still brings its history.
 
 In the cash flow, `openingBalance` is what the accounts in use held before the period and each
 month has its `balance` at the end, counting what is still to be paid or received, besides

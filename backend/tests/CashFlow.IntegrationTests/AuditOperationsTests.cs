@@ -1,5 +1,6 @@
 using System.Net;
 using CashFlow.Api.Endpoints;
+using CashFlow.Application.Abstractions;
 using CashFlow.Application.ApiTokens;
 using CashFlow.Application.Auditing;
 using CashFlow.Application.Budgets;
@@ -11,6 +12,8 @@ using CashFlow.Application.Transfers;
 using CashFlow.Application.Workspaces;
 using CashFlow.Domain;
 using CashFlow.IntegrationTests.Support;
+using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CashFlow.IntegrationTests;
 
@@ -390,6 +393,42 @@ public class AuditOperationsTests(ApiFactory api)
 
    private static async Task<AuditDto> Last(ApiSession session, string action) =>
       (await session.Get<Paged<AuditDto>>("workspace/audit?pageSize=200")).Items.First(x => x.Action == action);
+
+   [Fact]
+   public async Task Past_the_retention_a_record_stays_in_the_trail_but_can_no_longer_be_undone()
+   {
+      var ana = await api.RegisterAsync();
+      var account = await ana.Account("Conta");
+      var rent = await ana.Expense(account.Id, 100m, Day, "Aluguel");
+      var old = await Last(ana, "entry.create");
+      var coffee = await ana.Expense(account.Id, 7m, Day, "Café");
+      var recent = await Last(ana, "entry.create");
+      await api.ExecuteAsync("UPDATE AuditLog SET At = DATEADD(month, -13, At) WHERE AuditLogID = @id", new SqlParameter("@id", old.Id));
+
+      // The age alone decides, before anything is removed: the record is listed with what it did, without an undo.
+      var listed = (await ana.Get<Paged<AuditDto>>("workspace/audit?pageSize=200")).Items;
+      Assert.Equal((1, false), (listed.Single(x => x.Id == old.Id).Changes, listed.Single(x => x.Id == old.Id).Undoable));
+      Assert.True(listed.Single(x => x.Id == recent.Id).Undoable);
+      var undoable = (await ana.Get<Paged<AuditDto>>("workspace/audit?undoable=true&pageSize=200")).Items;
+      Assert.Equal([recent.Id], undoable.Where(x => x.Action == "entry.create").Select(x => x.Id));
+      var rounds = (await ana.Get<Paged<OperationDto>>("workspace/audit/operations?pageSize=200")).Items;
+      Assert.Equal((1, 0), (rounds.Single(x => x.OperationId == old.OperationId).Changes, rounds.Single(x => x.OperationId == old.OperationId).Undoable));
+
+      var undo = await ana.Post<UndoResult>("workspace/audit/undo", new UndoRequest([old.Id, recent.Id]));
+      Assert.Equal((1, 0, 1), (undo.Undone, undo.Conflicts, undo.NotUndoable));
+      Assert.False(string.IsNullOrEmpty(undo.Items.Single(x => x.AuditId == old.Id).Reason));
+      Assert.Equal(100m, (await ana.Get<EntryDto>($"entries/{rent.Id}")).Value);
+      await ana.Fail(HttpStatusCode.NotFound, HttpMethod.Get, $"entries/{coffee.Id}");
+
+      // The daily routine lets go of the before and after of what is past the retention, and of nothing else.
+      await using (var scope = api.Services.CreateAsyncScope())
+         await scope.ServiceProvider.GetRequiredService<AuditRetention>().LetGoAsync(scope.ServiceProvider.GetRequiredService<IAppDbContext>());
+      const string kept = "SELECT COUNT(*) FROM AuditChanges WHERE AuditLogID = @id";
+      Assert.Equal(0, await api.QueryScalarAsync<int>(kept, new SqlParameter("@id", old.Id)));
+      Assert.Equal(1, await api.QueryScalarAsync<int>(kept, new SqlParameter("@id", recent.Id)));
+      var detail = await ana.Get<AuditDetailDto>($"workspace/audit/{old.Id}");
+      Assert.Equal((1, 0, false, false), (detail.Record.Changes, detail.Changes.Count, detail.Truncated, detail.Record.Undoable));
+   }
 
    private static Task<UndoResult> Undo(ApiSession session, AuditDto record) =>
       session.Post<UndoResult>("workspace/audit/undo", new UndoRequest([record.Id]));

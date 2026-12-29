@@ -7,11 +7,14 @@
 - Search across the years with bulk change and bulk delete
 - Credit cards as invoices, paid as one payment and checked against the statement of the bank
 - Statements read by a language model on request, with a provider and a key chosen per workspace
+- A statement that holds the purchases of several cards says which card each line was made with
 - Nine reports over any period, with the balance carried from before
 - Budget per category, in a screen and in a report of its own: each category against its own ceiling, month by month, and what was spent outside every ceiling
 - One category followed over the years
 - Series can be repriced, extended, given an end or have their end removed
 - API for programs and AI agents with tokens, rounds of work in the audit trail and undo
+- The audit trail keeps what an undo needs for 12 months, a limit each installation can change
+- An account taken out of use takes no new entry and leaves totals and charts; its entries stay on the lists
 - Import from CSV, pt-BR and en-US, light and dark, layouts for a phone
 - Registration can be closed for a published installation
 - A currency per workspace

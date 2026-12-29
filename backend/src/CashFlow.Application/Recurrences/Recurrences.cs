@@ -1,5 +1,6 @@
 using System.Globalization;
 using CashFlow.Application.Abstractions;
+using CashFlow.Application.Accounts;
 using CashFlow.Application.Common;
 using CashFlow.Application.Entries;
 using CashFlow.Application.Ledger;
@@ -144,6 +145,7 @@ internal sealed class SuggestFixedBillsHandler(IAppDbContext db, Lookups lookups
       var end = scheduler.ThisMonth;
       var start = end.AddMonths(-MonthsWatched);
       var uses = await db.Entries
+         .InUse(db.Accounts)
          .Where(x => x.PatternID != null && x.DueDate >= start && x.DueDate < end)
          .GroupBy(x => new { x.PatternID, x.DueDate.Year, x.DueDate.Month })
          .Select(g => new { g.Key.PatternID, Entries = g.Count() })
@@ -274,7 +276,10 @@ internal sealed class ExtendOpenSeriesHandler(IAppDbContext db, SeriesScheduler 
    public async Task<int> Handle(ExtendOpenSeriesCommand request, CancellationToken ct)
    {
       var horizon = scheduler.Horizon;
-      var open = await db.Recurrencies.Where(x => x.Count == 0 && x.EntryDate < horizon).ToListAsync(ct);
+      // A bill of an account taken out of use stops where it is: nothing new is written to that account.
+      var open = await db.Recurrencies
+         .Where(x => x.Count == 0 && x.EntryDate < horizon && db.Accounts.Any(account => account.AccountID == x.AccountID && account.Active))
+         .ToListAsync(ct);
       var created = 0;
 
       foreach (var series in open)
@@ -313,6 +318,7 @@ public sealed class SeriesScheduler(IAppDbContext db, ICurrentUser user, DateCon
    /// <param name="notBefore">Occurrences that would fall before this day are left out; the series keeps its day of the month.</param>
    public async Task<int> AppendAsync(Recurrency series, Entry last, Func<int, DateTime, bool> stop, CancellationToken ct, DateTime? notBefore = null)
    {
+      (await db.Accounts.FirstOrDefaultAsync(x => x.AccountID == series.AccountID, ct)).InUse("accountId");
       var category = last.CategoryID.HasValue ? await db.Categories.FirstOrDefaultAsync(x => x.CategoryID == last.CategoryID, ct) : null;
       var created = 0;
       var skipped = 0;

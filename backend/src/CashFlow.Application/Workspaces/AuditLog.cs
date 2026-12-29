@@ -1,5 +1,6 @@
 using System.Text.Json;
 using CashFlow.Application.Abstractions;
+using CashFlow.Application.Auditing;
 using CashFlow.Application.Common;
 using CashFlow.Domain;
 using CashFlow.Domain.Auditing;
@@ -14,7 +15,7 @@ namespace CashFlow.Application.Workspaces;
 /// <param name="OperationId">The round of work this record belongs to; see the <c>X-Operation-Id</c> header.</param>
 /// <param name="Changes">How many records were changed in a way that can be reverted.</param>
 /// <param name="Undone">How many of those changes were already reverted.</param>
-/// <param name="Undoable">There is still something to revert.</param>
+/// <param name="Undoable">There is still something to revert, and the record is inside the retention of the installation.</param>
 /// <param name="IsUndone">Everything this record changed was reverted.</param>
 public sealed record AuditDto(
    long Id, DateTime At, string Actor, string ActorName, long? TokenId, string Action, string? EntityId, string? Summary,
@@ -70,23 +71,23 @@ public sealed record GetAuditRecordQuery(long Id) : IQuery<AuditDetailDto>;
 [RequireRole(WorkspaceRole.Owner)]
 public sealed record ListOperationsQuery(AuditFilter Filter, int Page = 1, int PageSize = 50) : IQuery<Paged<OperationDto>>;
 
-internal sealed class ListAuditHandler(IAppDbContext db, DateConvention dates) : IRequestHandler<ListAuditQuery, Paged<AuditDto>>
+internal sealed class ListAuditHandler(IAppDbContext db, DateConvention dates, AuditRetention retention) : IRequestHandler<ListAuditQuery, Paged<AuditDto>>
 {
    public async Task<Paged<AuditDto>> Handle(ListAuditQuery request, CancellationToken ct)
    {
       var page = Math.Max(1, request.Page);
       var pageSize = Math.Clamp(request.PageSize, 1, 200);
-      var query = AuditQueries.Apply(db, request.Filter, dates);
+      var query = AuditQueries.Apply(db, request.Filter, dates, retention);
       var total = await query.CountAsync(ct);
       var rows = await query
          .OrderByDescending(x => x.AuditLogID)
          .Skip((page - 1) * pageSize).Take(pageSize)
          .ToListAsync(ct);
-      return new Paged<AuditDto>([.. rows.Select(AuditQueries.Map)], page, pageSize, total);
+      return new Paged<AuditDto>([.. rows.Select(x => AuditQueries.Map(x, retention))], page, pageSize, total);
    }
 }
 
-internal sealed class GetAuditRecordHandler(IAppDbContext db) : IRequestHandler<GetAuditRecordQuery, AuditDetailDto>
+internal sealed class GetAuditRecordHandler(IAppDbContext db, AuditRetention retention) : IRequestHandler<GetAuditRecordQuery, AuditDetailDto>
 {
    private const int MaxChanges = 500;
 
@@ -100,11 +101,12 @@ internal sealed class GetAuditRecordHandler(IAppDbContext db) : IRequestHandler<
          .ToListAsync(ct);
 
       return new AuditDetailDto(
-         AuditQueries.Map(record),
+         AuditQueries.Map(record, retention),
          [.. changes.Select(x => new AuditChangeDto(
             x.AuditChangeID, x.EntityType, x.EntityID, x.IsCreation ? "created" : x.IsRemoval ? "removed" : "updated",
             Parse(x.Before), Parse(x.After), x.UndoneAt.HasValue, x.RestoredAs))],
-         Truncated: record.ChangeCount > changes.Count);
+         // Fewer than the record counts also when its before and after were let go: that is not a cut.
+         Truncated: changes.Count == MaxChanges && record.ChangeCount > MaxChanges);
    }
 
    private static JsonElement? Parse(string? json)
@@ -115,13 +117,14 @@ internal sealed class GetAuditRecordHandler(IAppDbContext db) : IRequestHandler<
    }
 }
 
-internal sealed class ListOperationsHandler(IAppDbContext db, DateConvention dates) : IRequestHandler<ListOperationsQuery, Paged<OperationDto>>
+internal sealed class ListOperationsHandler(IAppDbContext db, DateConvention dates, AuditRetention retention) : IRequestHandler<ListOperationsQuery, Paged<OperationDto>>
 {
    public async Task<Paged<OperationDto>> Handle(ListOperationsQuery request, CancellationToken ct)
    {
       var page = Math.Max(1, request.Page);
       var pageSize = Math.Clamp(request.PageSize, 1, 200);
-      var query = AuditQueries.Apply(db, request.Filter, dates);
+      var query = AuditQueries.Apply(db, request.Filter, dates, retention);
+      var since = retention.Since;
 
       var operations = query.GroupBy(x => x.OperationID).Select(g => new
       {
@@ -132,7 +135,7 @@ internal sealed class ListOperationsHandler(IAppDbContext db, DateConvention dat
          LastAt = g.Max(x => x.At),
          Records = g.Count(),
          Changes = g.Sum(x => x.ChangeCount),
-         Undone = g.Sum(x => x.UndoneCount)
+         Undoable = g.Sum(x => x.At >= since ? x.ChangeCount - x.UndoneCount : 0)
       });
       var total = await operations.CountAsync(ct);
       var rows = await operations.OrderByDescending(x => x.LastId).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
@@ -152,7 +155,7 @@ internal sealed class ListOperationsHandler(IAppDbContext db, DateConvention dat
             return new OperationDto(
                row.OperationID, head.OperationNote, AuditQueries.ActorName((ActorType)head.ActorType), head.ActorName, AuditQueries.TokenId(head),
                DateTime.SpecifyKind(row.FirstAt, DateTimeKind.Utc), DateTime.SpecifyKind(row.LastAt, DateTimeKind.Utc),
-               row.Records, row.Changes, row.Changes - row.Undone,
+               row.Records, row.Changes, row.Undoable,
                [.. actions.Where(x => x.OperationID == row.OperationID).OrderByDescending(x => x.Count).ThenBy(x => x.Action).Select(x => new ActionCountDto(x.Action, x.Count))]);
          })],
          page, pageSize, total);
@@ -161,7 +164,7 @@ internal sealed class ListOperationsHandler(IAppDbContext db, DateConvention dat
 
 internal static class AuditQueries
 {
-   public static IQueryable<AuditLog> Apply(IAppDbContext db, AuditFilter filter, DateConvention dates)
+   public static IQueryable<AuditLog> Apply(IAppDbContext db, AuditFilter filter, DateConvention dates, AuditRetention retention)
    {
       var query = db.AuditLogs.AsNoTracking();
       if (filter.From is { } from)
@@ -197,13 +200,17 @@ internal static class AuditQueries
          query = query.Where(x => x.EntityID == text
             || (number != null && db.AuditChanges.Any(c => c.AuditLogID == x.AuditLogID && c.EntityID == number)));
       }
-      if (filter.Undoable is { } undoable) query = query.Where(x => x.ChangeCount > x.UndoneCount == undoable);
+      if (filter.Undoable is { } undoable)
+      {
+         var since = retention.Since;
+         query = query.Where(x => (x.ChangeCount > x.UndoneCount && x.At >= since) == undoable);
+      }
       return query;
    }
 
-   public static AuditDto Map(AuditLog x) => new(
+   public static AuditDto Map(AuditLog x, AuditRetention retention) => new(
       x.AuditLogID, DateTime.SpecifyKind(x.At, DateTimeKind.Utc), ActorName((ActorType)x.ActorType), x.ActorName, TokenId(x), x.Action, x.EntityID, x.Summary,
-      x.OperationID, x.OperationNote, x.ChangeCount, x.UndoneCount, x.CanBeUndone, x.ChangeCount > 0 && !x.CanBeUndone,
+      x.OperationID, x.OperationNote, x.ChangeCount, x.UndoneCount, x.CanBeUndone && retention.Holds(x.At), x.ChangeCount > 0 && !x.CanBeUndone,
       x.UndoneAt.HasValue ? DateTime.SpecifyKind(x.UndoneAt.Value, DateTimeKind.Utc) : null, x.UndoneByOperationID);
 
    public static long? TokenId(AuditLog x) =>

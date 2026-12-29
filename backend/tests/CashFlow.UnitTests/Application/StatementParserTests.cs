@@ -38,6 +38,67 @@ public class StatementParserTests
    }
 
    [Fact]
+   public void An_invoice_that_writes_a_dash_before_each_purchase_and_a_plus_before_the_payment_still_ends_with_charges_positive()
+   {
+      // The layout of a real invoice: a column left empty prints as a dash, and only what was paid carries a sign.
+      const string text = """
+         Despesas da fatura
+         CARTÃO 0000****1111
+         Data Movimentação Beneficiário Valor
+         15 de out. 2026 MERCADO EXEMPLO-5036 - R$ 93,75
+         20 de out. 2026 PAGTO DEBITO AUTOMATICO - + R$ 1.250,00
+         01 de nov. 2026 PADARIA EXEMPLO - R$ 36,99
+         Total CARTÃO 0000****1111 R$ 130,74
+         """;
+
+      var statement = StatementParser.Parse(text, new DateOnly(2026, 11, 1));
+
+      Assert.Equal(130.74m, statement.Total);
+      Assert.Equal(
+      [
+         new StatementLine(new DateOnly(2026, 10, 15), "MERCADO EXEMPLO-5036", 93.75m, "purchase", Card: "1111"),
+         new StatementLine(new DateOnly(2026, 10, 20), "PAGTO DEBITO AUTOMATICO", -1250m, "payment", Card: "1111"),
+         new StatementLine(new DateOnly(2026, 11, 1), "PADARIA EXEMPLO", 36.99m, "purchase", Card: "1111")
+      ], statement.Lines);
+   }
+
+   [Fact]
+   public void An_invoice_that_prints_the_card_before_each_shop_and_a_typographic_minus_on_the_payment_keeps_the_card_apart()
+   {
+      // The layout of a real invoice: the masked card comes before the shop, and what was paid has "−R$".
+      const string text = """
+         TRANSAÇÕES DE 14 NOV A 14 DEZ
+         Fulano Exemplo R$ 98,81
+         16 NOV •••• 1111 Streaming.Com R$ 44,90
+         16 NOV •••• 2222 Mercado*Exemplo R$ 53,91
+         Pagamentos -R$ 1.250,00
+         23 NOV Pagamento em 23 NOV −R$ 1.250,00
+         """;
+
+      var statement = StatementParser.Parse(text, new DateOnly(2026, 12, 1));
+
+      Assert.Equal(98.81m, statement.Total);
+      Assert.Equal(
+      [
+         new StatementLine(new DateOnly(2026, 11, 16), "Streaming.Com", 44.90m, "purchase", Card: "1111"),
+         new StatementLine(new DateOnly(2026, 11, 16), "Mercado*Exemplo", 53.91m, "purchase", Card: "2222"),
+         new StatementLine(new DateOnly(2026, 11, 23), "Pagamento em 23 NOV", -1250m, "payment")
+      ], statement.Lines);
+   }
+
+   [Fact]
+   public void A_file_with_a_space_or_a_typographic_minus_before_the_value_keeps_refunds_negative()
+   {
+      const string csv = "date,title,amount\n2026-11-12,Loja Exemplo,\"779,19\"\n2026-11-12,Corrida Exemplo,\"10,94\"\n2026-11-11,Ajuste a crédito,\"- 260,00\"\n2026-10-21,Pagamento recebido,\"− 1.250,00\"";
+
+      var statement = StatementParser.Parse(csv, new DateOnly(2026, 11, 1));
+
+      Assert.Equal([779.19m, 10.94m, -260m, -1250m], statement.Lines.Select(x => x.Amount));
+      Assert.Equal(["purchase", "purchase", "refund", "payment"], statement.Lines.Select(x => x.Kind));
+      Assert.Equal(530.13m, statement.Total);
+   }
+
+   [Fact]
    public void Dates_with_the_month_by_name_are_understood()
    {
       var statement = StatementParser.Parse("12 MAR SUPERMERCADO CENTRAL R$ 345,10\n3 de fevereiro de 2026 FARMACIA POPULAR 18,00\nSALDO ANTERIOR 900,00", March);

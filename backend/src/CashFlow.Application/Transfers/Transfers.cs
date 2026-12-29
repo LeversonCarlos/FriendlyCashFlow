@@ -1,4 +1,5 @@
 using CashFlow.Application.Abstractions;
+using CashFlow.Application.Accounts;
 using CashFlow.Application.Common;
 using CashFlow.Application.Ledger;
 using CashFlow.Domain;
@@ -52,6 +53,9 @@ internal sealed class UpdateTransferHandler(TransferLegs legs, AuditTrail audit,
       var input = request.Transfer;
       var (expense, income) = await legs.FindAsync(request.Id, ct);
       var (from, to) = await legs.AccountsAsync(input, ct);
+      // A transfer stays editable between the accounts it has; a leg does not move to an account out of use.
+      if (expense.AccountID != from.AccountID) from.InUse("fromAccountId");
+      if (income.AccountID != to.AccountID) to.InUse("toAccountId");
       var date = dates.ToStored(input.Date);
 
       expense.MoveToAccount(from.AccountID);
@@ -91,6 +95,8 @@ public sealed class TransferLegs(IAppDbContext db, Lookups lookups, ICurrentUser
    public async Task<(Entry Expense, Entry Income, Account From, Account To)> OpenAsync(TransferInput input, CancellationToken ct)
    {
       var (from, to) = await AccountsAsync(input, ct);
+      from.InUse("fromAccountId");
+      to.InUse("toAccountId");
       var transferId = Guid.NewGuid().ToString("N");
       var date = dates.ToStored(input.Date);
 

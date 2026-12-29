@@ -1,4 +1,5 @@
 using CashFlow.Application.Abstractions;
+using CashFlow.Application.Accounts;
 using CashFlow.Application.Common;
 using CashFlow.Application.Ledger;
 using CashFlow.Domain;
@@ -45,7 +46,7 @@ internal sealed class CreateEntriesHandler(
       {
          var field = request.Entries.Count == 1 ? string.Empty : $"entries[{i}].";
          var input = request.Entries[i];
-         if (!accounts.ContainsKey(input.AccountId)) throw Errors.Validation(field + "accountId", "Conta não encontrada.");
+         accounts.GetValueOrDefault(input.AccountId).InUse(field + "accountId");
          Category? category = null;
          if (input.CategoryId is > 0 && !categories.TryGetValue(input.CategoryId.Value, out category))
             throw Errors.Validation(field + "categoryId", "Categoria não encontrada.");

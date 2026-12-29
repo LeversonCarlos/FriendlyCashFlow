@@ -83,7 +83,7 @@ internal sealed class GetMonthInsightsHandler(
       var budgetSummary = budget.Budget > 0
          ? new BudgetSummaryDto(budget.Budget, budget.Spent, budget.Ratio, budget.Lines.Count(x => x.Type == EntryType.Expense && x.Budget > 0 && x.Spent > x.Budget))
          : null;
-      var uncategorized = await db.Entries.WithoutTransfers().Between(start, end).CountAsync(x => x.CategoryID == null, ct);
+      var uncategorized = await db.Entries.WithoutTransfers().InUse(db.Accounts).Between(start, end).CountAsync(x => x.CategoryID == null, ct);
 
       var insights = InsightAdvisor.Advise(kpis, bills, topExpenses, budgetSummary, uncategorized);
       return new MonthInsightsDto(start.Year, start.Month, kpis, accounts.Items, bills, topExpenses, cashflow, budgetSummary, insights);
@@ -120,6 +120,7 @@ internal sealed class GetMonthInsightsHandler(
       var from = today.ToDateTime(TimeOnly.MinValue);
       var until = from.AddDays(UpcomingDays + 1);
       var pending = await db.Entries.AsNoTracking()
+         .InUse(db.Accounts)
          .Where(x => !x.Paid && x.DueDate < until)
          .OrderBy(x => x.DueDate).ThenBy(x => x.EntryID)
          .Take(500)

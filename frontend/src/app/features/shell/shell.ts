@@ -20,6 +20,7 @@ import { filter } from 'rxjs';
 import { SessionResponse } from '../../core/api/models';
 import { WorkspaceApi } from '../../core/api/workspace.api';
 import { Session } from '../../core/auth/session';
+import { APP_VERSION } from '../../core/version';
 import { Catalog } from '../../core/ledger/catalog';
 import { Notifier } from '../../core/notifier';
 import { Preferences } from '../../core/preferences';
@@ -98,6 +99,7 @@ export class Shell {
   private readonly editor = inject(EntryEditor);
   private readonly window = inject(DOCUMENT).defaultView!;
   protected readonly session = inject(Session);
+  protected readonly version = APP_VERSION;
   protected readonly preferences = inject(Preferences);
   protected readonly viewport = inject(Viewport);
   protected readonly screenActions = inject(ScreenActions);

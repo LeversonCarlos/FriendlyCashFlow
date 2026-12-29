@@ -86,6 +86,8 @@ export interface Entry {
   overdue: boolean;
   accountId?: number | null;
   accountText?: string | null;
+  /** False when the account was taken out of use: the entry is listed and counted nowhere. */
+  accountActive?: boolean;
   categoryId?: number | null;
   categoryText?: string | null;
   recurrenceId?: number | null;

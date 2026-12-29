@@ -16,6 +16,7 @@ import { Formatter } from '../../core/format/formatter';
 import { Catalog } from '../../core/ledger/catalog';
 import { Loadable } from '../../core/loadable';
 import { Icon } from '../../shared/icon';
+import { ChangeGroup, ReadChange, groupChanges } from './audit-change-groups';
 import { LoadState } from '../../shared/load-state';
 import { AuditWords } from './audit-words';
 
@@ -28,13 +29,14 @@ interface Row {
   after: string;
 }
 
-interface ChangeView extends AuditChange {
-  rows: Row[];
-}
+/** On a phone the columns have no heading above them: these fields carry their name. */
+const NAMED = new Set(['dueDate', 'paid', 'payDate', 'count', 'initialDate']);
+const FIGURES = new Set(['dueDate', 'payDate', 'count', 'initialDate']);
 
 /**
  * One audit record opened: every record it changed, with what each field was before and what
- * it became. Fields that stayed the same are left out; they are not what the person came for.
+ * it became. One record alone has its fields down the page; several of a kind take a line each,
+ * with what they share said once above them. Fields that stayed the same are left out.
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -75,23 +77,105 @@ interface ChangeView extends AuditChange {
     .record {
       font-weight: 600;
     }
+    .change .facts {
+      margin: 0;
+      padding: 0 12px 10px;
+    }
     // Every record lines its columns up with the ones above and below.
-    table.data {
+    table.fields {
       table-layout: fixed;
     }
-    table.data th:first-child,
-    table.data td:first-child {
+    table.fields th:first-child,
+    table.fields td:first-child {
       width: 26%;
       color: var(--fcf-ink-soft);
     }
-    td.before {
+    td.before,
+    s {
       color: var(--fcf-ink-soft);
+    }
+    s {
+      margin-right: 6px;
     }
     td.after {
       font-weight: 500;
     }
     td {
       overflow-wrap: anywhere;
+    }
+    table.lines {
+      // Collapsed borders are drawn cell by cell and, on a half pixel, one column ends up a
+      // pixel below its neighbours.
+      border-collapse: separate;
+      border-spacing: 0;
+
+      th.id,
+      td.id {
+        width: 1%;
+        color: var(--fcf-ink-soft);
+        white-space: nowrap;
+      }
+      td.lead {
+        font-weight: 500;
+      }
+      td.num {
+        white-space: nowrap;
+        overflow-wrap: normal;
+      }
+      tr.undone td {
+        color: var(--fcf-ink-soft);
+      }
+    }
+    // No room for columns: each record is a short block, its name and its figure on the first
+    // line as on every list, the rest under them.
+    @media (max-width: 599px) {
+      table.lines {
+        display: block;
+
+        thead {
+          display: none;
+        }
+        tbody {
+          display: block;
+        }
+        tr {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) auto;
+          gap: 2px 12px;
+          padding: 9px 12px;
+          border-top: 1px solid var(--fcf-line);
+        }
+        td {
+          grid-column: 1;
+          padding: 0;
+          border: 0;
+          color: var(--fcf-ink-soft);
+          font-size: 0.86rem;
+        }
+        td[data-label]::before {
+          content: attr(data-label) ' ';
+        }
+        td.lead {
+          grid-row: 1;
+          color: var(--fcf-ink);
+          font-size: inherit;
+        }
+        td.figure {
+          grid-column: 2;
+          grid-row: 1;
+          color: var(--fcf-ink);
+          font-size: inherit;
+        }
+        td.id {
+          grid-column: 2;
+          grid-row: 2;
+          width: auto;
+          text-align: right;
+        }
+        td.state {
+          grid-column: 1 / -1;
+        }
+      }
     }
   `,
   template: `
@@ -130,7 +214,78 @@ interface ChangeView extends AuditChange {
           @if (loaded.changes.length === 0) {
             <p class="muted">{{ t('audit.nothingToCompare') }}</p>
           }
-          @for (change of changes(); track change.id) {
+          @for (group of groups(); track group.entity + group.kind) {
+            @if (group.lines.length > 1) {
+              <section class="change">
+                <header>
+                  <span class="record">{{
+                    t('audit.groups.' + group.entity + '.' + group.kind)
+                  }}</span>
+                </header>
+                @if (group.shared.length > 0) {
+                  <dl class="facts">
+                    @for (cell of group.shared; track cell.field) {
+                      <dt>{{ t('audit.fields.' + cell.field) }}</dt>
+                      <dd>
+                        @if (cell.before) {
+                          <s>{{ cell.before }}</s>
+                        }
+                        {{ cell.value }}
+                      </dd>
+                    }
+                  </dl>
+                }
+                <table class="data lines">
+                  <thead>
+                    <tr>
+                      <th class="id">{{ t('audit.number') }}</th>
+                      @for (field of group.columns; track field) {
+                        <th [class.end]="field === 'value'">{{ t('audit.fields.' + field) }}</th>
+                      }
+                      @if (group.marked) {
+                        <th></th>
+                      }
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (line of group.lines; track line.change.id) {
+                      <tr [class.undone]="line.change.undone">
+                        <td class="id num" [attr.data-label]="t('audit.number')">
+                          {{ line.change.entityId }}
+                        </td>
+                        @for (cell of line.cells; track cell.field; let first = $first) {
+                          <td
+                            [class]="look(cell.field, first)"
+                            [attr.data-label]="
+                              named(cell.field) ? t('audit.fields.' + cell.field) : null
+                            "
+                          >
+                            @if (cell.before) {
+                              <s>{{ cell.before }}</s>
+                            }
+                            {{ cell.value }}
+                          </td>
+                        }
+                        @if (group.marked) {
+                          <td class="state">
+                            @if (line.change.undone) {
+                              <span class="tag warning">{{ t('audit.undoneState') }}</span>
+                            }
+                            @if (line.change.restoredAs) {
+                              <span class="muted small">{{
+                                t('audit.restoredAs', { id: line.change.restoredAs })
+                              }}</span>
+                            }
+                          </td>
+                        }
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </section>
+            }
+          }
+          @for (change of alone(); track change.id) {
             <section class="change" [class.undone]="change.undone">
               <header>
                 <span class="record">
@@ -146,7 +301,7 @@ interface ChangeView extends AuditChange {
                   }}</span>
                 }
               </header>
-              <table class="data">
+              <table class="data fields">
                 <thead>
                   <tr>
                     <th>{{ t('audit.field') }}</th>
@@ -194,8 +349,24 @@ export class AuditDetailDialog {
 
   protected readonly undoThis = UNDO_THIS;
   protected readonly detail = new Loadable<AuditDetail>();
-  protected readonly changes = computed<ChangeView[]>(() =>
-    (this.detail.value()?.changes ?? []).map((change) => ({ ...change, rows: this.rows(change) })),
+  private readonly read = computed<ReadChange[]>(() =>
+    (this.detail.value()?.changes ?? []).map((change) => ({
+      id: change.id,
+      entity: change.entity,
+      entityId: change.entityId,
+      kind: change.kind,
+      undone: change.undone,
+      restoredAs: change.restoredAs,
+      before: this.readable(change.entity, change.before),
+      after: this.readable(change.entity, change.after),
+    })),
+  );
+  protected readonly groups = computed<ChangeGroup[]>(() => groupChanges(this.read()));
+  /** The records that are the only one of their kind in this change: fields down the page. */
+  protected readonly alone = computed(() =>
+    this.groups()
+      .filter((group) => group.lines.length === 1)
+      .map((group) => ({ ...group.lines[0].change, rows: this.rows(group.lines[0].change) })),
   );
 
   constructor() {
@@ -206,12 +377,24 @@ export class AuditDetailDialog {
     void this.detail.load(() => this.api.record(this.record.id));
   }
 
+  protected named(field: string): boolean {
+    return NAMED.has(field);
+  }
+
+  /** How a cell is set: the first names the record, the figure closes the line. */
+  protected look(field: string, first: boolean): string {
+    if (field === 'value') return 'end num figure';
+    return [first ? 'lead' : '', FIGURES.has(field) ? 'num' : ''].join(' ').trim();
+  }
+
   /** One row per field whose words differ between the two states. */
-  private rows(change: AuditChange): Row[] {
-    const before = this.readable(change.entity, change.before);
-    const after = this.readable(change.entity, change.after);
-    return Object.keys({ ...before, ...after })
-      .map((field) => ({ field, before: before[field] ?? '', after: after[field] ?? '' }))
+  private rows(change: ReadChange): Row[] {
+    return Object.keys({ ...change.before, ...change.after })
+      .map((field) => ({
+        field,
+        before: change.before[field] ?? '',
+        after: change.after[field] ?? '',
+      }))
       .filter((row) => row.before !== row.after);
   }
 

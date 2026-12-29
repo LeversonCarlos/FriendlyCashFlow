@@ -55,6 +55,22 @@ async function expectFixedFrame() {
   expect(sizes.screen).toBeLessThanOrEqual(sizes.window);
 }
 
+/**
+ * The invoice of the test card (closes on the 20th) that a purchase made today falls on: the
+ * one of this month, or the next once that one has closed. The screen opens on this month.
+ */
+function invoiceMonth(): string {
+  const now = new Date();
+  const month = new Date(now.getFullYear(), now.getMonth() + (now.getDate() > 20 ? 1 : 0), 1);
+  return `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, '0')}`;
+}
+
+/** The day that invoice is due (the 28th), as a person types it. */
+function invoiceDue(): string {
+  const [year, month] = invoiceMonth().split('-');
+  return `28/${month}/${year}`;
+}
+
 const monthLabels = () =>
   page.locator('fcf-chart svg text').filter({ hasText: /^[a-zç]{3}( \d\d)?$/ });
 
@@ -71,7 +87,7 @@ test('a new person signs up and is invited to the first entry', async () => {
 
 test('expenses and income are recorded with one key each and land on the statement', async () => {
   await page.goto('/entries');
-  await expect(page.getByText('Nada lançado neste mês')).toBeVisible();
+  await expect(page.getByText('Nada lançado neste período')).toBeVisible();
 
   await record('d', 'Mercado da semana', '100,00');
   await record('d', 'Padaria', '20,00');
@@ -79,7 +95,7 @@ test('expenses and income are recorded with one key each and land on the stateme
 
   await expect(page.getByText('Mercado da semana')).toBeVisible();
   await expect(page.getByText('Lançamentos: 3')).toBeVisible();
-  const summary = page.getByRole('region', { name: 'Resumo do mês' });
+  const summary = page.getByRole('group', { name: 'Resumo do mês' });
   await expect(summary).toContainText('1.000,00');
   await expect(summary).toContainText('120,00');
   await expectFixedFrame();
@@ -111,7 +127,7 @@ test('the headings of the month filter its lines, as in a spreadsheet', async ()
   await expect(page.getByText('2 de 3 lançamentos')).toBeVisible();
   await expect(page.getByText('Mercado da semana', { exact: true })).toBeHidden();
   // The figures of the month are still of the month, not of what is listed.
-  await expect(page.getByRole('region', { name: 'Resumo do mês' })).toContainText('120,00');
+  await expect(page.getByRole('group', { name: 'Resumo do mês' })).toContainText('120,00');
 
   await page.getByRole('button', { name: 'Limpar filtros' }).click();
   await expect(page.getByText('Lançamentos: 3')).toBeVisible();
@@ -222,7 +238,7 @@ test('a card has an invoice, and paying it is said as paying it', async () => {
   await page.goto('/entries');
   await record('d', 'Livraria', '80,00', 'Cartão Teste');
 
-  await page.goto('/cards');
+  await page.goto(`/cards?m=${invoiceMonth()}`);
   const invoice = page.getByRole('region', { name: 'Resumo da fatura' });
   await expect(invoice).toContainText('80,00');
   await expect(page.getByText('Livraria')).toBeVisible();
@@ -231,20 +247,22 @@ test('a card has an invoice, and paying it is said as paying it', async () => {
   await page.getByRole('button', { name: 'Pagar fatura' }).click();
   const payment = page.getByRole('dialog');
   await pick(payment, 'Pagar com', 'Conta corrente');
+  // A payment counts for the invoice it is made in the days of: the day it is due is one of them.
+  await payment.getByLabel('Data').fill(invoiceDue());
   await payment.getByRole('button', { name: 'Pagar fatura', exact: true }).click();
   await expect(payment).toBeHidden();
   await expect(page.getByText('Pago com Conta corrente')).toBeVisible();
 
   // On the statement the payment reads as what it was, not as a transfer between accounts.
-  await page.goto('/entries');
-  await expect(page.getByText('Pagamento de fatura')).toBeVisible();
+  await page.goto(`/entries?m=${invoiceMonth()}`);
+  await expect(page.getByRole('cell', { name: 'Pagamento de fatura', exact: true })).toBeVisible();
 });
 
 test('the bank statement of a card is read, reviewed, recorded and undone as one round', async () => {
   const today = new Date();
   const day = `${String(today.getDate()).padStart(2, '0')}/${String(today.getMonth() + 1).padStart(2, '0')}/${today.getFullYear()}`;
 
-  await page.goto('/cards');
+  await page.goto(`/cards?m=${invoiceMonth()}`);
   await page.getByRole('button', { name: 'Conferir fatura' }).click();
   const check = page.getByRole('dialog');
   await check
@@ -269,7 +287,7 @@ test('the bank statement of a card is read, reviewed, recorded and undone as one
   await undo.getByRole('button', { name: /^Desfazer \d+ alteraç/ }).click();
   await expect(undo).toBeHidden();
 
-  await page.goto('/cards');
+  await page.goto(`/cards?m=${invoiceMonth()}`);
   await expect(page.getByText('Livraria')).toBeVisible();
   await expect(page.getByText('POSTO DA ESQUINA')).toBeHidden();
 });
@@ -389,7 +407,7 @@ test('a bill that repeats can be given an end, and the home screen looks thirty 
 
   await page.goto('/recurrences');
   const series = page.getByRole('listitem').filter({ hasText: 'Internet de casa' });
-  await series.getByRole('button', { name: 'Revisar' }).click();
+  await series.getByRole('button', { name: 'Internet de casa' }).click();
   const review = page.getByRole('dialog');
   await review.getByRole('radio', { name: 'Termina depois de um número de lançamentos' }).check();
   await review.getByLabel('Total de lançamentos').fill('6');
@@ -424,13 +442,12 @@ test('the workspace is kept in one currency, and its owner changes it', async ()
   await page.getByRole('tab', { name: 'Espaço e pessoas' }).click();
   const currency = page.getByRole('combobox', { name: 'Moeda' });
   await expect(currency).toContainText('BRL');
-  await expect(page.getByText(/Valores aparecem como R\$\s1\.234,56/)).toBeVisible();
 
   await currency.click();
   await page.getByRole('option', { name: 'USD' }).click();
   await expect(page.getByText('Moeda alterada')).toBeVisible();
+  await expect(currency).toContainText('USD');
   // Nothing is converted: the same amounts are now read in the other currency, on every screen.
-  await expect(page.getByText(/Valores aparecem como US\$\s1\.234,56/)).toBeVisible();
   await page.goto('/');
   await expect(page.getByText(/US\$\s/).first()).toBeVisible();
   await expect(page.getByText(/(?<!US)R\$\s/)).toHaveCount(0);
@@ -439,7 +456,9 @@ test('the workspace is kept in one currency, and its owner changes it', async ()
   await page.getByRole('tab', { name: 'Espaço e pessoas' }).click();
   await page.getByRole('combobox', { name: 'Moeda' }).click();
   await page.getByRole('option', { name: 'BRL' }).click();
-  await expect(page.getByText(/Valores aparecem como R\$\s1\.234,56/)).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Moeda' })).toContainText('BRL');
+  await page.goto('/');
+  await expect(page.getByText(/(?<!US)R\$\s/).first()).toBeVisible();
 });
 
 test('the language is the one of the browser', async ({ browser }) => {

@@ -27,6 +27,7 @@ public static class DependencyInjection
          .Validate(x => x.JwtSecret.Length >= 32, "Auth:JwtSecret must have at least 32 characters. Set it with the Auth__JwtSecret environment variable, or name a file for the installation to keep its own in Auth__JwtSecretFile.")
          .ValidateOnStart();
       services.AddOptions<CompatibilityOptions>().Bind(configuration.GetSection(CompatibilityOptions.Section));
+      services.AddOptions<AuditOptions>().Bind(configuration.GetSection(AuditOptions.Section));
 
       var connectionString = configuration.GetConnectionString(ConnectionStringName)
          ?? throw new InvalidOperationException($"Connection string '{ConnectionStringName}' is not configured.");

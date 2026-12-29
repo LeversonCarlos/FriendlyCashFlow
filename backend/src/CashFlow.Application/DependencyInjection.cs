@@ -41,6 +41,7 @@ public static class DependencyInjection
       services.AddScoped<LedgerChanges>();
       services.AddScoped<LedgerReconciler>();
       services.AddScoped<AuditTrail>();
+      services.AddSingleton<AuditRetention>();
       services.AddScoped<Lookups>();
       services.AddScoped<PatternBook>();
       services.AddScoped<EntryMapper>();

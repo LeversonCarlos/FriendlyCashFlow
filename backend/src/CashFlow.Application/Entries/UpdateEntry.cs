@@ -1,4 +1,5 @@
 using CashFlow.Application.Abstractions;
+using CashFlow.Application.Accounts;
 using CashFlow.Application.Common;
 using CashFlow.Application.Ledger;
 using CashFlow.Domain;
@@ -24,7 +25,9 @@ internal sealed class UpdateEntryHandler(IAppDbContext db, PatternBook patterns,
       if (entry.IsTransfer) throw Errors.Validation("id", "Transferências são alteradas pela rota de transferências.");
       if (input.Type != entry.Kind) throw Errors.Validation("type", "O tipo de um lançamento não pode ser alterado.");
 
-      if (!await db.Accounts.AnyAsync(x => x.AccountID == input.AccountId, ct)) throw Errors.Validation("accountId", "Conta não encontrada.");
+      // An entry stays editable where it is; moving it to an account out of use would be a new entry there.
+      var account = await db.Accounts.FirstOrDefaultAsync(x => x.AccountID == input.AccountId, ct);
+      if (account is null || entry.AccountID != input.AccountId) account.InUse("accountId");
       Category? category = null;
       if (input.CategoryId is > 0)
          category = await db.Categories.FirstOrDefaultAsync(x => x.CategoryID == input.CategoryId, ct)
