@@ -1,3 +1,4 @@
+using System.Globalization;
 using CashFlow.Application.Abstractions;
 using CashFlow.Application.Common;
 using CashFlow.Application.Entries;
@@ -21,6 +22,33 @@ public sealed record RecurrenceDto(
 /// <param name="ActiveOnly">Only series that still have pending occurrences.</param>
 public sealed record ListRecurrencesQuery(bool ActiveOnly = true) : IQuery<IReadOnlyList<RecurrenceDto>>;
 
+/// <summary>Series that are over, the latest to end first, a page at a time.</summary>
+/// <param name="Text">Words to find in the description, the category or the account; all of them must be there.</param>
+public sealed record ListEndedRecurrencesQuery(int Skip = 0, int Take = 20, string? Text = null) : IQuery<EndedRecurrencesDto>;
+
+/// <param name="Total">How many series are over and match what was asked, whatever the page.</param>
+public sealed record EndedRecurrencesDto(int Total, IReadOnlyList<RecurrenceDto> Items);
+
+/// <summary>
+/// Bills that came almost every month of the last year, once a month, and are not a series without end:
+/// what could be scheduled by itself from now on.
+/// </summary>
+public sealed record SuggestFixedBillsQuery : IQuery<IReadOnlyList<FixedBillSuggestion>>;
+
+/// <param name="Months">In how many of the last twelve months it came.</param>
+/// <param name="Value">What its latest entry is worth: the value the next ones are scheduled with.</param>
+/// <param name="RecurrenceId">The series its latest entry belongs to, when it belongs to one.</param>
+public sealed record FixedBillSuggestion(
+   long PatternId, string Text, EntryType Type, long? CategoryId, string? CategoryText, long AccountId, string? AccountText,
+   int Months, decimal Value, DateOnly LastDueDate, long? RecurrenceId);
+
+/// <summary>
+/// Makes a bill go on by itself, from its latest entry: the series that entry belongs to loses its end,
+/// or a monthly series without end starts at it.
+/// </summary>
+[RequireRole(WorkspaceRole.Editor)]
+public sealed record MakeFixedBillCommand(long PatternId) : ICommand<Unit>;
+
 /// <summary>Stops a series: pending occurrences from today on are removed and nothing else is scheduled.</summary>
 [RequireRole(WorkspaceRole.Editor)]
 public sealed record EndRecurrenceCommand(long Id) : ICommand<Unit>;
@@ -34,13 +62,17 @@ public sealed record EndRecurrenceCommand(long Id) : ICommand<Unit>;
 [RequireRole(WorkspaceRole.Editor)]
 public sealed record ChangeRecurrenceCommand(long Id, int? Count = null, decimal? Value = null) : ICommand<Unit>;
 
-/// <summary>Keeps open-ended series scheduled one year ahead. Safe to run at any time.</summary>
+/// <summary>Keeps open-ended series scheduled three months ahead. Safe to run at any time.</summary>
 [RequireRole(WorkspaceRole.Editor)]
 public sealed record ExtendOpenSeriesCommand : ICommand<int>;
 
 internal sealed class ListRecurrencesHandler(IAppDbContext db, Lookups lookups) : IRequestHandler<ListRecurrencesQuery, IReadOnlyList<RecurrenceDto>>
 {
-   public async Task<IReadOnlyList<RecurrenceDto>> Handle(ListRecurrencesQuery request, CancellationToken ct)
+   public async Task<IReadOnlyList<RecurrenceDto>> Handle(ListRecurrencesQuery request, CancellationToken ct) =>
+      [.. (await ReadAsync(db, lookups, ct)).Where(x => !request.ActiveOnly || x.Remaining > 0)];
+
+   /// <summary>Every series: what is running first, by what comes next; then what is over, the latest to end first.</summary>
+   internal static async Task<List<RecurrenceDto>> ReadAsync(IAppDbContext db, Lookups lookups, CancellationToken ct)
    {
       var progress = await db.Entries
          .Where(x => x.RecurrencyID != null)
@@ -65,8 +97,7 @@ internal sealed class ListRecurrencesHandler(IAppDbContext db, Lookups lookups) 
       return [.. series
          .Where(x => progress.ContainsKey(x.Series.RecurrencyID))
          .Select(x => (Row: x, Progress: progress[x.Series.RecurrencyID]))
-         .Where(x => !request.ActiveOnly || x.Progress.Remaining > 0)
-         .OrderBy(x => x.Progress.NextDue ?? DateTime.MaxValue).ThenBy(x => x.Row.Text)
+         .OrderBy(x => x.Progress.NextDue ?? DateTime.MaxValue).ThenByDescending(x => x.Progress.LastDue).ThenBy(x => x.Row.Text)
          .Select(x => new RecurrenceDto(
             x.Row.Series.RecurrencyID, x.Row.Text, (EntryType)x.Row.PatternType,
             x.Row.CategoryID, categories.GetValueOrDefault(x.Row.CategoryID)?.HierarchyText,
@@ -75,6 +106,108 @@ internal sealed class ListRecurrencesHandler(IAppDbContext db, Lookups lookups) 
             LedgerRules.MonthlyEquivalent(x.Row.Series.EntryValue, x.Row.Series.Frequency),
             x.Progress.Total, x.Progress.Remaining, x.Progress.RemainingValue,
             DateConvention.ToDate(x.Progress.NextDue), DateConvention.ToDate(x.Progress.LastDue)))];
+   }
+}
+
+internal sealed class ListEndedRecurrencesHandler(IAppDbContext db, Lookups lookups) : IRequestHandler<ListEndedRecurrencesQuery, EndedRecurrencesDto>
+{
+   public const int LargestPage = 100;
+
+   public async Task<EndedRecurrencesDto> Handle(ListEndedRecurrencesQuery request, CancellationToken ct)
+   {
+      var terms = (request.Text ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+      var ended = (await ListRecurrencesHandler.ReadAsync(db, lookups, ct))
+         .Where(x => x.Remaining == 0 && terms.All(term => Has(x.Text, term) || Has(x.CategoryText, term) || Has(x.AccountText, term)))
+         .ToList();
+      return new EndedRecurrencesDto(ended.Count, [.. ended.Skip(Math.Max(0, request.Skip)).Take(Math.Clamp(request.Take, 1, LargestPage))]);
+   }
+
+   /// <summary>Whatever the case and the accents it was typed with.</summary>
+   private static bool Has(string? text, string term) =>
+      text is not null && CultureInfo.InvariantCulture.CompareInfo.IndexOf(text, term, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0;
+}
+
+internal sealed class SuggestFixedBillsHandler(IAppDbContext db, Lookups lookups, SeriesScheduler scheduler)
+   : IRequestHandler<SuggestFixedBillsQuery, IReadOnlyList<FixedBillSuggestion>>
+{
+   /// <summary>The months looked at, ending at the one before the current.</summary>
+   public const int MonthsWatched = 12;
+
+   /// <summary>In how many of them a bill must have come.</summary>
+   public const int MonthsPresent = 10;
+
+   /// <summary>A bill comes once a month; now and then two fall in the same one. More than that is shopping, not a bill.</summary>
+   public const int SpareEntries = 2;
+
+   public async Task<IReadOnlyList<FixedBillSuggestion>> Handle(SuggestFixedBillsQuery request, CancellationToken ct)
+   {
+      var end = scheduler.ThisMonth;
+      var start = end.AddMonths(-MonthsWatched);
+      var uses = await db.Entries
+         .Where(x => x.PatternID != null && x.DueDate >= start && x.DueDate < end)
+         .GroupBy(x => new { x.PatternID, x.DueDate.Year, x.DueDate.Month })
+         .Select(g => new { g.Key.PatternID, Entries = g.Count() })
+         .ToListAsync(ct);
+      var months = uses
+         .GroupBy(x => x.PatternID!.Value)
+         .Where(g => g.Count() >= MonthsPresent && g.Sum(x => x.Entries) <= g.Count() + SpareEntries)
+         .ToDictionary(g => g.Key, g => g.Count());
+      if (months.Count == 0) return [];
+
+      var ids = months.Keys.ToArray();
+      var alreadyFixed = await db.Recurrencies.Where(x => x.Count == 0 && ids.Contains(x.PatternID)).Select(x => x.PatternID).ToListAsync(ct);
+      var latest = await db.Patterns.AsNoTracking()
+         .Where(pattern => ids.Contains(pattern.PatternID) && !alreadyFixed.Contains(pattern.PatternID))
+         .SelectMany(pattern => db.Entries
+            .Where(x => x.PatternID == pattern.PatternID)
+            .OrderByDescending(x => x.DueDate).ThenByDescending(x => x.EntryID)
+            .Take(1)
+            .Select(x => new { pattern.PatternID, pattern.Text, pattern.Type, pattern.CategoryID, AccountID = x.AccountID ?? 0, x.EntryValue, x.DueDate, x.RecurrencyID }))
+         .ToListAsync(ct);
+
+      var accounts = await lookups.AccountsAsync(ct);
+      var categories = await lookups.CategoriesAsync(ct);
+      return [.. latest
+         .OrderBy(x => x.Text)
+         .Select(x => new FixedBillSuggestion(
+            x.PatternID, x.Text, (EntryType)x.Type, x.CategoryID, categories.GetValueOrDefault(x.CategoryID)?.HierarchyText,
+            x.AccountID, accounts.GetValueOrDefault(x.AccountID)?.Text, months[x.PatternID], x.EntryValue,
+            DateConvention.ToDate(x.DueDate), x.RecurrencyID is > 0 ? x.RecurrencyID : null))];
+   }
+}
+
+internal sealed class MakeFixedBillHandler(IAppDbContext db, SeriesScheduler scheduler, ICurrentUser user, AuditTrail audit)
+   : IRequestHandler<MakeFixedBillCommand, Unit>
+{
+   public async Task<Unit> Handle(MakeFixedBillCommand request, CancellationToken ct)
+   {
+      var last = await db.Entries
+         .Where(x => x.PatternID == request.PatternId)
+         .OrderByDescending(x => x.DueDate).ThenByDescending(x => x.EntryID)
+         .FirstOrDefaultAsync(ct) ?? throw Errors.NotFound("Descrição");
+
+      Recurrency series;
+      List<Entry> entries;
+      if (last.RecurrencyID is > 0)
+      {
+         series = await db.Recurrencies.FirstOrDefaultAsync(x => x.RecurrencyID == last.RecurrencyID, ct) ?? throw Errors.NotFound("Recorrência");
+         if (series.IsOpenEnded) return Unit.Value;
+         entries = await db.Entries.Where(x => x.RecurrencyID == series.RecurrencyID).OrderBy(x => x.DueDate).ThenBy(x => x.EntryID).ToListAsync(ct);
+      }
+      else
+      {
+         // Typed month after month until now: the latest one becomes the first of its series.
+         series = Recurrency.Start(user.ResourceId, request.PatternId, last.AccountID ?? throw Errors.NotFound("Conta"), last.EntryValue, RecurrenceType.Monthly, 0, last.DueDate, last.DueDate);
+         db.Recurrencies.Add(series);
+         await db.SaveChangesAsync(ct); // the entries need the id of their series
+         last.JoinSeries(series.RecurrencyID);
+         entries = [last];
+      }
+
+      var added = await scheduler.GoOnAsync(series, entries, ct);
+      audit.Record("recurrence.change", series.RecurrencyID,
+         Loc.T("{0} · {1} lançamentos criados, {2} removidos", Loc.Money(series.EntryValue), added, 0));
+      return Unit.Value;
    }
 }
 
@@ -113,12 +246,16 @@ internal sealed class ChangeRecurrenceHandler(IAppDbContext db, SeriesScheduler 
       var removed = 0;
       if (request.Count is { } count && count != series.Count)
       {
-         series.Resize(count);
-         if (count == 0) added = await scheduler.AppendAsync(series, entries[^1], (_, due) => due >= scheduler.Horizon, ct);
-         else if (count > entries.Count) added = await scheduler.AppendAsync(series, entries[^1], (number, _) => number > count - entries.Count, ct);
+         if (count == 0) added = await scheduler.GoOnAsync(series, entries, ct);
+         else if (count > entries.Count)
+         {
+            series.Resize(count);
+            added = await scheduler.AppendAsync(series, entries[^1], (number, _) => number > count - entries.Count, ct, SeriesScheduler.Floor(entries, scheduler.ThisMonth));
+         }
          else
          {
             // The series shrinks from its end, and what was settled happened: it is not taken back from here.
+            series.Resize(count);
             var surplus = entries.Skip(count).ToList();
             if (surplus.Any(x => x.Paid)) throw Errors.Validation("count", "Não é possível reduzir para {0}: há lançamentos já pagos depois desse número.", count);
             db.Entries.RemoveRange(surplus);
@@ -155,15 +292,36 @@ public sealed class SeriesScheduler(IAppDbContext db, ICurrentUser user, DateCon
    /// <summary>How far ahead an open-ended series is kept scheduled.</summary>
    public DateTime Horizon => dates.Today.AddMonths(CreateEntriesHandler.OpenSeriesHorizon).ToDateTime(TimeOnly.MinValue);
 
+   /// <summary>The first day of the current month.</summary>
+   public DateTime ThisMonth => new DateOnly(dates.Today.Year, dates.Today.Month, 1).ToDateTime(TimeOnly.MinValue);
+
+   /// <summary>
+   /// A series that was over goes on from this month: the months nobody scheduled stay empty.
+   /// One still running goes on from its last occurrence, whenever that is.
+   /// </summary>
+   public static DateTime? Floor(IReadOnlyCollection<Entry> entries, DateTime thisMonth) => entries.All(x => x.Paid) ? thisMonth : null;
+
+   /// <summary>Takes the end away from a series and schedules it as far ahead as one born without end.</summary>
+   /// <param name="entries">Its entries, in the order of the schedule.</param>
+   public Task<int> GoOnAsync(Recurrency series, IReadOnlyList<Entry> entries, CancellationToken ct)
+   {
+      series.Resize(0);
+      return AppendAsync(series, entries[^1], (_, due) => due >= Horizon, ct, Floor(entries, ThisMonth));
+   }
+
    /// <param name="stop">Given the number of the new occurrence (from 1) and its due date, tells that the series ends before it.</param>
-   public async Task<int> AppendAsync(Recurrency series, Entry last, Func<int, DateTime, bool> stop, CancellationToken ct)
+   /// <param name="notBefore">Occurrences that would fall before this day are left out; the series keeps its day of the month.</param>
+   public async Task<int> AppendAsync(Recurrency series, Entry last, Func<int, DateTime, bool> stop, CancellationToken ct, DateTime? notBefore = null)
    {
       var category = last.CategoryID.HasValue ? await db.Categories.FirstOrDefaultAsync(x => x.CategoryID == last.CategoryID, ct) : null;
       var created = 0;
+      var skipped = 0;
+      if (notBefore is { } floor)
+         while (LedgerRules.Occurrence(last.DueDate, series.Frequency, skipped + 1) < floor) skipped++;
 
       for (var number = 1; number <= Recurrency.MaxOccurrences; number++)
       {
-         var due = LedgerRules.Occurrence(last.DueDate, series.Frequency, number);
+         var due = LedgerRules.Occurrence(last.DueDate, series.Frequency, skipped + number);
          if (stop(number, due)) break;
          var next = Entry.Create(user.ResourceId, last.Kind, last.Text, series.EntryValue, due, series.AccountID);
          next.Describe(last.Text, category, category is null ? null : series.PatternID);

@@ -31,8 +31,8 @@ internal sealed class CreateEntriesHandler(
    IAppDbContext db, ICurrentUser user, PatternBook patterns, EntryMapper mapper, AuditTrail audit, DateConvention dates)
    : IRequestHandler<CreateEntriesCommand, IReadOnlyList<EntryDto>>
 {
-   /// <summary>How many occurrences of an open-ended series are scheduled ahead.</summary>
-   public const int OpenSeriesHorizon = 12;
+   /// <summary>How many months ahead an open-ended series is kept scheduled.</summary>
+   public const int OpenSeriesHorizon = 3;
 
    public async Task<IReadOnlyList<EntryDto>> Handle(CreateEntriesCommand request, CancellationToken ct)
    {
@@ -62,6 +62,15 @@ internal sealed class CreateEntriesHandler(
       return await mapper.MapAsync(heads, ct);
    }
 
+   /// <summary>A series without end is born with what falls before its horizon, and at least its first occurrence.</summary>
+   private int OpenOccurrences(DateTime firstDue, RecurrenceType frequency)
+   {
+      var horizon = dates.Today.AddMonths(OpenSeriesHorizon).ToDateTime(TimeOnly.MinValue);
+      var occurrences = 1;
+      while (occurrences < Recurrency.MaxOccurrences && LedgerRules.Occurrence(firstDue, frequency, occurrences) < horizon) occurrences++;
+      return occurrences;
+   }
+
    private async Task<List<Entry>> BuildAsync(EntryInput input, Category? category, CancellationToken ct)
    {
       var firstDue = dates.ToStored(input.DueDate);
@@ -72,7 +81,7 @@ internal sealed class CreateEntriesHandler(
       if (input.Recurrence is not { } recurrence) return [first];
 
       if (patternId is null) throw Errors.Validation("categoryId", "Lançamentos recorrentes precisam de uma categoria.");
-      var occurrences = recurrence.Count == 0 ? OpenSeriesHorizon : recurrence.Count;
+      var occurrences = recurrence.Count == 0 ? OpenOccurrences(firstDue, recurrence.Type) : recurrence.Count;
       var lastDue = LedgerRules.Occurrence(firstDue, recurrence.Type, occurrences - 1);
       var values = recurrence.SplitTotal && recurrence.Count > 0
          ? LedgerRules.SplitInstallments(first.EntryValue, occurrences)

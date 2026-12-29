@@ -13,7 +13,11 @@
     "tryAgain": "Tentar de novo",
     "undo": "Desfazer",
     "year": "Ano",
-    "actionsOf": "Ações de {{name}}"
+    "actionsOf": "Ações de {{name}}",
+    "show": "Mostrar",
+    "hide": "Ocultar",
+    "showMore": "Mostrar mais",
+    "find": "Buscar"
   },
   "errors": {
     "loadTitle": "Não deu para carregar",
@@ -362,23 +366,16 @@
   },
   "recurrences": {
     "title": "Recorrências",
-    "showEnded": "Mostrar as encerradas",
-    "fixedMonthly": "Contas fixas por mês",
-    "fixedMonthlyNote": "Despesas que se repetem sem data para acabar",
+    "fixedMonthly": "Fixas por mês",
     "installmentsMonthly": "Parcelas por mês",
-    "installmentsMonthlyNote": "Compras parceladas em andamento",
-    "stillToPay": "Ainda a pagar em parcelas",
-    "stillToPayNote": "Soma das parcelas que faltam",
+    "stillToPay": "Parcelas a pagar",
     "fixedTitle": "Contas fixas",
-    "fixedHint": "Seguem sendo lançadas até você encerrar",
     "installmentsTitle": "Parcelados",
-    "installmentsHint": "Terminam na última parcela",
     "next": "próximo em {{date}}",
-    "finished": "encerrada",
+    "finished": "até {{date}}",
     "progress": "{{done}} de {{total}} já lançadas",
     "remaining": "faltam {{value}}",
     "end": "Encerrar",
-    "endTooltip": "Para de lançar daqui para a frente",
     "ended": "Recorrência encerrada",
     "emptyTitle": "Nada se repete ainda",
     "empty": "Ao lançar, marque “Repete ou é parcelado” para criar uma conta fixa ou um parcelamento.",
@@ -390,7 +387,6 @@
     "overdueSince": "vencido desde {{date}}",
     "review": {
       "action": "Revisar",
-      "tooltip": "Mudar o valor, o número de parcelas ou se tem fim",
       "title": "Revisar “{{name}}”",
       "value": "Valor de cada lançamento em aberto",
       "valueHint": "O que já foi pago fica como está.",
@@ -404,6 +400,13 @@
       "willEnd": "Ficam {{open}} em aberto, somando {{value}}.",
       "willEndNow": "Os lançamentos em aberto são removidos: a série termina no que já foi realizado.",
       "saved": "Série atualizada"
+    },
+    "endedTitle": "Encerradas",
+    "suggest": {
+      "title": "Sugestões de contas fixas",
+      "months": "{{count}} de 12 meses",
+      "done": "Conta fixa criada",
+      "make": "Tornar fixa"
     }
   },
   "reports": {

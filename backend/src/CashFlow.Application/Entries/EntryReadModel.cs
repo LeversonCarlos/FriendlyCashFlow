@@ -24,7 +24,7 @@ public sealed class EntryMapper(Lookups lookups, DateConvention dates)
 
    private static EntryDto Map(Entry entry, Dictionary<long, Account> accounts, Dictionary<long, Category> categories, HashSet<long> open, DateOnly today)
    {
-      // A series without an end is stored a year ahead at a time: "3 of 12" would promise an end it does not have.
+      // A series without an end is stored a few months ahead at a time: "3 of 12" would promise an end it does not have.
       var total = entry.RecurrencyID is { } series && open.Contains(series) ? null : entry.RecurrencyTotal;
       var due = DateConvention.ToDate(entry.DueDate);
       var account = entry.AccountID.HasValue ? accounts.GetValueOrDefault(entry.AccountID.Value) : null;

@@ -13,7 +13,11 @@
     "tryAgain": "Try again",
     "undo": "Undo",
     "year": "Year",
-    "actionsOf": "Actions for {{name}}"
+    "actionsOf": "Actions for {{name}}",
+    "show": "Show",
+    "hide": "Hide",
+    "showMore": "Show more",
+    "find": "Search"
   },
   "errors": {
     "loadTitle": "This could not be loaded",
@@ -362,23 +366,16 @@
   },
   "recurrences": {
     "title": "Recurring",
-    "showEnded": "Show the ended ones",
-    "fixedMonthly": "Fixed bills per month",
-    "fixedMonthlyNote": "Expenses that repeat with no end date",
-    "installmentsMonthly": "Installments per month",
-    "installmentsMonthlyNote": "Installment purchases in progress",
-    "stillToPay": "Still to pay in installments",
-    "stillToPayNote": "Sum of the installments left",
+    "fixedMonthly": "Fixed per month",
+    "installmentsMonthly": "Monthly installments",
+    "stillToPay": "Installments left",
     "fixedTitle": "Fixed bills",
-    "fixedHint": "Keep being recorded until you end them",
     "installmentsTitle": "Installments",
-    "installmentsHint": "End with the last installment",
     "next": "next on {{date}}",
-    "finished": "ended",
+    "finished": "until {{date}}",
     "progress": "{{done}} of {{total}} already recorded",
     "remaining": "{{value}} left",
     "end": "End",
-    "endTooltip": "Stops recording from now on",
     "ended": "Series ended",
     "emptyTitle": "Nothing repeats yet",
     "empty": "When recording, tick “Repeats or is paid in installments” to create a fixed bill or an installment plan.",
@@ -390,7 +387,6 @@
     "overdueSince": "overdue since {{date}}",
     "review": {
       "action": "Review",
-      "tooltip": "Change the value, the number of installments or whether it ends",
       "title": "Review “{{name}}”",
       "value": "Value of each open occurrence",
       "valueHint": "What was already paid stays as it is.",
@@ -404,6 +400,13 @@
       "willEnd": "{{open}} stay open, adding up to {{value}}.",
       "willEndNow": "The open occurrences are removed: the series ends at what was already made.",
       "saved": "Series updated"
+    },
+    "endedTitle": "Ended",
+    "suggest": {
+      "title": "Fixed bill suggestions",
+      "months": "{{count}} of 12 months",
+      "done": "Fixed bill created",
+      "make": "Make fixed"
     }
   },
   "reports": {
