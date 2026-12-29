@@ -12,7 +12,8 @@ public sealed record StatementInstallment(int Number, int Total);
 /// <param name="Description">As the statement words it, without the installment marker.</param>
 /// <param name="Amount">Positive for a charge or purchase, negative for a credit (refund or payment).</param>
 /// <param name="Kind"><c>purchase</c>, <c>refund</c> or <c>payment</c>.</param>
-public sealed record StatementLine(DateOnly Date, string Description, decimal Amount, string Kind, StatementInstallment? Installment = null)
+/// <param name="Card">The last four digits of the card the movement was made with, when the statement prints them.</param>
+public sealed record StatementLine(DateOnly Date, string Description, decimal Amount, string Kind, StatementInstallment? Installment = null, string? Card = null)
 {
    public const string Purchase = "purchase";
    public const string Refund = "refund";
@@ -175,7 +176,7 @@ public static partial class StatementParser
    {
       var read = lines.Skip(start).ToList();
       if (read.Count(x => x.Amount < 0) <= read.Count(x => x.Amount > 0)) return;
-      for (var i = start; i < lines.Count; i++) lines[i] = Line(lines[i].Date, lines[i].Description, -lines[i].Amount, lines[i].Installment);
+      for (var i = start; i < lines.Count; i++) lines[i] = Line(lines[i].Date, lines[i].Description, -lines[i].Amount, lines[i].Installment) with { Card = lines[i].Card };
    }
 
    private static readonly string[] DescriptionHeaders =
@@ -228,9 +229,12 @@ public static partial class StatementParser
    {
       var skipped = 0;
       var start = lines.Count;
+      string? card = null;
       foreach (var raw in NonEmptyLines(content))
       {
-         var match = TextLine().Match(raw);
+         // Some invoices name the card once, above the purchases made with it.
+         if (CardHeading().Match(raw) is { Success: true } heading) card = heading.Groups["card"].Value;
+         var match = TextLine().Match(raw.Replace(TypographicMinus, '-'));
          if (!match.Success || !TryDate(match.Groups["date"].Value, reference, out var date) || !TryAmount(match.Groups["amount"].Value + match.Groups["suffix"].Value, out var amount) || amount == 0)
          {
             skipped++;
@@ -244,7 +248,8 @@ public static partial class StatementParser
             skipped++;
             continue;
          }
-         lines.Add(Line(date, description, amount, null));
+         var line = Line(date, description, amount, null);
+         lines.Add(line.Card is null && card is not null ? line with { Card = card } : line);
       }
       ChargesPositive(lines, start);
       return skipped;
@@ -254,12 +259,13 @@ public static partial class StatementParser
 
    private static StatementLine Line(DateOnly date, string description, decimal amount, StatementInstallment? installment)
    {
-      description = Spaces().Replace(description, " ").Trim();
+      var card = MaskedCard().Match(description);
+      description = Spaces().Replace(card.Success ? description[card.Length..] : description, " ").Trim();
       if (installment is null) (description, installment) = SplitInstallment(description);
       var kind = PaymentWords().IsMatch(StatementText.Normalize(description)) ? StatementLine.Payment
          : amount < 0 ? StatementLine.Refund
          : StatementLine.Purchase;
-      return new StatementLine(date, description, amount, kind, installment);
+      return new StatementLine(date, description, amount, kind, installment, card.Success ? card.Groups["card"].Value : null);
    }
 
    /// <summary>Takes "PARCELA 03/10", "(3/10)", "3 de 10" or a trailing "03/10" out of the description.</summary>
@@ -288,7 +294,7 @@ public static partial class StatementParser
    internal static bool TryAmount(string text, out decimal amount)
    {
       amount = 0;
-      var value = (text ?? string.Empty).Replace("R$", string.Empty, StringComparison.OrdinalIgnoreCase).Replace(" ", string.Empty).Replace("\u00A0", string.Empty).Trim();
+      var value = (text ?? string.Empty).Replace(TypographicMinus, '-').Replace("R$", string.Empty, StringComparison.OrdinalIgnoreCase).Replace(" ", string.Empty).Replace("\u00A0", string.Empty).Trim();
       if (value.Length == 0) return false;
 
       var negative = false;
@@ -364,6 +370,9 @@ public static partial class StatementParser
 
    private static int Number(Match match, string group) => int.Parse(match.Groups[group].Value, CultureInfo.InvariantCulture);
 
+   /// <summary>The minus sign some banks print in place of the hyphen of the keyboard.</summary>
+   private const char TypographicMinus = '\u2212';
+
    private static IEnumerable<string> NonEmptyLines(string content) =>
       content.Split('\n').Select(x => x.Trim('\r', ' ', '\t')).Where(x => x.Length > 0);
 
@@ -411,6 +420,14 @@ public static partial class StatementParser
 
    [GeneratedRegex(@"\s+")]
    private static partial Regex Spaces();
+
+   /// <summary>The card a purchase was made with, printed before the shop as "•••• 1234" or "**** 1234".</summary>
+   [GeneratedRegex(@"^\s*(?:[•●·∙*]{2,}|X{4})\s*(?<card>\d{4})\s+(?=\S)", RegexOptions.IgnoreCase)]
+   private static partial Regex MaskedCard();
+
+   /// <summary>A line that only names a card: "CARTÃO 1234****5678", "Cartão final 5678".</summary>
+   [GeneratedRegex(@"^\s*CART[AÃ]O\s+(?:FINAL\s+|\d{4}\s*)?[*•●·∙X\s]*(?<card>\d{4})\s*$", RegexOptions.IgnoreCase)]
+   private static partial Regex CardHeading();
 }
 
 /// <summary>

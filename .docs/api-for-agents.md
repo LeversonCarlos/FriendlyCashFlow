@@ -130,8 +130,9 @@ Reconciling a statement takes three calls. Only the last one writes.
    (text copied from the PDF, or the content of a CSV/OFX), with `multipart/form-data` and a
    `file` (CSV, OFX, TXT or PDF, up to 5 MB), or with the file itself as the body and
    `?year=&month=`. The answer is a list of lines: `date`, `description`, `amount` (positive is a
-   charge, negative a credit), `kind` (`purchase`, `refund`, `payment`) and `installment` when
-   the description says "PARCELA 03/10". `year`/`month` are the invoice: they give the year to
+   charge, negative a credit), `kind` (`purchase`, `refund`, `payment`), `installment` when
+   the description says "PARCELA 03/10" and `card`, the last four digits of the card, when the
+   statement prints them (one invoice may hold the purchases of several cards). `year`/`month` are the invoice: they give the year to
    dates written as `dd/mm`. Add `"assisted": true` (or `?assisted=true` with a file) to have the
    language model of the workspace read it instead of the rules: the text of the statement is then
    sent to the host `GET /assistant` names, the answer says `format: "assistant"`, and the call
