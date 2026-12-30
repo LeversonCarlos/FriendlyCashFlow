@@ -1,4 +1,5 @@
 using CashFlow.Application.Abstractions;
+using CashFlow.Application.Accounts;
 using CashFlow.Application.Common;
 using CashFlow.Application.Entries;
 using CashFlow.Application.Ledger;
@@ -223,7 +224,7 @@ public sealed record RecurringItemDto(
 public sealed record RecurringReportDto(
    DateOnly From, DateOnly To, int Months, int MinMonths, decimal MonthlyExpense, decimal MonthlyIncome, IReadOnlyList<RecurringItemDto> Items);
 
-internal sealed class GetRecurringReportHandler(IAppDbContext db, Lookups lookups, DateConvention dates)
+internal sealed class GetRecurringReportHandler(IAppDbContext db, Lookups lookups, DateConvention dates, CountedAccounts counted)
    : IRequestHandler<GetRecurringReportQuery, RecurringReportDto>
 {
    public async Task<RecurringReportDto> Handle(GetRecurringReportQuery request, CancellationToken ct)
@@ -235,7 +236,7 @@ internal sealed class GetRecurringReportHandler(IAppDbContext db, Lookups lookup
       var end = new DateTime(to.Year, to.Month, 1);
       var start = end.AddMonths(-months);
 
-      var entries = await db.Entries.WithoutTransfers().InUse(db.Accounts).Between(start, end)
+      var entries = await db.Entries.WithoutTransfers().Counted(counted).Between(start, end)
          .Select(x => new { x.Type, x.Text, x.CategoryID, x.SearchDate, x.EntryValue, x.EntryID })
          .ToListAsync(ct);
       var categories = await lookups.CategoriesAsync(ct);
@@ -280,12 +281,12 @@ public sealed record YieldYearDto(int Year, int Months, decimal Yield, decimal A
 /// <param name="Accounts">The investment accounts in use.</param>
 public sealed record YieldReportDto(IReadOnlyList<AccountReferenceDto> Accounts, IReadOnlyList<YieldYearDto> Years);
 
-internal sealed class GetYieldReportHandler(IAppDbContext db) : IRequestHandler<GetYieldReportQuery, YieldReportDto>
+internal sealed class GetYieldReportHandler(IAppDbContext db, CountedAccounts counted) : IRequestHandler<GetYieldReportQuery, YieldReportDto>
 {
    public async Task<YieldReportDto> Handle(GetYieldReportQuery request, CancellationToken ct)
    {
       var (start, end) = DateConvention.Months(request.From, request.To);
-      var accounts = await db.Accounts.AsNoTracking().Where(x => x.Active && x.Type == (short)AccountType.Investment).OrderBy(x => x.Text).ToListAsync(ct);
+      var accounts = await counted.Query.AsNoTracking().Where(x => x.Type == (short)AccountType.Investment).OrderBy(x => x.Text).ToListAsync(ct);
       var ids = accounts.Select(x => x.AccountID).ToArray();
 
       var earned = (await db.Entries.WithoutTransfers().Between(start, end)

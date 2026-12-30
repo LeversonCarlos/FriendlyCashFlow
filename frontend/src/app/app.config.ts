@@ -6,6 +6,7 @@ import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { provideServiceWorker } from '@angular/service-worker';
 import { routes } from './app.routes';
 import {
+  countedAccountsInterceptor,
   credentialsInterceptor,
   problemDetailsInterceptor,
   sessionRenewalInterceptor,
@@ -23,6 +24,7 @@ export const appConfig: ApplicationConfig = {
       withFetch(),
       withInterceptors([
         credentialsInterceptor,
+        countedAccountsInterceptor,
         problemDetailsInterceptor,
         sessionRenewalInterceptor,
       ]),

@@ -389,7 +389,7 @@
     "review": {
       "action": "Revisar",
       "title": "Revisar “{{name}}”",
-      "value": "Valor de cada lançamento em aberto",
+      "value": "Valor de cada lançamento",
       "valueHint": "O que já foi pago fica como está.",
       "length": "Até quando",
       "noEnd": "Sem data para acabar",
@@ -400,7 +400,8 @@
       "willGoOn": "A série passa a ser lançada todo período, até você encerrar.",
       "willEnd": "Ficam {{open}} em aberto, somando {{value}}.",
       "willEndNow": "Os lançamentos em aberto são removidos: a série termina no que já foi realizado.",
-      "saved": "Série atualizada"
+      "saved": "Série atualizada",
+      "nextDue": "Próximo vencimento"
     },
     "endedTitle": "Encerradas",
     "suggest": {
@@ -550,7 +551,9 @@
     "currentPassword": "Senha atual",
     "newPassword": "Nova senha",
     "changePassword": "Trocar senha",
-    "passwordChanged": "Senha trocada"
+    "passwordChanged": "Senha trocada",
+    "inactiveAccounts": "Contas fora de uso",
+    "countInactive": "Contar em totais, gráficos e indicadores"
   },
   "tokens": {
     "title": "Tokens de API",

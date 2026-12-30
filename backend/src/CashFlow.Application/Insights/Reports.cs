@@ -1,4 +1,5 @@
 using CashFlow.Application.Abstractions;
+using CashFlow.Application.Accounts;
 using CashFlow.Application.Common;
 using CashFlow.Application.Entries;
 using CashFlow.Application.Ledger;
@@ -31,15 +32,15 @@ public sealed record CashflowReportDto(
    decimal Income, decimal Expense, decimal Net,
    decimal AverageIncome, decimal AverageExpense, decimal OpeningBalance);
 
-internal sealed class GetCashflowReportHandler(IAppDbContext db, LedgerStatistics statistics, Lookups lookups) : IRequestHandler<GetCashflowReportQuery, CashflowReportDto>
+internal sealed class GetCashflowReportHandler(IAppDbContext db, LedgerStatistics statistics, Lookups lookups, CountedAccounts counted) : IRequestHandler<GetCashflowReportQuery, CashflowReportDto>
 {
    public async Task<CashflowReportDto> Handle(GetCashflowReportQuery request, CancellationToken ct)
    {
       var (start, end) = DateConvention.Months(request.From, request.To);
       var totals = await statistics.ByMonthAndCategoryAsync(start, end, ct);
 
-      // The accounts in use, as on the dashboard and in the net worth: the three screens agree on the balance.
-      var inUse = (await lookups.AccountsAsync(ct)).Values.Where(x => x.Active).Select(x => x.AccountID).ToArray();
+      // The same accounts as on the dashboard and in the net worth: the three screens agree on the balance.
+      var inUse = (await lookups.AccountsAsync(ct)).Values.Where(counted.Counts).Select(x => x.AccountID).ToArray();
       var movements = await db.Balances.AsNoTracking()
          .Where(x => x.Date < end && inUse.Contains(x.AccountID))
          .GroupBy(x => x.Date)
@@ -158,14 +159,14 @@ public sealed record AccountTypeBalanceDto(AccountType Type, decimal Balance);
 
 public sealed record NetWorthReportDto(IReadOnlyList<NetWorthMonthDto> Months, decimal Change);
 
-internal sealed class GetNetWorthReportHandler(IAppDbContext db, Lookups lookups) : IRequestHandler<GetNetWorthReportQuery, NetWorthReportDto>
+internal sealed class GetNetWorthReportHandler(IAppDbContext db, Lookups lookups, CountedAccounts counted) : IRequestHandler<GetNetWorthReportQuery, NetWorthReportDto>
 {
    public async Task<NetWorthReportDto> Handle(GetNetWorthReportQuery request, CancellationToken ct)
    {
       var (start, end) = DateConvention.Months(request.From, request.To);
       var accounts = await lookups.AccountsAsync(ct);
       // The accounts in use, as on the dashboard: one taken out of use is no longer money to count on.
-      var inUse = accounts.Values.Where(x => x.Active).Select(x => x.AccountID).ToArray();
+      var inUse = accounts.Values.Where(counted.Counts).Select(x => x.AccountID).ToArray();
       var balances = await db.Balances.AsNoTracking()
          .Where(x => x.Date < end && inUse.Contains(x.AccountID))
          .Select(x => new { x.AccountID, x.Date, x.PaidValue, x.TotalValue })
@@ -237,7 +238,7 @@ public sealed record CommitmentMonthDto(int Year, int Month, decimal Income, dec
 
 public sealed record CommitmentsDto(IReadOnlyList<CommitmentMonthDto> Months, decimal Income, decimal Expense, decimal InstallmentsRemaining);
 
-internal sealed class GetCommitmentsHandler(IAppDbContext db, DateConvention dates) : IRequestHandler<GetCommitmentsQuery, CommitmentsDto>
+internal sealed class GetCommitmentsHandler(IAppDbContext db, DateConvention dates, CountedAccounts counted) : IRequestHandler<GetCommitmentsQuery, CommitmentsDto>
 {
    private const int MaxMonths = 120;
 
@@ -253,11 +254,12 @@ internal sealed class GetCommitmentsHandler(IAppDbContext db, DateConvention dat
       }
 
       var pending = await db.Entries.AsNoTracking()
-         .InUse(db.Accounts)
+         .Counted(counted)
          .Where(x => !x.Paid && x.DueDate >= start && x.DueDate < end)
          .Select(x => new { x.DueDate, x.Type, x.EntryValue, x.RecurrencyID })
          .ToListAsync(ct);
-      var running = await db.Recurrencies.AsNoTracking().Where(x => x.Count == 0 && db.Accounts.Any(account => account.AccountID == x.AccountID && account.Active))
+      var accounts = counted.Query;
+      var running = await db.Recurrencies.AsNoTracking().Where(x => x.Count == 0 && accounts.Any(account => account.AccountID == x.AccountID))
          .Join(db.Patterns, x => x.PatternID, x => x.PatternID, (series, pattern) => new { series.RecurrencyID, series.EntryDate, series.Type, series.EntryValue, Kind = pattern.Type })
          .ToListAsync(ct);
       var openEnded = running.Select(x => x.RecurrencyID).ToHashSet();

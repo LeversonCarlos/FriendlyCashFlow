@@ -1,4 +1,5 @@
 using CashFlow.Application.Abstractions;
+using CashFlow.Application.Accounts;
 using CashFlow.Application.Common;
 using CashFlow.Application.Ledger;
 using Microsoft.EntityFrameworkCore;
@@ -34,7 +35,7 @@ public sealed record MonthFlowDto(
    decimal ClosingBalance, decimal ProjectedBalance,
    IReadOnlyList<EntryDto> Entries);
 
-internal sealed class GetMonthFlowHandler(IAppDbContext db, EntryMapper mapper, Lookups lookups)
+internal sealed class GetMonthFlowHandler(IAppDbContext db, EntryMapper mapper, Lookups lookups, CountedAccounts counted)
    : IRequestHandler<GetMonthFlowQuery, MonthFlowDto>, IRequestHandler<GetPeriodFlowQuery, MonthFlowDto>
 {
    public Task<MonthFlowDto> Handle(GetMonthFlowQuery request, CancellationToken ct)
@@ -122,7 +123,7 @@ internal sealed class GetMonthFlowHandler(IAppDbContext db, EntryMapper mapper, 
 
    private async Task<long[]> AccountsInScopeAsync(long[] selected, CancellationToken ct)
    {
-      if (selected.Length == 0) return await db.Accounts.Where(x => x.Active).Select(x => x.AccountID).ToArrayAsync(ct);
+      if (selected.Length == 0) return await counted.Query.Select(x => x.AccountID).ToArrayAsync(ct);
       var known = await lookups.AccountsAsync(ct);
       if (selected.Any(x => !known.ContainsKey(x))) throw Errors.NotFound("Conta");
       return selected;

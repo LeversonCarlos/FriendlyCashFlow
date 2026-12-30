@@ -1,4 +1,5 @@
 using CashFlow.Application.Abstractions;
+using CashFlow.Application.Accounts;
 using CashFlow.Application.Budgets;
 using CashFlow.Application.Common;
 using CashFlow.Application.Entries;
@@ -50,7 +51,7 @@ public sealed record BudgetSummaryDto(decimal Budget, decimal Spent, decimal Rat
 public sealed record InsightDto(string Kind, string Severity, string Title, string Message);
 
 internal sealed class GetMonthInsightsHandler(
-   IAppDbContext db, LedgerStatistics statistics, BudgetCalculator budgets, EntryMapper mapper, Lookups lookups, DateConvention dates)
+   IAppDbContext db, LedgerStatistics statistics, BudgetCalculator budgets, EntryMapper mapper, Lookups lookups, DateConvention dates, CountedAccounts counted)
    : IRequestHandler<GetMonthInsightsQuery, MonthInsightsDto>
 {
    private const int HistoryMonths = 12;
@@ -83,7 +84,7 @@ internal sealed class GetMonthInsightsHandler(
       var budgetSummary = budget.Budget > 0
          ? new BudgetSummaryDto(budget.Budget, budget.Spent, budget.Ratio, budget.Lines.Count(x => x.Type == EntryType.Expense && x.Budget > 0 && x.Spent > x.Budget))
          : null;
-      var uncategorized = await db.Entries.WithoutTransfers().InUse(db.Accounts).Between(start, end).CountAsync(x => x.CategoryID == null, ct);
+      var uncategorized = await db.Entries.WithoutTransfers().Counted(counted).Between(start, end).CountAsync(x => x.CategoryID == null, ct);
 
       var insights = InsightAdvisor.Advise(kpis, bills, topExpenses, budgetSummary, uncategorized);
       return new MonthInsightsDto(start.Year, start.Month, kpis, accounts.Items, bills, topExpenses, cashflow, budgetSummary, insights);
@@ -103,7 +104,7 @@ internal sealed class GetMonthInsightsHandler(
 
    private async Task<(IReadOnlyList<AccountBalanceDto> Items, decimal Balance, decimal Projected)> AccountsAsync(DateTime endOfMonth, CancellationToken ct)
    {
-      var active = await db.Accounts.AsNoTracking().Where(x => x.Active).OrderBy(x => x.Type).ThenBy(x => x.Text).ToListAsync(ct);
+      var active = await counted.Query.AsNoTracking().OrderBy(x => x.Type).ThenBy(x => x.Text).ToListAsync(ct);
       var now = await statistics.PositionsAsync(ct: ct);
       var atMonthEnd = await statistics.PositionsAsync(endOfMonth, ct);
 
@@ -120,7 +121,7 @@ internal sealed class GetMonthInsightsHandler(
       var from = today.ToDateTime(TimeOnly.MinValue);
       var until = from.AddDays(UpcomingDays + 1);
       var pending = await db.Entries.AsNoTracking()
-         .InUse(db.Accounts)
+         .Counted(counted)
          .Where(x => !x.Paid && x.DueDate < until)
          .OrderBy(x => x.DueDate).ThenBy(x => x.EntryID)
          .Take(500)

@@ -12,7 +12,7 @@ namespace CashFlow.Application.Budgets;
 /// <param name="Spent">Realised in the period, subcategories included.</param>
 /// <param name="Ratio">Spent ÷ budget; zero when there is no budget.</param>
 /// <param name="Average">Monthly average of the six months before the period.</param>
-/// <param name="Source"><c>category</c> (a ceiling set on the category), <c>legacy</c> (inherited from the previous version) or <c>none</c>.</param>
+/// <param name="Source"><c>category</c> (a ceiling set on the category), <c>legacy</c> (inherited from the previous version, until one is set here) or <c>none</c>.</param>
 public sealed record BudgetLineDto(
    long CategoryId, string CategoryText, EntryType Type, int Level,
    decimal Budget, decimal Spent, decimal Remaining, decimal Ratio, decimal Average, string Source);
@@ -82,7 +82,7 @@ internal sealed class GetBudgetReportHandler(BudgetCalculator calculator) : IReq
    }
 }
 
-internal sealed class SetBudgetHandler(IAppDbContext db, ICurrentUser user, AuditTrail audit) : IRequestHandler<SetBudgetCommand, Unit>
+internal sealed class SetBudgetHandler(IAppDbContext db, ICurrentUser user, AuditTrail audit, BudgetCalculator calculator) : IRequestHandler<SetBudgetCommand, Unit>
 {
    public async Task<Unit> Handle(SetBudgetCommand request, CancellationToken ct)
    {
@@ -91,7 +91,13 @@ internal sealed class SetBudgetHandler(IAppDbContext db, ICurrentUser user, Audi
 
       if (request.Value is null or 0)
       {
-         if (budget is not null) db.CategoryBudgets.Remove(budget);
+         // A ceiling inherited from the previous version would come back by itself: the category is recorded as having none.
+         if ((await calculator.InheritedAsync(ct)).ContainsKey(category.CategoryID))
+         {
+            if (budget is null) db.CategoryBudgets.Add(CategoryBudget.For(user.ResourceId, category.CategoryID, 0));
+            else budget.Change(0);
+         }
+         else if (budget is not null) db.CategoryBudgets.Remove(budget);
       }
       else if (budget is null) db.CategoryBudgets.Add(CategoryBudget.For(user.ResourceId, category.CategoryID, request.Value.Value));
       else budget.Change(request.Value.Value);
@@ -116,7 +122,7 @@ public sealed class BudgetCalculator(IAppDbContext db, LedgerStatistics statisti
    {
       var months = Math.Max(1, DateConvention.MonthsBetween(start, end));
       var categories = await db.Categories.AsNoTracking().ToListAsync(ct);
-      var (budgets, source) = await BudgetsAsync(ct);
+      var (budgets, set) = await BudgetsAsync(ct);
       var totals = await statistics.ByMonthAndCategoryAsync(start.AddMonths(-AverageMonths), end, ct);
 
       var monthByCategory = Sum(totals.Where(x => x.Month >= start));
@@ -136,7 +142,7 @@ public sealed class BudgetCalculator(IAppDbContext db, LedgerStatistics statisti
          if (!worthShowing) continue;
          lines.Add(new BudgetLineDto(
             category.CategoryID, category.HierarchyText, category.Kind, category.Level,
-            budget, spent, budget - spent, budget > 0 ? Math.Round(spent / budget, 4) : 0, average, hasBudget ? source : "none"));
+            budget, spent, budget - spent, budget > 0 ? Math.Round(spent / budget, 4) : 0, average, !hasBudget ? "none" : set.Contains(category.CategoryID) ? "category" : "legacy"));
       }
 
       // A budget inside another budgeted category is a detail of it, not an addition.
@@ -200,19 +206,30 @@ public sealed class BudgetCalculator(IAppDbContext db, LedgerStatistics statisti
          .OrderByDescending(x => x.Total)];
    }
 
-   /// <summary>Budgets set per category; while there are none, the per-pattern budgets of the previous version, summed by category.</summary>
-   private async Task<(Dictionary<long, decimal> Budgets, string Source)> BudgetsAsync(CancellationToken ct)
+   /// <summary>
+   /// The ceiling of each category: the one set on it, or else the one inherited from the previous version.
+   /// Each category answers for itself, so setting one ceiling leaves the inherited ones of the others in place.
+   /// </summary>
+   /// <returns>The ceilings, and which categories had theirs set here.</returns>
+   private async Task<(Dictionary<long, decimal> Budgets, HashSet<long> Set)> BudgetsAsync(CancellationToken ct)
    {
       var current = await db.CategoryBudgets.AsNoTracking().ToDictionaryAsync(x => x.CategoryID, x => x.Value, ct);
-      if (current.Count > 0) return (current, "category");
-
-      var legacy = await db.LegacyBudgets
-         .Join(db.Patterns, b => b.PatternID, p => p.PatternID, (b, p) => new { p.CategoryID, b.Value })
-         .GroupBy(x => x.CategoryID)
-         .Select(g => new { CategoryID = g.Key, Value = g.Sum(x => x.Value) })
-         .ToDictionaryAsync(x => x.CategoryID, x => x.Value, ct);
-      return (legacy, "legacy");
+      var budgets = await InheritedAsync(ct);
+      foreach (var (categoryId, value) in current)
+      {
+         if (value > 0) budgets[categoryId] = value;
+         else budgets.Remove(categoryId);
+      }
+      return (budgets, [.. current.Keys]);
    }
+
+   /// <summary>The per-pattern budgets of the previous version, summed by category.</summary>
+   public Task<Dictionary<long, decimal>> InheritedAsync(CancellationToken ct) => db.LegacyBudgets
+      .Join(db.Patterns, b => b.PatternID, p => p.PatternID, (b, p) => new { p.CategoryID, b.Value })
+      .GroupBy(x => x.CategoryID)
+      .Select(g => new { CategoryID = g.Key, Value = g.Sum(x => x.Value) })
+      .Where(x => x.Value > 0)
+      .ToDictionaryAsync(x => x.CategoryID, x => x.Value, ct);
 
    private static Dictionary<long, decimal> Sum(IEnumerable<MonthCategoryTotal> totals) => totals
       .Where(x => x.CategoryId.HasValue)

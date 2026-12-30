@@ -1,4 +1,5 @@
 using CashFlow.Application.Abstractions;
+using CashFlow.Application.Accounts;
 using CashFlow.Application.Budgets;
 using CashFlow.Application.Common;
 using CashFlow.Application.Entries;
@@ -50,7 +51,7 @@ public sealed record MonthFiguresDto(decimal Income, decimal Expense, decimal Pe
 public sealed record AccountForecastDto(long Id, string Text, AccountType Type, decimal Balance, decimal Forecast);
 
 internal sealed class GetDashboardHandler(
-   IAppDbContext db, LedgerStatistics statistics, BudgetCalculator budgets, EntryMapper mapper, DateConvention dates)
+   IAppDbContext db, LedgerStatistics statistics, BudgetCalculator budgets, EntryMapper mapper, DateConvention dates, CountedAccounts counted)
    : IRequestHandler<GetDashboardQuery, DashboardDto>
 {
    private const int HistoryMonths = 12;
@@ -121,7 +122,7 @@ internal sealed class GetDashboardHandler(
 
    private async Task<List<AccountForecastDto>> AccountsAsync(DateTime endOfMonth, CancellationToken ct)
    {
-      var active = await db.Accounts.AsNoTracking().Where(x => x.Active).OrderBy(x => x.Type).ThenBy(x => x.Text).ToListAsync(ct);
+      var active = await counted.Query.AsNoTracking().OrderBy(x => x.Type).ThenBy(x => x.Text).ToListAsync(ct);
       var now = await statistics.PositionsAsync(ct: ct);
       var atMonthEnd = await statistics.PositionsAsync(endOfMonth, ct);
 
@@ -137,7 +138,7 @@ internal sealed class GetDashboardHandler(
    {
       var from = today.ToDateTime(TimeOnly.MinValue);
       var until = from.AddDays(DaysAhead + 1);
-      var open = db.Entries.AsNoTracking().InUse(db.Accounts).Where(x => !x.Paid);
+      var open = db.Entries.AsNoTracking().Counted(counted).Where(x => !x.Paid);
       var overdue = await open.Where(x => x.DueDate < from)
          .OrderBy(x => x.DueDate).ThenBy(x => x.EntryID).Take(MaxOverdue).ToListAsync(ct);
       var upcoming = await open.Where(x => x.DueDate >= from && x.DueDate < until)

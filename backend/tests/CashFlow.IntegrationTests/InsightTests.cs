@@ -5,6 +5,7 @@ using CashFlow.Application.Insights;
 using CashFlow.Application.Transfers;
 using CashFlow.Domain;
 using CashFlow.IntegrationTests.Support;
+using Microsoft.Data.SqlClient;
 
 namespace CashFlow.IntegrationTests;
 
@@ -13,6 +14,49 @@ public class InsightTests(ApiFactory api)
 {
    private static readonly DateOnly Today = DateOnly.FromDateTime(DateTime.Today);
    private static readonly DateOnly ThisMonth = new(Today.Year, Today.Month, 1);
+
+   [Fact]
+   public async Task Ceilings_inherited_from_the_previous_version_stay_when_one_of_them_is_changed()
+   {
+      var ana = await api.RegisterAsync();
+      var account = await ana.Account("Conta");
+      var school = await ana.Category("Escola");
+      var market = await ana.Category("Feira");
+      var gym = await ana.Category("Academia");
+      // The previous version kept a ceiling per description; an entry of each gives the descriptions to hang them on.
+      var entries = new[]
+      {
+         await ana.Expense(account.Id, 300m, ThisMonth, "Mensalidade", school.Id, paid: true),
+         await ana.Expense(account.Id, 200m, ThisMonth, "Verduras", market.Id, paid: true),
+         await ana.Expense(account.Id, 90m, ThisMonth, "Musculação", gym.Id, paid: true),
+      };
+      foreach (var (entry, value) in entries.Zip([250m, 180m, 100m]))
+         await api.ExecuteAsync(
+            "INSERT INTO v6_dataBudget (ResourceID, PatternID, Value, RowStatus, RowDate) SELECT ResourceID, PatternID, @value, 1, GETUTCDATE() FROM v6_dataEntries WHERE EntryID = @id",
+            new SqlParameter("@value", value), new SqlParameter("@id", entry.Id));
+
+      async Task<Dictionary<long, (decimal Budget, string Source)>> Ceilings() =>
+         (await ana.Get<BudgetDto>($"budgets?year={ThisMonth.Year}&month={ThisMonth.Month}")).Lines
+            .Where(x => x.Source != "none").ToDictionary(x => x.CategoryId, x => (x.Budget, x.Source));
+
+      var inherited = await Ceilings();
+      Assert.Equal([(250m, "legacy"), (180m, "legacy"), (100m, "legacy")], new[] { school, market, gym }.Select(x => inherited[x.Id]));
+
+      // Changing one of them changes that one: the others are still there, and the total counts them all.
+      await ana.Call(HttpMethod.Put, $"budgets/{school.Id}", new { value = 270m });
+      var changed = await Ceilings();
+      Assert.Equal([(270m, "category"), (180m, "legacy"), (100m, "legacy")], new[] { school, market, gym }.Select(x => changed[x.Id]));
+      Assert.Equal(550m, (await ana.Get<BudgetDto>($"budgets?year={ThisMonth.Year}&month={ThisMonth.Month}")).Budget);
+      Assert.Equal(3, (await ana.Get<BudgetReportDto>($"reports/budget?from={ThisMonth:yyyy-MM-dd}&to={ThisMonth.AddMonths(1).AddDays(-1):yyyy-MM-dd}")).Lines.Count);
+
+      // An inherited ceiling taken off stays off, and so does the one that had been changed.
+      await ana.Call(HttpMethod.Put, $"budgets/{market.Id}", new { value = (decimal?)null });
+      await ana.Call(HttpMethod.Put, $"budgets/{school.Id}", new { value = (decimal?)null });
+      Assert.Equal([gym.Id], (await Ceilings()).Keys);
+      // And it can be given one again.
+      await ana.Call(HttpMethod.Put, $"budgets/{market.Id}", new { value = 150m });
+      Assert.Equal((150m, "category"), (await Ceilings())[market.Id]);
+   }
 
    [Fact]
    public async Task The_dashboard_summarises_the_month_without_counting_transfers()

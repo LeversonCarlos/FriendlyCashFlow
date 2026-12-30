@@ -55,13 +55,18 @@ public sealed record MakeFixedBillCommand(long PatternId) : ICommand<Unit>;
 public sealed record EndRecurrenceCommand(long Id) : ICommand<Unit>;
 
 /// <summary>
-/// Reviews a series: how many occurrences it has and what the ones still open are worth.
-/// Occurrences already settled are never touched.
+/// Reviews a series: how many occurrences it has, and what the ones still open are called and worth, which
+/// category they belong to, which account they fall on and on which day. Occurrences already settled are never touched.
 /// </summary>
 /// <param name="Count">Total of occurrences, settled ones included; 0 makes the series open-ended. Omitted keeps it.</param>
 /// <param name="Value">New value of the occurrences still open. Omitted keeps it.</param>
+/// <param name="CategoryId">New category of the occurrences still open and of the ones to come. Omitted keeps it.</param>
+/// <param name="AccountId">New account of the occurrences still open and of the ones to come. Omitted keeps it.</param>
+/// <param name="Text">New description of the occurrences still open and of the ones to come. Omitted keeps it.</param>
+/// <param name="DueDate">New due date of the first occurrence still open; the ones after it follow, each in its place. Omitted keeps them.</param>
 [RequireRole(WorkspaceRole.Editor)]
-public sealed record ChangeRecurrenceCommand(long Id, int? Count = null, decimal? Value = null) : ICommand<Unit>;
+public sealed record ChangeRecurrenceCommand(
+   long Id, int? Count = null, decimal? Value = null, long? CategoryId = null, long? AccountId = null, string? Text = null, DateOnly? DueDate = null) : ICommand<Unit>;
 
 /// <summary>Keeps open-ended series scheduled three months ahead. Safe to run at any time.</summary>
 [RequireRole(WorkspaceRole.Editor)]
@@ -229,7 +234,7 @@ internal sealed class EndRecurrenceHandler(IAppDbContext db, AuditTrail audit, D
    }
 }
 
-internal sealed class ChangeRecurrenceHandler(IAppDbContext db, SeriesScheduler scheduler, AuditTrail audit)
+internal sealed class ChangeRecurrenceHandler(IAppDbContext db, SeriesScheduler scheduler, PatternBook patterns, AuditTrail audit, DateConvention dates)
    : IRequestHandler<ChangeRecurrenceCommand, Unit>
 {
    public async Task<Unit> Handle(ChangeRecurrenceCommand request, CancellationToken ct)
@@ -243,6 +248,8 @@ internal sealed class ChangeRecurrenceHandler(IAppDbContext db, SeriesScheduler 
          series.Reprice(value);
          foreach (var entry in entries.Where(x => !x.Paid)) entry.ChangeValue(series.EntryValue);
       }
+
+      var described = await ShapeAsync(series, entries, request, ct);
 
       var added = 0;
       var removed = 0;
@@ -265,9 +272,59 @@ internal sealed class ChangeRecurrenceHandler(IAppDbContext db, SeriesScheduler 
          }
       }
 
+      // New occurrences are shaped like the last one: when that one is settled, it still has what the series left behind.
+      if (described is var (text, category) && added > 0)
+         foreach (var entry in db.Entries.Local.Where(x => x.RecurrencyID == series.RecurrencyID).Except(entries).ToList())
+            entry.Describe(text, category, series.PatternID);
+
       audit.Record("recurrence.change", series.RecurrencyID,
          Loc.T("{0} · {1} lançamentos criados, {2} removidos", Loc.Money(series.EntryValue), added, removed));
       return Unit.Value;
+   }
+
+   /// <summary>
+   /// Gives the series, and what is still open in it, another description, category, account or day.
+   /// Only what was asked for changes: an occurrence keeps whatever else was changed on it alone.
+   /// </summary>
+   /// <returns>The description and the category the series went to, when either changed.</returns>
+   private async Task<(string Text, Category Category)?> ShapeAsync(Recurrency series, List<Entry> entries, ChangeRecurrenceCommand request, CancellationToken ct)
+   {
+      var open = entries.Where(x => !x.Paid).ToList();
+      var accountId = series.AccountID;
+      if (request.AccountId is { } asked && asked != accountId)
+      {
+         (await db.Accounts.FirstOrDefaultAsync(x => x.AccountID == asked, ct)).InUse("accountId");
+         accountId = asked;
+         foreach (var entry in open) entry.MoveToAccount(accountId);
+      }
+
+      (string Text, Category Category)? described = null;
+      long? patternId = null;
+      var pattern = await db.Patterns.FirstOrDefaultAsync(x => x.PatternID == series.PatternID, ct);
+      var text = request.Text?.Trim() is { Length: > 0 } typed ? typed : pattern?.Text;
+      var categoryId = request.CategoryId ?? pattern?.CategoryID;
+      if (pattern is not null && (text != pattern.Text || categoryId != pattern.CategoryID))
+      {
+         var category = await db.Categories.FirstOrDefaultAsync(x => x.CategoryID == categoryId, ct)
+            ?? throw Errors.Validation("categoryId", "Categoria não encontrada.");
+         if (category.Type != pattern.Type)
+            throw Errors.Validation("categoryId", "A categoria escolhida é de outro tipo (receita/despesa).");
+         patternId = await patterns.ResolveAsync((EntryType)pattern.Type, category, text!, ct);
+         foreach (var entry in open) entry.Describe(text!, category, patternId);
+         described = (text!, category);
+      }
+      series.Retarget(patternId, accountId, series.EntryValue);
+
+      if (request.DueDate is { } due)
+      {
+         var next = open.FirstOrDefault() ?? throw Errors.Validation("dueDate", "A série não tem lançamento em aberto para mudar de data.");
+         if (DateOnly.FromDateTime(next.DueDate) != due)
+         {
+            next.Reschedule(dates.ToStored(due));
+            LedgerRules.Redate(entries, next, series.Frequency);
+         }
+      }
+      return described;
    }
 }
 

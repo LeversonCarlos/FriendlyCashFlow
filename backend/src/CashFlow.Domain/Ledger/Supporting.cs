@@ -151,7 +151,10 @@ public class LegacyBudget : LegacyEntity, ITenantOwned
    public decimal Value { get; private set; }
 }
 
-/// <summary>Monthly spending ceiling (or income target) of a category. Lives in a table of its own.</summary>
+/// <summary>
+/// Monthly spending ceiling (or income target) of a category. Lives in a table of its own.
+/// A value of zero says the category has no ceiling, against one inherited from the previous version.
+/// </summary>
 public class CategoryBudget : ITenantOwned
 {
    private CategoryBudget() { }
@@ -170,7 +173,7 @@ public class CategoryBudget : ITenantOwned
 
    public void Change(decimal value)
    {
-      Value = Require.Amount(value, "value");
+      Value = value == 0 ? 0 : Require.Amount(value, "value");
       UpdatedAt = DateTime.UtcNow;
    }
 

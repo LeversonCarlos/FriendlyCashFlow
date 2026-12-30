@@ -10,7 +10,8 @@ namespace CashFlow.Application.Entries;
 
 /// <summary>
 /// Changes an entry. With <see cref="SeriesScope.Future"/> the same description, category, account and
-/// value are applied to the following unpaid occurrences of its series, re-dated from the new due date.
+/// value are applied to the following unpaid occurrences of its series, re-dated from the new due date
+/// when the date changed.
 /// </summary>
 [RequireRole(WorkspaceRole.Editor)]
 public sealed record UpdateEntryCommand(long Id, EntryInput Entry, SeriesScope Scope = SeriesScope.Single) : ICommand<EntryDto>;
@@ -52,20 +53,16 @@ internal sealed class UpdateEntryHandler(IAppDbContext db, PatternBook patterns,
    private async Task ApplyToFollowingAsync(Entry edited, Category? category, DateTime previousDue, CancellationToken ct)
    {
       var series = await db.Recurrencies.FirstOrDefaultAsync(x => x.RecurrencyID == edited.RecurrencyID, ct);
-      var following = await db.Entries
-         .Where(x => x.RecurrencyID == edited.RecurrencyID && !x.Paid && x.EntryID != edited.EntryID && x.DueDate > previousDue)
-         .OrderBy(x => x.DueDate)
-         .ToListAsync(ct);
+      // The order is the one kept so far: the edited occurrence stands where it was, whatever day it went to.
+      var schedule = await db.Entries.Where(x => x.RecurrencyID == edited.RecurrencyID).OrderBy(x => x.DueDate).ThenBy(x => x.EntryID).ToListAsync(ct);
 
-      var frequency = series?.Frequency ?? RecurrenceType.Monthly;
-      for (var i = 0; i < following.Count; i++)
+      foreach (var next in schedule.Skip(schedule.IndexOf(edited) + 1).Where(x => !x.Paid))
       {
-         var next = following[i];
          next.Describe(edited.Text, category, edited.PatternID);
          next.ChangeValue(edited.EntryValue);
          next.MoveToAccount(edited.AccountID!.Value);
-         next.Reschedule(LedgerRules.Occurrence(edited.DueDate, frequency, i + 1));
       }
+      if (edited.DueDate.Date != previousDue.Date) LedgerRules.Redate(schedule, edited, series?.Frequency ?? RecurrenceType.Monthly);
       series?.Retarget(edited.PatternID, edited.AccountID!.Value, edited.EntryValue);
    }
 }

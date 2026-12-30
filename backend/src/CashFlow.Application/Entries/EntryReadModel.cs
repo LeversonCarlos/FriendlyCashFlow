@@ -1,4 +1,5 @@
 using CashFlow.Application.Abstractions;
+using CashFlow.Application.Accounts;
 using CashFlow.Application.Common;
 using CashFlow.Application.Ledger;
 using CashFlow.Domain;
@@ -106,12 +107,19 @@ public static class EntryQueries
    public static IQueryable<Entry> WithoutTransfers(this IQueryable<Entry> query) =>
       query.Where(x => x.TransferID == null || x.TransferID == "");
 
-   /// <summary>
-   /// Figures, charts and totals count the accounts in use. An account taken out of use keeps
-   /// its entries on the lists, and only there.
-   /// </summary>
+   /// <summary>Entries of the accounts in use: where something new may still be written.</summary>
    public static IQueryable<Entry> InUse(this IQueryable<Entry> query, IQueryable<Account> accounts) =>
       query.Where(x => accounts.Any(account => account.AccountID == x.AccountID && account.Active));
+
+   /// <summary>
+   /// Figures, charts and totals count the accounts in use, unless the reading asked for all of them.
+   /// An account taken out of use keeps its entries on the lists, and only there.
+   /// </summary>
+   public static IQueryable<Entry> Counted(this IQueryable<Entry> query, CountedAccounts counted)
+   {
+      var accounts = counted.Query;
+      return query.Where(x => accounts.Any(account => account.AccountID == x.AccountID));
+   }
 
    public static IQueryable<Entry> Between(this IQueryable<Entry> query, DateTime start, DateTime end) =>
       query.Where(x => x.SearchDate >= start && x.SearchDate < end);

@@ -15,6 +15,7 @@ import { IsoDate, Entry, EntryFacets, EntrySort, EntryType } from '../../core/ap
 import { fromIso } from '../../core/format/dates';
 import { Formatter } from '../../core/format/formatter';
 import { Catalog } from '../../core/ledger/catalog';
+import { Preferences } from '../../core/preferences';
 import { ACCOUNT_ICON } from '../../shared/account-types';
 import { Icon, IconName } from '../../shared/icon';
 import {
@@ -72,6 +73,7 @@ const NO_SELECTION: ReadonlySet<number> = new Set();
 })
 export class EntryRows {
   private readonly catalog = inject(Catalog);
+  private readonly preferences = inject(Preferences);
   protected readonly fmt = inject(Formatter);
 
   readonly entries = input.required<Entry[]>();
@@ -242,6 +244,11 @@ export class EntryRows {
   /** What the box of a line says and does, in words, for whoever does not see it. */
   protected sortBy({ active, direction }: Sort): void {
     this.sort.set(((direction === 'desc' ? '-' : '') + active) as EntrySort);
+  }
+
+  /** An entry of an account out of use moves no figure, unless the person asked to count those accounts. */
+  protected leftOut(entry: Entry): boolean {
+    return entry.accountActive === false && !this.preferences.countInactive();
   }
 
   protected settleLabel(entry: Entry): string {

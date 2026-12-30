@@ -100,6 +100,16 @@ public class MonthAndDashboardTests(ApiFactory api)
       var alone = await ana.Get<MonthFlowDto>($"entries/month?year=2026&month=6&accountIds={old.Id}");
       Assert.Equal((-280m, -280m), (Assert.Single(alone.Entries).Balance, alone.ClosingBalance));
       Assert.Equal(280m, alone.Expense);
+
+      // A reading that asks for it counts the old account too, in that reading alone: nothing kept changes.
+      var counted = await ana.Get<MonthFlowDto>("entries/month?year=2026&month=6&includeInactive=true");
+      Assert.Equal((1000m, 280m, 720m), (counted.Income, counted.Expense, counted.ClosingBalance));
+      Assert.Equal([true, false], counted.Entries.Select(x => x.AccountActive));
+      Assert.Contains((await ana.Get<DashboardDto>("dashboard?includeInactive=true")).Accounts, x => x.Id == old.Id);
+      var all = await ana.Get<CashflowReportDto>("reports/cashflow?from=2026-06-01&to=2026-06-30&includeInactive=true");
+      Assert.Equal((1000m, 280m, 720m), (all.Months[0].Income, all.Months[0].Expense, all.Months[0].Balance));
+      Assert.Equal(280m, (await ana.Get<CategoryReportDto>("reports/categories?from=2026-06-01&to=2026-06-30&includeInactive=true")).Total);
+      Assert.Equal(1000m, (await ana.Get<MonthFlowDto>("entries/month?year=2026&month=6")).ClosingBalance);
    }
 
    [Fact]

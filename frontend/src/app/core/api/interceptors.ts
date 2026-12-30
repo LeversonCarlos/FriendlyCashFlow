@@ -22,6 +22,21 @@ export const credentialsInterceptor: HttpInterceptorFn = (request, next) => {
   );
 };
 
+const COUNT_INACTIVE = 'includeInactive';
+
+/**
+ * Asks every reading to count the accounts taken out of use, while the person wants to see the
+ * figures with them. A call that already says what it wants about them is left as it is.
+ */
+export const countedAccountsInterceptor: HttpInterceptorFn = (request, next) => {
+  const asks =
+    isApi(request.url) &&
+    request.method === 'GET' &&
+    !request.params.has(COUNT_INACTIVE) &&
+    inject(Preferences).countInactive();
+  return next(asks ? request.clone({ setParams: { [COUNT_INACTIVE]: 'true' } }) : request);
+};
+
 /**
  * When the short-lived access token expires, renews the session once and repeats the call.
  * If the session cannot be renewed the user goes back to the sign-in page.
