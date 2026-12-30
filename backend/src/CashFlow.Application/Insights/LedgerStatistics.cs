@@ -1,4 +1,5 @@
 using CashFlow.Application.Abstractions;
+using CashFlow.Application.Accounts;
 using CashFlow.Application.Entries;
 using CashFlow.Domain;
 using CashFlow.Domain.Ledger;
@@ -6,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CashFlow.Application.Insights;
 
-/// <summary>Income or expense of one category in one month, in the accounts in use. Transfers are never part of it.</summary>
+/// <summary>Income or expense of one category in one month, in the accounts the reading counts. Transfers are never part of it.</summary>
 public readonly record struct MonthCategoryTotal(DateTime Month, EntryType Type, long? CategoryId, decimal Total, decimal Pending);
 
 /// <summary>Accumulated position of an account: what was settled and what is still pending.</summary>
@@ -16,13 +17,13 @@ public readonly record struct AccountPosition(long AccountId, decimal Paid, deci
 /// The aggregated reads every dashboard and report is built from. Each one is a single grouped
 /// query, so the cost does not grow with the years of history kept in the workspace.
 /// </summary>
-public sealed class LedgerStatistics(IAppDbContext db)
+public sealed class LedgerStatistics(IAppDbContext db, CountedAccounts counted)
 {
    public async Task<List<MonthCategoryTotal>> ByMonthAndCategoryAsync(DateTime start, DateTime end, CancellationToken ct = default)
    {
       var rows = await db.Entries
          .WithoutTransfers()
-         .InUse(db.Accounts)
+         .Counted(counted)
          .Between(start, end)
          .GroupBy(x => new { x.SearchDate.Year, x.SearchDate.Month, x.Type, x.CategoryID })
          .Select(g => new

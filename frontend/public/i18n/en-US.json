@@ -550,7 +550,9 @@
     "currentPassword": "Current password",
     "newPassword": "New password",
     "changePassword": "Change password",
-    "passwordChanged": "Password changed"
+    "passwordChanged": "Password changed",
+    "inactiveAccounts": "Accounts out of use",
+    "countInactive": "Count in totals, charts and indicators"
   },
   "tokens": {
     "title": "API tokens",

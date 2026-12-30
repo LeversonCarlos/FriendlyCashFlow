@@ -221,8 +221,8 @@
         <span
           class="value num"
           role="cell"
-          [class.income]="entry.signedValue > 0 && entry.accountActive !== false"
-          [class.moved]="entry.accountActive === false"
+          [class.income]="entry.signedValue > 0 && !leftOut(entry)"
+          [class.moved]="leftOut(entry)"
           >{{ fmt.signed(entry.signedValue) }}</span
         >
       }

@@ -9,6 +9,7 @@ import { Session } from '../../core/auth/session';
 import { Formatter } from '../../core/format/formatter';
 import { Catalog } from '../../core/ledger/catalog';
 import { Notifier } from '../../core/notifier';
+import { Preferences } from '../../core/preferences';
 import { ScreenActions } from '../../core/screen-actions';
 import { Confirm } from '../../shared/confirm';
 import { Icon } from '../../shared/icon';
@@ -70,6 +71,7 @@ export class AccountsPage {
   private readonly dialog = inject(MatDialog);
   private readonly notifier = inject(Notifier);
   private readonly confirm = inject(Confirm);
+  private readonly preferences = inject(Preferences);
   protected readonly catalog = inject(Catalog);
   protected readonly session = inject(Session);
   protected readonly fmt = inject(Formatter);
@@ -105,7 +107,10 @@ export class AccountsPage {
     }).filter((group) => group.accounts.length > 0);
   });
   protected readonly total = computed(() =>
-    this.catalog.activeAccounts().reduce((sum, account) => sum + account.balance, 0),
+    (this.preferences.countInactive()
+      ? this.catalog.accounts()
+      : this.catalog.activeAccounts()
+    ).reduce((sum, account) => sum + account.balance, 0),
   );
 
   /** Opens the form of an account, or of a new one, which starts as the kind of the group asked. */

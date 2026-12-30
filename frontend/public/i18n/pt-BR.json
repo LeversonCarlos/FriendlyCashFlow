@@ -550,7 +550,9 @@
     "currentPassword": "Senha atual",
     "newPassword": "Nova senha",
     "changePassword": "Trocar senha",
-    "passwordChanged": "Senha trocada"
+    "passwordChanged": "Senha trocada",
+    "inactiveAccounts": "Contas fora de uso",
+    "countInactive": "Contar em totais, gráficos e indicadores"
   },
   "tokens": {
     "title": "Tokens de API",

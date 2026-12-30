@@ -7,6 +7,7 @@ import { Session } from '../auth/session';
 import { Preferences } from '../preferences';
 import { ApiError } from './api-error';
 import {
+  countedAccountsInterceptor,
   credentialsInterceptor,
   problemDetailsInterceptor,
   sessionRenewalInterceptor,
@@ -17,6 +18,7 @@ describe('API interceptors', () => {
   let server: HttpTestingController;
   let session: { accessToken: string | null; renew: ReturnType<typeof vi.fn> };
   let router: { url: string; navigate: ReturnType<typeof vi.fn> };
+  let countInactive: boolean;
 
   /** Lets the promise of the renewal settle before the retried call is looked for. */
   const settle = () => new Promise((resolve) => setTimeout(resolve));
@@ -24,12 +26,14 @@ describe('API interceptors', () => {
   beforeEach(() => {
     session = { accessToken: 'old-token', renew: vi.fn() };
     router = { url: '/entries', navigate: vi.fn() };
+    countInactive = false;
 
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(
           withInterceptors([
             credentialsInterceptor,
+            countedAccountsInterceptor,
             problemDetailsInterceptor,
             sessionRenewalInterceptor,
           ]),
@@ -37,7 +41,10 @@ describe('API interceptors', () => {
         provideHttpClientTesting(),
         { provide: Session, useValue: session },
         { provide: Router, useValue: router },
-        { provide: Preferences, useValue: { language: () => 'en-US' } },
+        {
+          provide: Preferences,
+          useValue: { language: () => 'en-US', countInactive: () => countInactive },
+        },
       ],
     });
     http = TestBed.inject(HttpClient);
@@ -45,6 +52,22 @@ describe('API interceptors', () => {
   });
 
   afterEach(() => server.verify());
+
+  it('asks the readings to count the accounts out of use while the person wants them counted', () => {
+    http.get('/api/v1/dashboard').subscribe();
+    expect(server.expectOne('/api/v1/dashboard').request.params.has('includeInactive')).toBe(false);
+
+    countInactive = true;
+    http.get('/api/v1/dashboard').subscribe();
+    http.get('/api/v1/accounts', { params: { includeInactive: 'false' } }).subscribe();
+    http.post('/api/v1/entries', {}).subscribe();
+    http.get('/i18n/pt-BR.json').subscribe();
+
+    server.expectOne('/api/v1/dashboard?includeInactive=true');
+    server.expectOne('/api/v1/accounts?includeInactive=false');
+    server.expectOne('/api/v1/entries');
+    server.expectOne('/i18n/pt-BR.json');
+  });
 
   it('sends the token and the language to the API, and to nobody else', () => {
     http.get('/api/v1/accounts').subscribe();
