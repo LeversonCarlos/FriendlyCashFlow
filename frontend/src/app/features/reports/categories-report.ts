@@ -23,6 +23,7 @@ import { Chart } from '../../shared/charts/chart';
 import { Series } from '../../shared/charts/options';
 import { Icon } from '../../shared/icon';
 import { LoadState } from '../../shared/load-state';
+import { SEARCH_PATH, searchParams } from '../entries/search-link';
 import { ReportCharts } from './report-charts';
 
 /** Categories drawn on their own in the monthly chart; the rest are summed as "Other". */
@@ -225,13 +226,8 @@ export class CategoriesReport {
 
   protected seeEntries(categoryId: number | null | undefined): void {
     const { from, to } = this.range();
-    void this.router.navigate(['/search'], {
-      queryParams: {
-        type: this.type(),
-        from,
-        to,
-        ...(categoryId ? { category: categoryId } : { uncategorized: true }),
-      },
+    void this.router.navigate([SEARCH_PATH], {
+      queryParams: searchParams({ type: this.type(), categoryId: categoryId ?? null, from, to }),
     });
   }
 }

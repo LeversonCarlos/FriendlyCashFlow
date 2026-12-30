@@ -120,11 +120,7 @@
                   }
                 }
                 @if (part.lines.length > listed(part.lines).length) {
-                  <a
-                    class="rest"
-                    routerLink="/search"
-                    [queryParams]="{ status: 'pending', period: 'everything' }"
-                  >
+                  <a class="rest" [routerLink]="search" [queryParams]="pendingEver">
                     {{ t('home.seeAll', { count: part.items.length }) }}
                   </a>
                 }
