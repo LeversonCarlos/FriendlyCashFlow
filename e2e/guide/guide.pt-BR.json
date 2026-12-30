@@ -24,8 +24,8 @@
       "title": "Início",
       "screens": ["inicio", "menu-recolhido"],
       "text": [
-        "A primeira tela é sempre hoje, e responde sem rolar: como está o mês (receitas, despesas, resultado e quanto do orçamento já foi usado), o que está vencido ou vence nos próximos 30 dias, quanto há em cada conta hoje e no fim do mês, e para onde o saldo vai nos próximos 30 dias se tudo for pago.",
-        "O interruptor de uma linha confirma o pagamento ali mesmo; a linha sai da lista, e a mensagem que avisa traz um Desfazer. Clicar em uma conta abre os lançamentos dela; em um cartão, a fatura."
+        "A primeira tela é sempre hoje, e responde sem rolar: como está o mês (receitas, despesas e resultado), o que está vencido ou vence nos próximos 30 dias, quanto há em cada conta hoje e no fim do mês, e para onde o saldo vai nos próximos 30 dias se tudo for pago.",
+        "Clicar em uma linha abre o lançamento, onde o pagamento é registrado com a sua data. Clicar em uma conta abre os lançamentos dela; em um cartão, a fatura."
       ],
       "points": [
         "O gráfico dos próximos 30 dias parte do saldo de hoje e desce ou sobe a cada conta a pagar ou a receber; o menor saldo do período fica escrito acima dele.",
@@ -37,13 +37,13 @@
       "title": "Lançamentos: o extrato do mês",
       "screens": ["lancamentos", "seletor-de-mes", "filtro-de-contas", "filtro-de-descricao"],
       "text": [
-        "Um lançamento, uma linha: dia, descrição, categoria, conta e valor em colunas, com o saldo no fim de cada dia. O interruptor à esquerda diz se já foi pago ou recebido. Ele é um interruptor, e não uma caixa de marcar, para não ser confundido com a seleção de linhas da busca.",
-        "Ao pagar, o lançamento passa para o dia do pagamento; a mensagem que confirma traz um Desfazer.",
+        "Um lançamento, uma linha: dia, descrição, categoria, conta e valor em colunas, com o saldo no fim de cada dia. A marca antes da descrição diz se já foi pago ou recebido: círculo com visto, sim; círculo vazio, em aberto. A mesma marca, no mesmo lugar, está em toda lista de lançamentos.",
+        "Pagar é feito no formulário que a linha abre, que pergunta a data: com o vencimento já passado ele sugere o vencimento, e antes dele, hoje. Ao pagar, o lançamento passa para o dia do pagamento.",
         "Uma transferência aparece como uma linha só, de onde saiu para onde foi. Quando o destino é um cartão, ela é chamada pelo que é: pagamento de fatura."
       ],
       "points": [
         "O mês fica sempre no canto direito do cabeçalho. As setas andam um mês; o nome abre um calendário com os doze meses do ano, em que o ano no topo leva a qualquer outro e o botão Mês atual volta para hoje.",
-        "Os títulos Descrição, Categoria e Conta filtram a lista como em uma planilha: cada um abre o que o mês tem naquela coluna, com a quantidade de lançamentos de cada opção, busca por digitação e seleção de várias de uma vez. As contas listadas são as que têm lançamento no mês em tela, mesmo que hoje estejam fora de uso.",
+        "Os títulos Descrição, Categoria e Conta, e o funil da coluna de situação (pagos ou em aberto), filtram a lista como em uma planilha: cada um abre o que o mês tem naquela coluna, com a quantidade de lançamentos de cada opção, busca por digitação e seleção de várias de uma vez. As contas listadas são as que têm lançamento no mês em tela, mesmo que hoje estejam fora de uso.",
         "Com um filtro de coluna ligado, o rodapé diz quantos lançamentos ficaram e quanto somam; a coluna de saldo continua sendo o saldo da conta no fim do dia.",
         "O rodapé traz o saldo inicial, a quantidade de lançamentos e o saldo final, e exporta em CSV o que está na lista."
       ]
@@ -70,11 +70,11 @@
       "title": "Busca e alteração em massa",
       "screens": ["busca", "busca-filtro-de-coluna", "busca-selecao", "edicao-em-massa"],
       "text": [
-        "A busca olha todo o histórico ou qualquer intervalo de datas. Uma linha de filtros cuida de texto, tipo, situação e faixa de valor.",
+        "A busca olha todo o histórico ou qualquer intervalo de datas. Uma linha de filtros cuida de texto, tipo e faixa de valor.",
         "Marque linhas (Shift marca o intervalo) e o rodapé passa a mostrar quantas são, quanto somam e o que fazer com elas: marcar pagas, voltar para em aberto, alterar ou excluir."
       ],
       "points": [
-        "Categoria e conta filtram pelo cabeçalho da própria coluna, como em uma planilha: um clique abre a lista do que tem resultado, com a quantidade de cada item, e basta marcar.",
+        "Situação, categoria e conta filtram pelo cabeçalho da própria coluna, como em uma planilha: um clique abre a lista do que tem resultado, com a quantidade de cada item, e basta marcar.",
         "Data, descrição e valor ordenam com um clique no cabeçalho.",
         "Alterar muda só o que você marcar: categoria, conta, situação, data, descrição ou valor com reajuste em porcentagem.",
         "Tudo o que for alterado de uma vez entra na auditoria como uma rodada e pode ser desfeito.",
@@ -90,7 +90,7 @@
         "Conferir fatura lê o arquivo que o banco emite (CSV, OFX, texto ou PDF) ou o texto colado, e propõe o que fazer com cada linha: confirmar o lançamento que já existe, criar o que falta com a categoria sugerida pelo histórico, ou ignorar. Nada é gravado antes de você revisar."
       ],
       "points": [
-        "Na fatura, o interruptor de uma compra diz que ela foi conferida com o extrato do banco; a compra continua no vencimento da fatura.",
+        "Na fatura, a marca de cada compra diz se ela já foi baixada; a compra continua no vencimento da fatura.",
         "Quando as regras não entendem o arquivo de um banco, o botão Ler com IA manda o texto da fatura para o modelo configurado no espaço e devolve as mesmas linhas para revisão. A tela diz para onde o texto vai antes de enviar.",
         "Ao gravar, tudo entra como uma rodada só, que pode ser desfeita inteira.",
         "As mesmas três chamadas (ler, conciliar, gravar) estão na API, para um agente de IA fazer a conferência com um token."
@@ -100,8 +100,8 @@
       "title": "Orçamento",
       "screens": ["orcamento", "relatorio-orcamento"],
       "text": [
-        "Um teto de gasto por categoria, com o quanto já foi usado no mês e a média dos últimos seis meses ao lado para servir de referência.",
-        "O orçamento aparece onde ele serve: na tela inicial (quanto do teto do mês já foi usado e o que passou), e em um relatório próprio, que mostra mês a mês quais categorias estouram, com que frequência e por quanto."
+        "Um teto de gasto por categoria, com o quanto já foi usado no mês e a média dos últimos doze meses ao lado para servir de referência.",
+        "O orçamento tem a sua tela, em que clicar em uma categoria abre os lançamentos dela no período, e um relatório próprio, que mostra mês a mês quais categorias estouram, com que frequência e por quanto."
       ],
       "points": []
     },

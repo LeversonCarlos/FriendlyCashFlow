@@ -40,7 +40,7 @@ The pictures show a made-up household, recorded by a script; none of it is real 
 <p align="center"><a href="./.docs/images/home.png"><img src="./.docs/images/tour.gif" title="A walk through the screens on a wide window" alt="A walk through the screens on a wide window: home, the entries of a month, the invoice of a credit card, the cash flow report and the budget report" width="72%" /></a></p>
 
 ### The month, one line per entry
-One key opens a new expense (`D`), income (`R`) or transfer (`T`). A mark on each line says whether it was paid; paying is done in the form the line opens, where the day is asked. The balance of each day is at the end of the line, and the headings of description, category and account filter the lines the way a spreadsheet does, offering what that month has.
+One key opens a new expense (`D`), income (`R`) or transfer (`T`). A mark on each line says whether it was paid; paying is done in the form the line opens, where the day is asked. The balance of each day is at the end of the line, and the headings filter the lines the way a spreadsheet does: paid or open, description, category and account, offering what that month has. The same screen shows any other period, and says what was left open before it.
 
 ### Credit cards as invoices
 A card is an account with a closing and a due day. Its month is an invoice: paid as one payment, and checked line by line against the statement of the bank (CSV, OFX, PDF or pasted text) before anything is recorded.
@@ -67,9 +67,10 @@ It installs as an application (PWA) and every screen has a layout for a phone.
 </p>
 
 ### And also
-- **Search and bulk editing**: find entries across the years, filter by account and category with the count of each, and change or delete many at once.
-- **Recurrences**: installments and bills without an end; a series can be repriced, extended, given an end or have its end removed.
-- **Budget**: a ceiling per category, followed on the home screen and in its own report.
+- **Search and bulk editing**: find entries across the years, filter by paid or open, description, category and account with the count of each, and change or delete many at once.
+- **Recurrences**: installments and bills without an end; a series is reviewed as a whole, from the first entry still open (description, value, day, category and account), and can be extended, given an end or have its end removed.
+- **Budget**: a ceiling per category in a screen of its own, each beside what the last twelve months averaged, and a report month by month. A line leads to its entries.
+- **Accounts out of use**: an account you no longer use takes no new entry and leaves totals and charts, while its entries stay on the lists.
 - **Workspaces and people**: one account can keep several workspaces (home, a small business) and invite people as viewers, editors or owners. Each workspace is kept in its own currency.
 - **An API for programs and AI agents**: everything the screens do, with a token that is read-only or read-write. What a token does is grouped in rounds that the owner can review and undo. See [the API for programs and AI agents](./.docs/api-for-agents.md).
 - **Statements read by a language model, if you want**: when the rules cannot read a bank's file, a model of the provider you choose, with your own key, can. Only on request, and the screen says where the text goes.
