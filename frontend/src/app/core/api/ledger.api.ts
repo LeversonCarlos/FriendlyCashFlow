@@ -231,7 +231,10 @@ export class RecurrencesApi {
    * Reviews a series. `count` is its total of occurrences, settled ones included, and 0 makes
    * it open-ended; `value` reaches the occurrences still open. What was settled is never touched.
    */
-  change(id: number, change: { count?: number; value?: number }): Promise<void> {
+  change(
+    id: number,
+    change: { count?: number; value?: number; categoryId?: number; accountId?: number },
+  ): Promise<void> {
     return firstValueFrom(this.http.put<void>(`${API}/recurrences/${id}`, change));
   }
 }

@@ -14,15 +14,16 @@ import { Notifier } from '../../core/notifier';
 import { Confirm } from '../../shared/confirm';
 import { Icon } from '../../shared/icon';
 import { MoneyInput } from '../../shared/money-input';
+import { AccountPicker, CategoryPicker } from '../../shared/pickers/ledger-pickers';
 
 const MAX_OCCURRENCES = 360;
 /** What a bill with no end is offered when it is given one: a year more. */
 const A_YEAR = 12;
 
 /**
- * Reviewing a series as a whole: what each occurrence still open is worth, and how long it
- * goes on. More installments, an end for a fixed bill, no end for what used to have one, or
- * an end right now.
+ * Reviewing a series as a whole: what each occurrence still open is worth, the account it falls
+ * on and the category it belongs to, and how long it goes on. More installments, an end for a
+ * fixed bill, no end for what used to have one, or an end right now.
  * What was already settled is history, and stays as it is.
  */
 @Component({
@@ -37,6 +38,8 @@ const A_YEAR = 12;
     TranslocoDirective,
     Icon,
     MoneyInput,
+    AccountPicker,
+    CategoryPicker,
   ],
   styleUrl: '../entries/entry-dialog.scss',
   styles: `
@@ -70,13 +73,32 @@ const A_YEAR = 12;
       </h2>
 
       <mat-dialog-content>
-        <mat-form-field class="wide">
-          <mat-label>{{ t('recurrences.review.value') }}</mat-label>
-          <input matInput fcfMoney name="value" class="num" required [(ngModel)]="value" />
-          <mat-hint [class.critical]="!!fieldError('value')">
-            {{ fieldError('value') ?? t('recurrences.review.valueHint') }}
-          </mat-hint>
-        </mat-form-field>
+        <div class="form-grid">
+          <mat-form-field class="wide">
+            <mat-label>{{ t('recurrences.review.value') }}</mat-label>
+            <input matInput fcfMoney name="value" class="num" required [(ngModel)]="value" />
+            <mat-hint [class.critical]="!!fieldError('value')">
+              {{ fieldError('value') ?? t('recurrences.review.valueHint') }}
+            </mat-hint>
+          </mat-form-field>
+
+          <fcf-account-picker
+            class="wide"
+            required
+            [label]="t('entries.account')"
+            [(value)]="accountId"
+            [error]="fieldError('accountId')"
+          />
+
+          <fcf-category-picker
+            class="wide"
+            required
+            [type]="series.type"
+            [label]="t('entries.category')"
+            [(value)]="categoryId"
+            [error]="fieldError('categoryId')"
+          />
+        </div>
 
         <div class="length">
           <span class="label" id="series-length">{{ t('recurrences.review.length') }}</span>
@@ -147,6 +169,8 @@ export class SeriesDialog {
   protected readonly most = MAX_OCCURRENCES;
 
   protected readonly value = signal<number | null>(this.series.value);
+  protected readonly accountId = signal<number | null>(this.series.accountId);
+  protected readonly categoryId = signal<number | null>(this.series.categoryId ?? null);
   protected readonly openEnded = signal(this.series.openEnded);
   protected readonly count = signal<number | null>(
     this.series.openEnded ? Math.min(this.made + A_YEAR, MAX_OCCURRENCES) : this.series.total,
@@ -167,8 +191,20 @@ export class SeriesDialog {
       ? count
       : undefined;
   });
+  private readonly newAccount = computed(() => {
+    const account = this.accountId();
+    return account != null && account !== this.series.accountId ? account : undefined;
+  });
+  private readonly newCategory = computed(() => {
+    const category = this.categoryId();
+    return category != null && category !== this.series.categoryId ? category : undefined;
+  });
   protected readonly changed = computed(
-    () => this.newValue() !== undefined || this.newCount() !== undefined,
+    () =>
+      this.newValue() !== undefined ||
+      this.newCount() !== undefined ||
+      this.newAccount() !== undefined ||
+      this.newCategory() !== undefined,
   );
 
   /** What saving will do, said before it is done. */
@@ -193,6 +229,15 @@ export class SeriesDialog {
       this.failure.set(new ApiError(400, '', 'validation', { value: required }));
       return;
     }
+    if (this.accountId() == null || this.categoryId() == null) {
+      this.failure.set(
+        new ApiError(400, '', 'validation', {
+          ...(this.accountId() == null ? { accountId: required } : {}),
+          ...(this.categoryId() == null ? { categoryId: required } : {}),
+        }),
+      );
+      return;
+    }
     if (!this.openEnded() && (count == null || count < this.least || count > this.most)) {
       const range = this.i18n.translate('recurrences.review.countRange', {
         min: this.least,
@@ -205,7 +250,12 @@ export class SeriesDialog {
     this.busy.set(true);
     this.failure.set(null);
     try {
-      await this.api.change(this.series.id, { count: this.newCount(), value: this.newValue() });
+      await this.api.change(this.series.id, {
+        count: this.newCount(),
+        value: this.newValue(),
+        accountId: this.newAccount(),
+        categoryId: this.newCategory(),
+      });
       this.notifier.done('recurrences.review.saved');
       this.reference.close(true);
     } catch (error) {

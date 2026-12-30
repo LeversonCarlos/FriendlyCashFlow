@@ -1,4 +1,5 @@
 using System.Net;
+using CashFlow.Application.Accounts;
 using CashFlow.Application.Entries;
 using CashFlow.Application.Patterns;
 using CashFlow.Application.Recurrences;
@@ -217,6 +218,25 @@ public class EntryTests(ApiFactory api)
       await ana.Call(HttpMethod.Put, $"recurrences/{series.Id}", new { count = 6 });
       var closed = Assert.Single(await ana.Get<List<RecurrenceDto>>("recurrences"));
       Assert.Equal((false, 6, 4), (closed.OpenEnded, closed.Total, closed.Remaining));
+
+      // Another category and another account reach what is open and what comes after; what was paid stays where it happened.
+      var other = await ana.Account("Outra conta");
+      var school = await ana.Category("Escola");
+      await ana.Call(HttpMethod.Put, $"recurrences/{series.Id}", new { categoryId = school.Id, accountId = other.Id });
+      var moved = await Entries();
+      Assert.All(moved.Where(x => x.Paid), x => Assert.Equal((category.Id, account.Id), (x.CategoryId, x.AccountId)));
+      Assert.All(moved.Where(x => !x.Paid), x => Assert.Equal((school.Id, other.Id), (x.CategoryId, x.AccountId)));
+      var reviewed = Assert.Single(await ana.Get<List<RecurrenceDto>>("recurrences"));
+      Assert.Equal((school.Id, other.Id, "Curso", 45m), (reviewed.CategoryId, reviewed.AccountId, reviewed.Text, reviewed.Value));
+      await ana.Call(HttpMethod.Put, $"recurrences/{series.Id}", new { count = 7 });
+      var added = (await Entries())[^1];
+      Assert.Equal((school.Id, other.Id, (short?)7), (added.CategoryId, added.AccountId, added.RecurrenceItem));
+      // A category of income, or an account taken out of use, is refused and nothing moves.
+      var salary = await ana.Category("Bolsa de estudos", EntryType.Income);
+      Assert.Contains("categoryId", (await ana.Fail(HttpStatusCode.BadRequest, HttpMethod.Put, $"recurrences/{series.Id}", new { categoryId = salary.Id })).Errors!.Keys);
+      await ana.Call(HttpMethod.Put, $"accounts/{account.Id}", new AccountInput("Conta", AccountType.Bank, Active: false));
+      Assert.Contains("accountId", (await ana.Fail(HttpStatusCode.BadRequest, HttpMethod.Put, $"recurrences/{series.Id}", new { accountId = account.Id })).Errors!.Keys);
+      Assert.Equal(other.Id, Assert.Single(await ana.Get<List<RecurrenceDto>>("recurrences")).AccountId);
 
       var bia = await api.RegisterAsync("Bia");
       await bia.Fail(HttpStatusCode.NotFound, HttpMethod.Put, $"recurrences/{series.Id}", new { count = 4 });

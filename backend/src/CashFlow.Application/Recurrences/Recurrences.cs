@@ -55,13 +55,15 @@ public sealed record MakeFixedBillCommand(long PatternId) : ICommand<Unit>;
 public sealed record EndRecurrenceCommand(long Id) : ICommand<Unit>;
 
 /// <summary>
-/// Reviews a series: how many occurrences it has and what the ones still open are worth.
-/// Occurrences already settled are never touched.
+/// Reviews a series: how many occurrences it has, and what the ones still open are worth, which
+/// category they belong to and which account they fall on. Occurrences already settled are never touched.
 /// </summary>
 /// <param name="Count">Total of occurrences, settled ones included; 0 makes the series open-ended. Omitted keeps it.</param>
 /// <param name="Value">New value of the occurrences still open. Omitted keeps it.</param>
+/// <param name="CategoryId">New category of the occurrences still open and of the ones to come. Omitted keeps it.</param>
+/// <param name="AccountId">New account of the occurrences still open and of the ones to come. Omitted keeps it.</param>
 [RequireRole(WorkspaceRole.Editor)]
-public sealed record ChangeRecurrenceCommand(long Id, int? Count = null, decimal? Value = null) : ICommand<Unit>;
+public sealed record ChangeRecurrenceCommand(long Id, int? Count = null, decimal? Value = null, long? CategoryId = null, long? AccountId = null) : ICommand<Unit>;
 
 /// <summary>Keeps open-ended series scheduled three months ahead. Safe to run at any time.</summary>
 [RequireRole(WorkspaceRole.Editor)]
@@ -229,7 +231,7 @@ internal sealed class EndRecurrenceHandler(IAppDbContext db, AuditTrail audit, D
    }
 }
 
-internal sealed class ChangeRecurrenceHandler(IAppDbContext db, SeriesScheduler scheduler, AuditTrail audit)
+internal sealed class ChangeRecurrenceHandler(IAppDbContext db, SeriesScheduler scheduler, PatternBook patterns, AuditTrail audit)
    : IRequestHandler<ChangeRecurrenceCommand, Unit>
 {
    public async Task<Unit> Handle(ChangeRecurrenceCommand request, CancellationToken ct)
@@ -243,6 +245,8 @@ internal sealed class ChangeRecurrenceHandler(IAppDbContext db, SeriesScheduler 
          series.Reprice(value);
          foreach (var entry in entries.Where(x => !x.Paid)) entry.ChangeValue(series.EntryValue);
       }
+
+      var category = await MoveAsync(series, entries, request, ct);
 
       var added = 0;
       var removed = 0;
@@ -265,9 +269,44 @@ internal sealed class ChangeRecurrenceHandler(IAppDbContext db, SeriesScheduler 
          }
       }
 
+      // New occurrences are shaped like the last one: when that one is settled, it still has the category the series left.
+      if (category is not null && added > 0)
+         foreach (var entry in db.Entries.Local.Where(x => x.RecurrencyID == series.RecurrencyID && x.CategoryID != category.CategoryID && !x.Paid))
+            entry.Describe(entry.Text, category, series.PatternID);
+
       audit.Record("recurrence.change", series.RecurrencyID,
          Loc.T("{0} · {1} lançamentos criados, {2} removidos", Loc.Money(series.EntryValue), added, removed));
       return Unit.Value;
+   }
+
+   /// <summary>Gives the series, and what is still open in it, another account or another category.</summary>
+   /// <returns>The category the series went to, when it changed.</returns>
+   private async Task<Category?> MoveAsync(Recurrency series, List<Entry> entries, ChangeRecurrenceCommand request, CancellationToken ct)
+   {
+      var open = entries.Where(x => !x.Paid).ToList();
+      var accountId = series.AccountID;
+      if (request.AccountId is { } asked && asked != accountId)
+      {
+         (await db.Accounts.FirstOrDefaultAsync(x => x.AccountID == asked, ct)).InUse("accountId");
+         accountId = asked;
+         foreach (var entry in open) entry.MoveToAccount(accountId);
+      }
+
+      Category? category = null;
+      long? patternId = null;
+      var pattern = await db.Patterns.FirstOrDefaultAsync(x => x.PatternID == series.PatternID, ct);
+      if (request.CategoryId is { } categoryId && pattern is not null && categoryId != pattern.CategoryID)
+      {
+         category = await db.Categories.FirstOrDefaultAsync(x => x.CategoryID == categoryId, ct)
+            ?? throw Errors.Validation("categoryId", "Categoria não encontrada.");
+         if (category.Type != pattern.Type)
+            throw Errors.Validation("categoryId", "A categoria escolhida é de outro tipo (receita/despesa).");
+         patternId = await patterns.ResolveAsync((EntryType)pattern.Type, category, pattern.Text, ct);
+         foreach (var entry in open) entry.Describe(entry.Text, category, patternId);
+      }
+
+      series.Retarget(patternId, accountId, series.EntryValue);
+      return category;
    }
 }
 
