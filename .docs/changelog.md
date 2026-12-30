@@ -16,7 +16,7 @@
 - The audit trail keeps what an undo needs for 12 months, a limit each installation can change
 - An account taken out of use takes no new entry and leaves totals and charts; its entries stay on the lists
 - The accounts taken out of use can be counted again in totals and charts, as a choice of the device or of one reading, without putting them back in use
-- A series is reviewed as a whole: the value, the category and the account of what is still open, and how long it goes on
+- A series is reviewed as a whole, from the first entry still open: its description, value, day, category and account, and how long it goes on
 - Import from CSV, pt-BR and en-US, light and dark, layouts for a phone
 - Registration can be closed for a published installation
 - A currency per workspace

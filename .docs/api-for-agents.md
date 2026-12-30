@@ -103,8 +103,9 @@ Content-Type: application/json
   `recurrenceId` and `recurrenceItem`; `recurrenceTotal` is absent when the series has no end.
 * `GET /recurrences` lists the series still running. `PUT /recurrences/{id}` with
   `{ "count": 12 }` gives it more or fewer entries (`0` removes its end) and `{ "value": 99.90 }`
-  reprices what is still open; `categoryId` and `accountId` move what is still open, and what comes
-  after, to another category or another account. What was already paid is never touched. `POST /recurrences/{id}/end`
+  reprices what is still open; `text`, `categoryId` and `accountId` give what is still open, and what
+  comes after, another description, category or account; `dueDate` is the new day of the first entry
+  still open, and the ones after it follow. What was already paid is never touched. `POST /recurrences/{id}/end`
   removes what is unpaid from today on; what is overdue stays. A series that was over and loses its
   end goes on from the current month.
 * `GET /recurrences/ended?skip=0&take=20&text=...` pages the series that are over, the latest to end first.

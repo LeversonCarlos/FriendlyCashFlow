@@ -233,7 +233,14 @@ export class RecurrencesApi {
    */
   change(
     id: number,
-    change: { count?: number; value?: number; categoryId?: number; accountId?: number },
+    change: {
+      count?: number;
+      value?: number;
+      categoryId?: number;
+      accountId?: number;
+      text?: string;
+      dueDate?: IsoDate;
+    },
   ): Promise<void> {
     return firstValueFrom(this.http.put<void>(`${API}/recurrences/${id}`, change));
   }

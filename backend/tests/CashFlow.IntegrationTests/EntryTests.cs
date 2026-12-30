@@ -140,6 +140,13 @@ public class EntryTests(ApiFactory api)
       Assert.Equal(["Streaming", "Streaming", "Streaming família", "Streaming família", "Streaming família"], changed.Select(x => x.Text));
       Assert.Equal(new DateOnly(2026, 5, 20), changed[4].DueDate);
 
+      // Without a new day nothing is re-dated: an occurrence moved alone stays where it was put.
+      await ana.Put<EntryDto>($"entries/{changed[3].Id}", new EntryInput(EntryType.Expense, "Streaming família", 45m, new DateOnly(2026, 4, 25), account.Id, category.Id));
+      await ana.Put<EntryDto>($"entries/{changed[2].Id}?scope=future", new EntryInput(EntryType.Expense, "Streaming casa", 45m, new DateOnly(2026, 3, 20), account.Id, category.Id));
+      var renamed = (await ana.Get<EntrySearchResult>("entries?text=Streaming&sort=date")).Items;
+      Assert.Equal([new DateOnly(2026, 4, 25), new DateOnly(2026, 5, 20)], renamed.Skip(3).Select(x => x.DueDate));
+      Assert.Equal(["Streaming", "Streaming", "Streaming casa", "Streaming casa", "Streaming casa"], renamed.Select(x => x.Text));
+
       // Removing from the fourth on leaves a series of three, renumbered.
       await ana.Call(HttpMethod.Delete, $"entries/{changed[3].Id}?scope=future");
       var left = (await ana.Get<EntrySearchResult>("entries?text=Streaming&sort=date")).Items;
@@ -231,6 +238,16 @@ public class EntryTests(ApiFactory api)
       await ana.Call(HttpMethod.Put, $"recurrences/{series.Id}", new { count = 7 });
       var added = (await Entries())[^1];
       Assert.Equal((school.Id, other.Id, (short?)7), (added.CategoryId, added.AccountId, added.RecurrenceItem));
+      // Another description and another day, from the first one still open: the ones after it follow, each in its place,
+      // and the one settled in the middle keeps its month.
+      await ana.Call(HttpMethod.Put, $"recurrences/{series.Id}", new { text = "Curso de inglês", dueDate = "2026-02-20" });
+      var renamed = await Entries();
+      Assert.Equal(["Curso", "Curso de inglês", "Curso", "Curso de inglês", "Curso de inglês", "Curso de inglês", "Curso de inglês"], renamed.Select(x => x.Text));
+      Assert.Equal(
+         [new DateOnly(2026, 1, 15), new DateOnly(2026, 2, 20), new DateOnly(2026, 3, 15), new DateOnly(2026, 4, 20), new DateOnly(2026, 5, 20), new DateOnly(2026, 6, 20), new DateOnly(2026, 7, 20)],
+         renamed.Select(x => x.DueDate));
+      Assert.All(renamed.Where(x => !x.Paid), x => Assert.Equal((school.Id, other.Id, 45m), (x.CategoryId, x.AccountId, x.Value)));
+      Assert.Equal("Curso de inglês", Assert.Single(await ana.Get<List<RecurrenceDto>>("recurrences")).Text);
       // A category of income, or an account taken out of use, is refused and nothing moves.
       var salary = await ana.Category("Bolsa de estudos", EntryType.Income);
       Assert.Contains("categoryId", (await ana.Fail(HttpStatusCode.BadRequest, HttpMethod.Put, $"recurrences/{series.Id}", new { categoryId = salary.Id })).Errors!.Keys);

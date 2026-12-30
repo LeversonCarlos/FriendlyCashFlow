@@ -389,7 +389,7 @@
     "review": {
       "action": "Review",
       "title": "Review “{{name}}”",
-      "value": "Value of each open occurrence",
+      "value": "Value of each entry",
       "valueHint": "What was already paid stays as it is.",
       "length": "Until when",
       "noEnd": "No end date",
@@ -400,7 +400,8 @@
       "willGoOn": "The series is recorded every period from now on, until you end it.",
       "willEnd": "{{open}} stay open, adding up to {{value}}.",
       "willEndNow": "The open occurrences are removed: the series ends at what was already made.",
-      "saved": "Series updated"
+      "saved": "Series updated",
+      "nextDue": "Next due date"
     },
     "endedTitle": "Ended",
     "suggest": {

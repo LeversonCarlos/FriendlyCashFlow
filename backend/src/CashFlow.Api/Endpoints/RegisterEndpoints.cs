@@ -10,7 +10,8 @@ using CashFlow.Domain;
 namespace CashFlow.Api.Endpoints;
 
 public sealed record SetBudgetRequest(decimal? Value);
-public sealed record ChangeRecurrenceRequest(int? Count = null, decimal? Value = null, long? CategoryId = null, long? AccountId = null);
+public sealed record ChangeRecurrenceRequest(
+   int? Count = null, decimal? Value = null, long? CategoryId = null, long? AccountId = null, string? Text = null, DateOnly? DueDate = null);
 
 /// <summary>The registers around the entries: accounts, categories, transfers, series and budgets.</summary>
 internal static class RegisterEndpoints
@@ -118,9 +119,9 @@ internal static class RegisterEndpoints
          .WithDescription("The series its latest entry belongs to loses its end; a bill typed month after month becomes a monthly series without end. Either way it is kept scheduled three months ahead, with the value of that latest entry.");
 
       recurrences.MapPut("/{id:long}", (long id, ChangeRecurrenceRequest body, IDispatcher dispatcher, CancellationToken ct) =>
-            dispatcher.NoContent(new ChangeRecurrenceCommand(id, body.Count, body.Value, body.CategoryId, body.AccountId), ct))
-         .WithSummary("Review a series: how many occurrences it has, and the value, category and account of the open ones")
-         .WithDescription("`count` is the total of occurrences, settled ones included; `0` makes the series open-ended, kept scheduled three months ahead. `value`, `categoryId` and `accountId` apply to the occurrences still open and to the ones to come; what is omitted stays as it is. Settled occurrences are never changed or removed.");
+            dispatcher.NoContent(new ChangeRecurrenceCommand(id, body.Count, body.Value, body.CategoryId, body.AccountId, body.Text, body.DueDate), ct))
+         .WithSummary("Review a series: how many occurrences it has, and the description, value, category, account and day of the open ones")
+         .WithDescription("`count` is the total of occurrences, settled ones included; `0` makes the series open-ended, kept scheduled three months ahead. `text`, `value`, `categoryId` and `accountId` apply to the occurrences still open and to the ones to come; `dueDate` is the new day of the first one still open, and the ones after it follow. What is omitted stays as it is. Settled occurrences are never changed or removed.");
 
       recurrences.MapPost("/{id:long}/end", (long id, IDispatcher dispatcher, CancellationToken ct) =>
             dispatcher.NoContent(new EndRecurrenceCommand(id), ct))

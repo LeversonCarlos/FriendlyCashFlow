@@ -165,6 +165,7 @@ internal static class Translations
 
       // ---- entries ----
       ["A categoria escolhida é de outro tipo (receita/despesa)."] = "The chosen category is of another type (income/expense).",
+      ["A série não tem lançamento em aberto para mudar de data."] = "The series has no open entry to move to another day.",
       ["Transferências não têm categoria nem descrição livre."] = "Transfers have no category or free description.",
       ["Transferências são sempre efetivadas."] = "Transfers are always settled.",
       ["Transferências são alteradas pela rota de transferências."] = "Transfers are changed through the transfers route.",
