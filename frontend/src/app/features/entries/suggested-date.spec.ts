@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nextInvoiceDue, suggestedDate } from './suggested-date';
+import { nextInvoiceDue, suggestedDate, suggestedPayDate } from './suggested-date';
 
 const NOW = '2026-12-29';
 const month = (key: string, last: number) => ({ from: `${key}-01`, to: `${key}-${last}` });
@@ -44,5 +44,17 @@ describe('nextInvoiceDue', () => {
   it('assumes ten days between closing and due when the card does not say', () => {
     expect(nextInvoiceDue({ dueDay: 20 }, '2026-12-10')).toBe('2026-12-20');
     expect(nextInvoiceDue({ dueDay: 20 }, '2026-12-11')).toBe('2027-01-20');
+  });
+});
+
+describe('suggestedPayDate', () => {
+  it('is the due date once that day is gone: the entry is being written down after the fact', () => {
+    expect(suggestedPayDate('2026-12-25', NOW)).toBe('2026-12-25');
+  });
+
+  it('is today when the entry is settled on its day or ahead of it, as on an open invoice', () => {
+    expect(suggestedPayDate(NOW, NOW)).toBe(NOW);
+    expect(suggestedPayDate('2027-01-10', NOW)).toBe(NOW);
+    expect(suggestedPayDate(null, NOW)).toBe(NOW);
   });
 });

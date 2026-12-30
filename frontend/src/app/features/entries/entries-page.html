@@ -104,7 +104,10 @@
         <span class="muted">{{ t('entries.opening') }}</span>
         <span class="num"> {{ fmt.money(statement.openingBalance) }}</span>
       </span>
-      @if (statement.openingPending) {
+      <!-- The foot is one line: what was left open from before takes the place of the counts,
+           and gives it to the filter of a column while one is on. -->
+      @let before = !narrowed() && statement.openingPending !== 0;
+      @if (before) {
         <a class="before beyond-phone" [routerLink]="search" [queryParams]="openBefore()">
           <span class="num">{{ fmt.signed(statement.openingPending) }}</span>
           {{ t('entries.openBefore') }}
@@ -118,15 +121,13 @@
             {{ t('entries.clearFilters') }}
           </button>
         </span>
-      } @else {
-        <span class="muted beyond-phone" [class.wide-only]="statement.openingPending">{{
+      } @else if (!before) {
+        <span class="muted beyond-phone">{{
           t('entries.count', { count: entries().length })
         }}</span>
       }
-      @if (openCount()) {
-        <span class="muted beyond-phone" [class.wide-only]="statement.openingPending">{{
-          t('entries.openCount', { count: openCount() })
-        }}</span>
+      @if (openCount() && !before) {
+        <span class="muted beyond-phone">{{ t('entries.openCount', { count: openCount() }) }}</span>
       }
       <div class="end">
         <button

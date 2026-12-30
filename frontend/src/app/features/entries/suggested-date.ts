@@ -63,3 +63,12 @@ export function suggestedDate(
   if (card) return invoiceDue(card, monthOf(ahead ? range.from : range.to));
   return ahead ? range.from : range.to;
 }
+
+/**
+ * The day an entry ticked as settled is taken to have been settled. Entries are mostly written
+ * down after the fact, so a due date that is gone is that day; one still to come is being
+ * settled ahead of time, today.
+ */
+export function suggestedPayDate(dueDate: IsoDate | null, now: IsoDate = today()): IsoDate {
+  return dueDate && dueDate < now ? dueDate : now;
+}
