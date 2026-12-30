@@ -231,9 +231,6 @@
       "confirm": "Delete all"
     },
     "select": "Select {{text}}",
-    "markPaid": "Mark as paid",
-    "markReceived": "Mark as received",
-    "markPending": "Back to pending",
     "statusPaid": "Paid",
     "statusPending": "Open",
     "seriesTooltip": "Position in the series of installments or repetitions",
@@ -299,13 +296,14 @@
     "late": "overdue",
     "openSeriesTooltip": "Repeats with no end date",
     "countOf": "{{count}} of {{total}} entries",
-    "markedPaidNamed": "“{{text}}” marked as paid",
-    "markedReceivedNamed": "“{{text}}” marked as received",
-    "markedPendingNamed": "“{{text}}” is pending again",
     "periodResult": "Result",
     "bulkMore": "More actions for the selection",
     "allToReceive": "all still to receive",
-    "allToPay": "all still to pay"
+    "allToPay": "all still to pay",
+    "openBefore": "open from before",
+    "statePaid": "Paid",
+    "stateReceived": "Received",
+    "stateOpen": "Open"
   },
   "frequencies": {
     "fixed": "Once",
@@ -957,9 +955,6 @@
       "file": "The file the bank issued",
       "nothingReadTry": "The rules found no entries in this content. If it is the card statement, try “Read with AI”."
     },
-    "markChecked": "Mark as checked against the bank's statement",
-    "markUnchecked": "Untick: not checked yet",
-    "checkedColumn": "Checked against the bank's statement",
     "invoiceActions": "Invoice actions",
     "ofTotal": "of {{value}}",
     "totalMany": "Total of the invoices",

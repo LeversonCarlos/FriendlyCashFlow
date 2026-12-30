@@ -1,5 +1,5 @@
 import { ParamMap, Params } from '@angular/router';
-import { EntryType, IsoDate, NO_CATEGORY } from '../../core/api/models';
+import { EntryState, EntryType, IsoDate, NO_CATEGORY } from '../../core/api/models';
 import { DateRange, RangePreset, rangeFromParams } from '../../core/format/ranges';
 
 /**
@@ -9,13 +9,14 @@ import { DateRange, RangePreset, rangeFromParams } from '../../core/format/range
  */
 export const SEARCH_PATH = '/search';
 
-export type SearchStatus = 'all' | 'paid' | 'pending';
+export type SearchStatus = EntryState;
 export type SearchKind = 'any' | EntryType | 'transfer';
 
 /** What another screen asks the search to show. */
 export interface SearchAsk {
   type?: EntryType;
   status?: 'paid' | 'pending';
+  accountIds?: readonly number[];
   /** A category, with what is under it; null asks for what has no category. */
   categoryId?: number | null;
   /** Two days, or one of the periods the search knows by name. */
@@ -28,6 +29,7 @@ export function searchParams(ask: SearchAsk): Params {
   return {
     ...(ask.type ? { type: ask.type } : {}),
     ...(ask.status ? { status: ask.status } : {}),
+    ...(ask.accountIds?.length ? { account: [...ask.accountIds] } : {}),
     ...(ask.categoryId === undefined
       ? {}
       : ask.categoryId

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
+import { Params, RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { CategoriesApi } from '../../core/api/ledger.api';
 import { Category, EntryType } from '../../core/api/models';
@@ -12,20 +13,20 @@ import { ScreenActions } from '../../core/screen-actions';
 import { Confirm } from '../../shared/confirm';
 import { Icon } from '../../shared/icon';
 import { RowAction, RowActions } from '../../shared/row-actions';
+import { SEARCH_PATH, searchParams } from '../entries/search-link';
 import { CategoryDialog, CategoryDraft } from './category-dialog';
 
 /** The names expenses and income are filed under, in a tree: "Moradia" holds "Energia" and "Aluguel". */
 @Component({
   selector: 'fcf-categories-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, TranslocoDirective, Icon, RowActions],
+  imports: [RouterLink, MatButtonModule, TranslocoDirective, Icon, RowActions],
   templateUrl: './categories-page.html',
   styles: `
     @use 'styles/viewport';
 
     .count {
       flex: none;
-      color: var(--fcf-ink-soft);
       font-size: 0.86rem;
       white-space: nowrap;
     }
@@ -109,6 +110,7 @@ import { CategoryDialog, CategoryDraft } from './category-dialog';
 })
 export class CategoriesPage {
   protected readonly fmt = inject(Formatter);
+  protected readonly search = SEARCH_PATH;
   private readonly api = inject(CategoriesApi);
   private readonly dialog = inject(MatDialog);
   private readonly notifier = inject(Notifier);
@@ -149,6 +151,11 @@ export class CategoriesPage {
   }
 
   /** A click on the line. */
+  /** Every entry the category ever had. */
+  protected entriesOf(category: Category): Params {
+    return searchParams({ type: category.type, categoryId: category.id, period: 'everything' });
+  }
+
   protected open(type: EntryType, category: Category): void {
     if (this.session.canEdit()) this.edit({ type, category });
   }

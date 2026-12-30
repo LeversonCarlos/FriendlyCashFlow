@@ -183,7 +183,7 @@ const UNDER_COLUMN: ConnectedPosition[] = [
             <span>{{ heading }}</span>
           }
           <fcf-icon name="filter" [size]="13" />
-          @if (value().length > 0) {
+          @if (value().length > 0 && !few()) {
             <span class="several">{{ value().length }}</span>
           }
         </button>
@@ -217,19 +217,21 @@ const UNDER_COLUMN: ConnectedPosition[] = [
         (overlayKeydown)="$event.key === 'Escape' && close()"
       >
         <div class="popover" role="dialog" [attr.aria-label]="label()">
-          <label class="find">
-            <fcf-icon name="search" [size]="16" />
-            <input
-              #find
-              fcfAutofocus
-              type="text"
-              autocomplete="off"
-              [placeholder]="t('pickers.typeToFind')"
-              [attr.aria-label]="t('pickers.typeToFind')"
-              (input)="typed.set(find.value)"
-              (keydown.enter)="tickOnly()"
-            />
-          </label>
+          @if (!few()) {
+            <label class="find">
+              <fcf-icon name="search" [size]="16" />
+              <input
+                #find
+                fcfAutofocus
+                type="text"
+                autocomplete="off"
+                [placeholder]="t('pickers.typeToFind')"
+                [attr.aria-label]="t('pickers.typeToFind')"
+                (input)="typed.set(find.value)"
+                (keydown.enter)="tickOnly()"
+              />
+            </label>
+          }
           <div class="options">
             @for (group of groups(); track group.label) {
               @if (group.label) {
@@ -280,6 +282,8 @@ export class OptionFilter {
   readonly column = input<string | null>(null);
   /** Only the funnel, for a column whose name is already there doing something else (sorting). */
   readonly nameless = input(false);
+  /** A handful of options that never grows: all of them are in sight, so nothing is typed to find one. */
+  readonly few = input(false);
   /**
    * How many lines each option has in what is being filtered. When given, the options with none
    * leave the list (unless ticked, so that they can be unticked) and the others show their number.

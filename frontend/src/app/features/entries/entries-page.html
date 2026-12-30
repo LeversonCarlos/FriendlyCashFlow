@@ -57,9 +57,9 @@
         [(accountIds)]="accountIds"
         [(categoryIds)]="categoryIds"
         [(texts)]="texts"
+        [(status)]="status"
         [readOnly]="!session.canEdit()"
         (opened)="open($event)"
-        (settled)="settle($event)"
       />
       @if (listed().length < shown().length) {
         <div class="more">
@@ -104,6 +104,15 @@
         <span class="muted">{{ t('entries.opening') }}</span>
         <span class="num"> {{ fmt.money(statement.openingBalance) }}</span>
       </span>
+      <!-- The foot is one line: what was left open from before takes the place of the counts,
+           and gives it to the filter of a column while one is on. -->
+      @let before = !narrowed() && statement.openingPending !== 0;
+      @if (before) {
+        <a class="to-entries beyond-phone" [routerLink]="search" [queryParams]="openBefore()">
+          <span class="num">{{ fmt.signed(statement.openingPending) }}</span>
+          {{ t('entries.openBefore') }}
+        </a>
+      }
       @if (narrowed()) {
         <span class="filtered">
           {{ t('entries.countOf', { count: shown().length, total: entries().length }) }}
@@ -112,12 +121,12 @@
             {{ t('entries.clearFilters') }}
           </button>
         </span>
-      } @else {
+      } @else if (!before) {
         <span class="muted beyond-phone">{{
           t('entries.count', { count: entries().length })
         }}</span>
       }
-      @if (openCount()) {
+      @if (openCount() && !before) {
         <span class="muted beyond-phone">{{ t('entries.openCount', { count: openCount() }) }}</span>
       }
       <div class="end">

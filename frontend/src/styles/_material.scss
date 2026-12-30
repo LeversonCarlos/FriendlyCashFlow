@@ -141,8 +141,8 @@ div.mat-mdc-autocomplete-panel,
   background: var(--fcf-scrim);
 }
 
-// The small switch of a line of a list (see `StateSwitch`): Material's switch at the height of
-// the line. The handle is placed by its margins alone, so they are given for every state.
+// The small switch beside a line of words, as in the preferences: Material's switch at the height
+// of the line. The handle is placed by its margins alone, so they are given for every state.
 .mat-mdc-slide-toggle.compact {
   --mat-slide-toggle-track-width: 30px;
   --mat-slide-toggle-track-height: 18px;

@@ -73,7 +73,7 @@ installation (12 months unless it says otherwise): an older record stays in the 
 | `GET /insights/month` | indicators of a month, top expenses, budget and written insights |
 | `GET /entries/month?year=2026&month=12` | the statement of a month, with the running balance; repeat `accountIds=` to look at some accounts together. Without it every account is listed, the ones taken out of use included (`accountActive` false on their entries), and the totals and balances count the ones in use |
 | `GET /entries?text=...` | search across months. `text` is words the description must contain; repeat `texts=` to keep whole descriptions, `accountIds=` and `categoryIds=` for accounts and categories (`0` is "no category") |
-| `GET /entries/facets?text=...` | for the same filters, how many matches each account, each category and each description has (`texts`: the 200 most repeated). Each list is counted without its own filter, so it says what ticking another one would bring |
+| `GET /entries/facets?text=...` | for the same filters, how many matches each account, each category and each description has (`texts`: the 200 most repeated), and how many are `paid` and `pending`. Each list is counted without its own filter, so it says what ticking another one would bring |
 | `GET /patterns?type=expense&text=...` | how the workspace usually records that description: reuse its category and account; `usualValue` comes only when its latest three entries repeat the same value |
 
 ## Recording

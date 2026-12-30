@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { Params, RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { AccountsApi } from '../../core/api/ledger.api';
 import { Account, AccountType } from '../../core/api/models';
@@ -14,6 +15,7 @@ import { ScreenActions } from '../../core/screen-actions';
 import { Confirm } from '../../shared/confirm';
 import { Icon } from '../../shared/icon';
 import { RowAction, RowActions } from '../../shared/row-actions';
+import { SEARCH_PATH, searchParams } from '../entries/search-link';
 import { AccountDialog, AccountDialogData } from './account-dialog';
 import { ACCOUNT_ICON, ACCOUNT_TYPES } from '../../shared/account-types';
 
@@ -21,7 +23,7 @@ import { ACCOUNT_ICON, ACCOUNT_TYPES } from '../../shared/account-types';
 @Component({
   selector: 'fcf-accounts-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatTooltipModule, TranslocoDirective, Icon, RowActions],
+  imports: [RouterLink, MatButtonModule, MatTooltipModule, TranslocoDirective, Icon, RowActions],
   templateUrl: './accounts-page.html',
   styles: `
     .group {
@@ -75,6 +77,7 @@ export class AccountsPage {
   protected readonly catalog = inject(Catalog);
   protected readonly session = inject(Session);
   protected readonly fmt = inject(Formatter);
+  protected readonly search = SEARCH_PATH;
   protected readonly icons = ACCOUNT_ICON;
   protected readonly actions: RowAction<'delete'>[] = [
     { id: 'delete', icon: 'delete', label: 'common.delete', danger: true },
@@ -115,6 +118,11 @@ export class AccountsPage {
 
   /** Opens the form of an account, or of a new one, which starts as the kind of the group asked. */
   /** A click on the line. */
+  /** Every entry the account ever had: what its count is of. */
+  protected entriesOf(account: Account): Params {
+    return searchParams({ accountIds: [account.id], period: 'everything' });
+  }
+
   protected open(account: Account): void {
     if (this.session.canEdit()) this.edit(account);
   }

@@ -101,20 +101,17 @@ test('expenses and income are recorded with one key each and land on the stateme
   await expectFixedFrame();
 });
 
-test('the switch of a line says it was paid, and the message offers to take it back', async () => {
-  // The switch follows what the server answers, so it is clicked and then waited for.
-  const pay = page.getByRole('switch', { name: 'Marcar como pago: Padaria' });
-  const paid = page.getByRole('switch', { name: 'Voltar para pendente: Padaria' });
-  await pay.click();
-  await expect(paid).toBeChecked();
+test('a line is paid in its own form, and its mark says so', async () => {
+  const line = page.getByRole('row').filter({ hasText: 'Padaria' });
+  await expect(line.getByLabel('Em aberto')).toBeVisible();
+
+  await line.getByRole('cell', { name: 'Padaria' }).click();
+  const form = page.getByRole('dialog');
+  await form.getByLabel('Já paguei').check();
+  await form.getByRole('button', { name: 'Salvar', exact: true }).click();
+
+  await expect(line.getByLabel('Pago', { exact: true })).toBeVisible();
   await expect(page.getByText('2 em aberto')).toBeVisible();
-
-  await page.getByRole('button', { name: 'Desfazer' }).click();
-  await expect(pay).not.toBeChecked();
-  await expect(page.getByText('3 em aberto')).toBeVisible();
-
-  await pay.click();
-  await expect(paid).toBeChecked();
 });
 
 test('the headings of the month filter its lines, as in a spreadsheet', async () => {

@@ -90,7 +90,8 @@
         @if (paid()) {
           <fcf-date-field
             [label]="t(income ? 'entries.receivedOn' : 'entries.paidOn')"
-            [(value)]="payDate"
+            [value]="payDate()"
+            (valueChange)="pickPayDate($event)"
           />
         }
       </div>
