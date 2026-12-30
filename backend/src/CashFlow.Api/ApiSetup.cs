@@ -100,6 +100,7 @@ internal static class ApiSetup
       app.UseAuthentication();
       app.UseCurrentUser();
       app.UseOperationContext();
+      app.UseCountedAccounts();
       app.UseRateLimiter();
       app.UseAuthorization();
 

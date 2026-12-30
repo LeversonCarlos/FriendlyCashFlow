@@ -18,6 +18,9 @@ internal static class Documentation
       to reuse the category the workspace already gives to that description. Amounts are always positive; the
       `type` (`expense` / `income`) gives the sign. Dates are calendar dates (`yyyy-MM-dd`).
 
+      **Accounts out of use.** Figures, charts and totals count the accounts in use. Add `includeInactive=true`
+      to a reading to count the ones taken out of use as well, in that reading alone.
+
       **Languages.** Messages follow `Accept-Language`: `pt-BR` (default) or `en-US`.
 
       **Errors** follow RFC 9457 (`application/problem+json`) with a stable `code` and, for invalid input, `errors` per field.

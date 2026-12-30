@@ -35,6 +35,18 @@ public static class LedgerRules
       _ => first.AddMonths(index)
    };
 
+   /// <summary>
+   /// Dates what is still open after an occurrence from the day that occurrence went to. Each one keeps its
+   /// place in the schedule, so an occurrence settled in the middle keeps its month to itself.
+   /// </summary>
+   /// <param name="schedule">Every occurrence of the series, in the order they had before the change.</param>
+   public static void Redate(IReadOnlyList<Entry> schedule, Entry from, RecurrenceType frequency)
+   {
+      var start = schedule.ToList().IndexOf(from);
+      for (var index = start + 1; index < schedule.Count; index++)
+         if (!schedule[index].Paid) schedule[index].Reschedule(Occurrence(from.DueDate, frequency, index - start));
+   }
+
    /// <summary>Splits a total in equal installments; the first one absorbs the rounding difference.</summary>
    public static decimal[] SplitInstallments(decimal total, int parts)
    {

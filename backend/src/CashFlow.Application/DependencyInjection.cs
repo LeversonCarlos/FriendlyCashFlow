@@ -37,6 +37,7 @@ public static class DependencyInjection
       services.AddSingleton<DateConvention>();
       services.AddScoped<UnitOfWork>();
       services.AddScoped<OperationContext>();
+      services.AddScoped<Accounts.CountedAccounts>();
       services.AddScoped<ChangeJournal>();
       services.AddScoped<LedgerChanges>();
       services.AddScoped<LedgerReconciler>();

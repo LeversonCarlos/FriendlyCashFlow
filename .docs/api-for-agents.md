@@ -103,7 +103,9 @@ Content-Type: application/json
   `recurrenceId` and `recurrenceItem`; `recurrenceTotal` is absent when the series has no end.
 * `GET /recurrences` lists the series still running. `PUT /recurrences/{id}` with
   `{ "count": 12 }` gives it more or fewer entries (`0` removes its end) and `{ "value": 99.90 }`
-  reprices what is still open; what was already paid is never touched. `POST /recurrences/{id}/end`
+  reprices what is still open; `text`, `categoryId` and `accountId` give what is still open, and what
+  comes after, another description, category or account; `dueDate` is the new day of the first entry
+  still open, and the ones after it follow. What was already paid is never touched. `POST /recurrences/{id}/end`
   removes what is unpaid from today on; what is overdue stays. A series that was over and loses its
   end goes on from the current month.
 * `GET /recurrences/ended?skip=0&take=20&text=...` pages the series that are over, the latest to end first.
@@ -163,6 +165,11 @@ Every figure, here and on the dashboard, counts the accounts in use. An account 
 keeps its entries on the statement and in the search, and leaves totals and charts. It takes no
 new entry either: creating one there, transferring to or from it, or moving an entry to it answers
 400 on the account field. An import still brings its history.
+
+To look at the numbers with those accounts counted, add `includeInactive=true` to the reading
+(`GET /dashboard?includeInactive=true`, and the same on `/insights/month`, `/entries/month`,
+`/entries/period` and every `/reports/...`). It is asked for by each reading and changes nothing
+that is kept: the account stays out of use.
 
 In the cash flow, `openingBalance` is what the accounts in use held before the period and each
 month has its `balance` at the end, counting what is still to be paid or received, besides
