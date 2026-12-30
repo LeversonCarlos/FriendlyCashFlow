@@ -29,6 +29,7 @@ import { Icon } from '../../shared/icon';
 import { StateSwitch } from '../../shared/state-switch';
 import { LoadState } from '../../shared/load-state';
 import { EntryEditor, EntryKind } from '../entries/entry-editor';
+import { SEARCH_PATH, searchParams } from '../entries/search-link';
 
 interface AccountGroup {
   type: AccountType;
@@ -92,6 +93,9 @@ export class DashboardPage {
   protected readonly month = currentMonth();
   protected readonly data = new Loadable<Dashboard>();
   protected readonly icons = ACCOUNT_ICON;
+  protected readonly search = SEARCH_PATH;
+  /** Everything still to pay or receive, whenever it falls due. */
+  protected readonly pendingEver = searchParams({ status: 'pending', period: 'everything' });
 
   /** A workspace that has never had an entry gets an invitation, not a wall of zeros. */
   protected readonly brandNew = computed(() => {

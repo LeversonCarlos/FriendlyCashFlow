@@ -24,12 +24,11 @@ import {
   EntrySearchResult,
   EntrySort,
   EntryType,
-  NO_CATEGORY,
 } from '../../core/api/models';
 import { Session } from '../../core/auth/session';
 import { Formatter } from '../../core/format/formatter';
 import { roundCents } from '../../core/format/money';
-import { DateRange, presetRange, rangeFromParams } from '../../core/format/ranges';
+import { DateRange, presetRange } from '../../core/format/ranges';
 import { Catalog } from '../../core/ledger/catalog';
 import { Loadable } from '../../core/loadable';
 import { Notifier } from '../../core/notifier';
@@ -45,10 +44,11 @@ import { saveFile } from '../../shared/save-file';
 import { BulkEditDialog } from './bulk-edit-dialog';
 import { EntryEditor } from './entry-editor';
 import { EntryRows } from './entry-rows';
+import { SearchKind, SearchStatus, readSearch } from './search-link';
 
-type Status = 'all' | 'paid' | 'pending';
+type Status = SearchStatus;
 /** What kind of line to look for; "transfer" is money moved between the person's own accounts. */
-type Kind = 'any' | EntryType | 'transfer';
+type Kind = SearchKind;
 
 const PAGE_SIZE = 100;
 /** What the search looks at until told otherwise: recent enough to answer most questions. */
@@ -96,23 +96,20 @@ export class SearchPage {
   protected readonly fmt = inject(Formatter);
 
   // Other screens send people here with a filter already set: "what is in this category?".
-  private readonly params = inject(ActivatedRoute).snapshot.queryParamMap;
+  private readonly start = readSearch(inject(ActivatedRoute).snapshot.queryParamMap, USUAL_PERIOD);
 
-  protected readonly typed = signal(this.params.get('text') ?? '');
+  protected readonly typed = signal(this.start.text);
   private readonly text = signal(this.typed());
-  protected readonly kind = signal<Kind>((this.params.get('type') as EntryType) ?? 'any');
-  protected readonly status = signal<Status>((this.params.get('status') as Status) ?? 'all');
-  protected readonly accountIds = signal<number[]>(this.numbers('account'));
-  // "Without a category" is one more thing to tick among the categories.
-  protected readonly categoryIds = signal<number[]>(
-    this.params.get('uncategorized') === 'true' ? [NO_CATEGORY] : this.numbers('category'),
-  );
+  protected readonly kind = signal<Kind>(this.start.kind);
+  protected readonly status = signal<Status>(this.start.status);
+  protected readonly accountIds = signal<number[]>(this.start.accountIds);
+  protected readonly categoryIds = signal<number[]>(this.start.categoryIds);
   /** Income or expense when the search is about one of them; it narrows the categories offered. */
   protected readonly type = computed<EntryType | null>(() => {
     const kind = this.kind();
     return kind === 'expense' || kind === 'income' ? kind : null;
   });
-  protected readonly range = signal<DateRange>(rangeFromParams(this.params, USUAL_PERIOD));
+  protected readonly range = signal<DateRange>(this.start.range);
   /** Whole descriptions ticked in the list of the column, besides the words typed. */
   protected readonly texts = signal<string[]>([]);
   protected readonly minValue = signal<number | null>(null);
@@ -127,6 +124,14 @@ export class SearchPage {
       this.categoryIds().length > 0 ||
       this.minValue() !== null ||
       this.maxValue() !== null,
+  );
+
+  /**
+   * A filter that lives in the head of a column is on. The head stays then, even over nothing
+   * found: it is where the filter is seen and taken away.
+   */
+  protected readonly inColumns = computed(
+    () => this.accountIds().length > 0 || this.categoryIds().length > 0 || this.texts().length > 0,
   );
 
   private readonly filter = computed<EntryFilter>(() => {
@@ -359,9 +364,5 @@ export class SearchPage {
       skipped: result.skipped,
       reason: result.warnings[0] ?? '',
     });
-  }
-
-  private numbers(name: string): number[] {
-    return this.params.getAll(name).map(Number).filter(Boolean);
   }
 }

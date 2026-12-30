@@ -85,7 +85,7 @@
       </div>
     }
 
-    @if (found().length > 0) {
+    @if (found().length > 0 || (search.value() && inColumns())) {
       <fcf-entry-rows
         selectable
         [entries]="found()"
@@ -111,7 +111,8 @@
           </button>
         </div>
       }
-    } @else if (search.value()) {
+    }
+    @if (found().length === 0 && search.value()) {
       <div class="empty">
         <fcf-icon name="search" [size]="30" />
         <h3>{{ t('entries.emptySearchTitle') }}</h3>

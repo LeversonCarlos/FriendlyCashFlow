@@ -30,6 +30,7 @@ import { LoadState } from '../../shared/load-state';
 import { MoneyInput } from '../../shared/money-input';
 import { PeriodPicker } from '../../shared/period-picker';
 import { CategoryPicker } from '../../shared/pickers/ledger-pickers';
+import { SEARCH_PATH, searchParams } from '../entries/search-link';
 
 const AVERAGE: RowAction<'average'> = {
   id: 'average',
@@ -71,6 +72,8 @@ export class BudgetPage {
   private readonly catalog = inject(Catalog);
   protected readonly session = inject(Session);
   protected readonly fmt = inject(Formatter);
+  protected readonly search = SEARCH_PATH;
+  protected readonly searchFor = searchParams;
 
   protected readonly range = signal<DateRange>(
     toWholeMonths(rangeFromParams(inject(ActivatedRoute).snapshot.queryParamMap)),

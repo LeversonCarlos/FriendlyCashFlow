@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { RouterLink } from '@angular/router';
+import { Params, RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { InsightsApi } from '../../core/api/insights.api';
 import { BudgetReportLine, BudgetReport as Report } from '../../core/api/models';
@@ -21,6 +21,7 @@ import { Loadable } from '../../core/loadable';
 import { Translator } from '../../core/translator';
 import { Icon } from '../../shared/icon';
 import { LoadState } from '../../shared/load-state';
+import { SEARCH_PATH, searchParams } from '../entries/search-link';
 
 /** The bars are drawn up to this many times the ceiling; the line of the ceiling sits at 1. */
 const SCALE = 1.5;
@@ -264,7 +265,7 @@ interface Unplanned {
                     <td class="name" [class.inner]="!row.line.counted">
                       <a
                         class="drill"
-                        routerLink="/entries"
+                        [routerLink]="search"
                         [queryParams]="entries(row.line.categoryId)"
                         >{{ row.line.categoryText }}</a
                       >
@@ -303,7 +304,7 @@ interface Unplanned {
                         @if (item.categoryId !== undefined) {
                           <a
                             class="drill"
-                            routerLink="/entries"
+                            [routerLink]="search"
                             [queryParams]="entries(item.categoryId)"
                             >{{ item.text }}</a
                           >
@@ -358,7 +359,7 @@ interface Unplanned {
                     @for (spent of row.line.monthly; track $index) {
                       <td>
                         <a
-                          routerLink="/entries"
+                          [routerLink]="search"
                           [queryParams]="entries(row.line.categoryId, r.months[$index])"
                           [class]="tone(spent, row.line.budget)"
                           [style.--tone]="strength(spent, row.line.budget)"
@@ -472,10 +473,12 @@ export class BudgetReport {
   }
 
   /** The entries behind a bar or a square: of the whole period, or of one month of it. */
-  protected entries(categoryId: number | null, month?: YearMonth): Record<string, unknown> {
+  protected readonly search = SEARCH_PATH;
+
+  /** The expenses of a category, or of none, in the period of the report or in one month of it. */
+  protected entries(categoryId: number | null, month?: YearMonth): Params {
     const { from, to } = month ? { from: firstDay(month), to: lastDay(month) } : this.range();
-    const which = categoryId ? { category: categoryId } : { uncategorized: true };
-    return { view: 'search', from, to, ...which };
+    return searchParams({ type: 'expense', categoryId, from, to });
   }
 
   /** January carries the year when the period crosses one. */

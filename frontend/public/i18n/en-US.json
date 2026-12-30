@@ -350,7 +350,7 @@
     "ofCeiling": "of {{value}} planned",
     "left": "{{value}} left",
     "over": "{{value}} over the ceiling",
-    "average": "6-month average: {{value}}",
+    "average": "12-month average: {{value}}",
     "ceilingOf": "Ceiling of {{name}}",
     "changeCeiling": "Change the ceiling",
     "useAverage": "Use the average as the ceiling",

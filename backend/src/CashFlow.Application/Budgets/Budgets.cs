@@ -11,7 +11,7 @@ namespace CashFlow.Application.Budgets;
 /// <param name="Budget">The ceiling of the period: the monthly ceiling times its months.</param>
 /// <param name="Spent">Realised in the period, subcategories included.</param>
 /// <param name="Ratio">Spent ÷ budget; zero when there is no budget.</param>
-/// <param name="Average">Monthly average of the six months before the period.</param>
+/// <param name="Average">Monthly average of the twelve months before the period.</param>
 /// <param name="Source"><c>category</c> (a ceiling set on the category), <c>legacy</c> (inherited from the previous version, until one is set here) or <c>none</c>.</param>
 public sealed record BudgetLineDto(
    long CategoryId, string CategoryText, EntryType Type, int Level,
@@ -109,7 +109,8 @@ internal sealed class SetBudgetHandler(IAppDbContext db, ICurrentUser user, Audi
 
 public sealed class BudgetCalculator(IAppDbContext db, LedgerStatistics statistics)
 {
-   private const int AverageMonths = 6;
+   /// <summary>A whole year, so that what is paid once a year shows as the monthly provision it asks for.</summary>
+   private const int AverageMonths = 12;
 
    public Task<BudgetDto> ComputeAsync(int year, int month, CancellationToken ct = default)
    {

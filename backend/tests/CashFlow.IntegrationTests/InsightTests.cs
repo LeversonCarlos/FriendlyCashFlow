@@ -139,6 +139,9 @@ public class InsightTests(ApiFactory api)
       await ana.Expense(account.Id, 450m, ThisMonth, "Compra do mês", market.Id, paid: true);
       await ana.Expense(account.Id, 150m, ThisMonth, "Pizza", food.Id, paid: true);
       await ana.Expense(account.Id, 300m, ThisMonth.AddMonths(-1), "Compra anterior", market.Id, paid: true);
+      // Paid once a year: the average spreads it over the twelve months it provides for.
+      await ana.Expense(account.Id, 300m, ThisMonth.AddMonths(-12), "Compra do ano", market.Id, paid: true);
+      await ana.Expense(account.Id, 900m, ThisMonth.AddMonths(-13), "Antes do ano", market.Id, paid: true);
       var leisure = await ana.Category("Passeios");
       await ana.Expense(account.Id, 80m, ThisMonth, "Cinema", leisure.Id, paid: true);
 
