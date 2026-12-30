@@ -78,12 +78,12 @@
                       routerLink="/cards"
                       [queryParams]="{ card: invoice.accountId, m: invoice.dueDate.slice(0, 7) }"
                     >
-                      <fcf-icon name="card" [size]="18" />
                       <span class="when num" [class.critical]="part.late">{{
                         viewport.phone()
                           ? fmt.dateShort(invoice.dueDate)
                           : fmt.date(invoice.dueDate)
                       }}</span>
+                      <fcf-icon name="card" [size]="16" />
                       <span class="what">{{ t('home.invoiceOf', { card: invoice.card }) }}</span>
                       <span class="where">{{
                         invoice.count === 1
@@ -97,10 +97,24 @@
                   }
                   @if (line.entry; as entry) {
                     <div class="due">
-                      <fcf-icon [name]="kindIcon(entry)" [size]="18" />
                       <span class="when num" [class.critical]="part.late">{{
                         viewport.phone() ? fmt.dateShort(entry.dueDate) : fmt.date(entry.dueDate)
                       }}</span>
+                      <!-- The same mark, in the same place, as on every list of entries. -->
+                      @if (entry.transferId) {
+                        <fcf-icon
+                          name="transfer"
+                          [size]="16"
+                          [matTooltip]="t('entries.kinds.transfer')"
+                        />
+                      } @else {
+                        <fcf-icon
+                          name="pending"
+                          [size]="16"
+                          [matTooltip]="t('entries.stateOpen')"
+                          [attr.aria-label]="t('entries.stateOpen')"
+                        />
+                      }
                       <button type="button" class="what" [title]="entry.text" (click)="open(entry)">
                         {{ entry.text }}
                       </button>

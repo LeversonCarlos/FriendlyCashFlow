@@ -25,7 +25,7 @@ import { Chart } from '../../shared/charts/chart';
 import { ChartTheme } from '../../shared/charts/chart-theme';
 import { balanceAhead } from '../../shared/charts/options';
 import { FlowFigures } from '../../shared/flow-figures';
-import { Icon, IconName } from '../../shared/icon';
+import { Icon } from '../../shared/icon';
 import { LoadState } from '../../shared/load-state';
 import { EntryEditor, EntryKind } from '../entries/entry-editor';
 import { monthRange } from '../../core/format/ranges';
@@ -218,12 +218,6 @@ export class DashboardPage {
 
   protected open(entry: Entry): void {
     if (this.session.canEdit()) void this.editor.edit(entry);
-  }
-
-  /** What kind of line it is, where an invoice shows its card. */
-  protected kindIcon(entry: Entry): IconName {
-    if (entry.transferId) return 'transfer';
-    return entry.type === 'income' ? 'arrow-up-right' : 'arrow-down-right';
   }
 
   /** A card opens on its invoice, which is how it is looked at; any other account, on its statement. */

@@ -496,6 +496,28 @@ public class EntryTests(ApiFactory api)
    }
 
    [Fact]
+   public async Task The_facets_count_what_is_paid_and_what_is_open()
+   {
+      var ana = await api.RegisterAsync();
+      var bank = await ana.Account("Conta");
+      var pocket = await ana.Account("Bolso");
+      await ana.Expense(bank.Id, 10m, March10, "Luz", paid: true);
+      await ana.Expense(bank.Id, 20m, March10, "Gás");
+      await ana.Expense(pocket.Id, 30m, March10, "Feira");
+
+      var all = await ana.Get<EntryFacets>("entries/facets");
+      Assert.Equal((1, 2), (all.Paid, all.Pending));
+
+      // Asking for what is paid keeps the count of what is open, and narrows the other lists.
+      var paid = await ana.Get<EntryFacets>("entries/facets?paid=true");
+      Assert.Equal((1, 2), (paid.Paid, paid.Pending));
+      Assert.Equal((bank.Id, 1), Assert.Single(paid.Accounts.Select(x => (x.Id, x.Count))));
+
+      var inPocket = await ana.Get<EntryFacets>($"entries/facets?accountIds={pocket.Id}");
+      Assert.Equal((0, 1), (inPocket.Paid, inPocket.Pending));
+   }
+
+   [Fact]
    public async Task The_search_text_is_data_never_sql()
    {
       var ana = await api.RegisterAsync();

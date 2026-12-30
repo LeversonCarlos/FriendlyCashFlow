@@ -1,5 +1,5 @@
 import { ParamMap, Params } from '@angular/router';
-import { EntryType, IsoDate, NO_CATEGORY } from '../../core/api/models';
+import { EntryState, EntryType, IsoDate, NO_CATEGORY } from '../../core/api/models';
 import { DateRange, RangePreset, rangeFromParams } from '../../core/format/ranges';
 
 /**
@@ -9,7 +9,7 @@ import { DateRange, RangePreset, rangeFromParams } from '../../core/format/range
  */
 export const SEARCH_PATH = '/search';
 
-export type SearchStatus = 'all' | 'paid' | 'pending';
+export type SearchStatus = EntryState;
 export type SearchKind = 'any' | EntryType | 'transfer';
 
 /** What another screen asks the search to show. */

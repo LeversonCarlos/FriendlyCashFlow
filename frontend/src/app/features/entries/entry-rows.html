@@ -25,6 +25,9 @@
       <span class="date" role="columnheader" mat-sort-header="date" start="desc">{{
         t('entries.date')
       }}</span>
+      <span class="state" role="columnheader">
+        <fcf-state-filter [facets]="facets()" [(value)]="status" />
+      </span>
       <span class="text" role="columnheader">
         <span mat-sort-header="text">{{ t('entries.description') }}</span>
         <fcf-description-filter
@@ -61,7 +64,11 @@
   } @else {
     <div class="head" role="row">
       <span class="day" role="columnheader">{{ t('entries.day') }}</span>
-      <span class="box" role="columnheader"></span>
+      <span class="state" role="columnheader">
+        @if (filters()) {
+          <fcf-state-filter [facets]="facets()" [(value)]="status" />
+        }
+      </span>
       @if (filters()) {
         <!-- The three columns that say what a line is filter the list, as in a spreadsheet. -->
         <span class="text" role="columnheader">
@@ -137,21 +144,22 @@
             <b class="num">{{ day.number }}</b> <span>{{ day.weekday }}</span>
           }
         </span>
-        <span class="box" role="cell">
-          @if (entry.transferId) {
-            <fcf-icon name="transfer" [size]="16" [matTooltip]="t('entries.kinds.transfer')" />
-          } @else {
-            <!-- Said, not switched: settling has a day, and the form of the line asks for it. -->
-            <fcf-icon
-              [name]="entry.paid ? 'paid' : 'pending'"
-              [size]="16"
-              [class.settled]="entry.paid"
-              [matTooltip]="t(stateLabel(entry))"
-              [attr.aria-label]="t(stateLabel(entry))"
-            />
-          }
-        </span>
       }
+      <!-- How the line stands, right before what it is, on every list of entries. Said, not
+           switched: settling has a day, and the form of the line asks for it. -->
+      <span class="state" role="cell">
+        @if (entry.transferId) {
+          <fcf-icon name="transfer" [size]="16" [matTooltip]="t('entries.kinds.transfer')" />
+        } @else {
+          <fcf-icon
+            [name]="entry.paid ? 'paid' : 'pending'"
+            [size]="16"
+            [class.settled]="entry.paid"
+            [matTooltip]="t(stateLabel(entry))"
+            [attr.aria-label]="t(stateLabel(entry))"
+          />
+        }
+      </span>
 
       <button type="button" class="text" role="cell" (click)="opened.emit(entry)">
         @if (line.transfer; as transfer) {
@@ -191,8 +199,6 @@
           }
           @if (entry.overdue) {
             <span class="late">{{ t('entries.late') }}</span>
-          } @else if (selectable() && !entry.paid) {
-            <span class="part">{{ t('entries.statusPending') }}</span>
           }
         </span>
       </button>

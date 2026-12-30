@@ -32,7 +32,13 @@
     </label>
     <ng-template>
       <fcf-choice [label]="t('entries.kind')" [options]="kinds()" [(value)]="kind" />
-      <fcf-choice [label]="t('entries.status')" [options]="statuses()" [(value)]="status" />
+      <!-- Paid or open is chosen in the head of its column; a phone has no head of columns. -->
+      <fcf-choice
+        class="phone-only"
+        [label]="t('entries.status')"
+        [options]="statuses()"
+        [(value)]="status"
+      />
       <!-- On a wide window these two live in the head of the columns they filter. -->
       <fcf-category-filter
         class="narrow-only"
@@ -96,6 +102,7 @@
         [(accountIds)]="accountIds"
         [(categoryIds)]="categoryIds"
         [(texts)]="texts"
+        [(status)]="status"
         [readOnly]="!session.canEdit()"
         (opened)="open($event)"
       />

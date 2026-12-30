@@ -13,6 +13,7 @@ import {
   AccountType,
   Category,
   EntryFacets,
+  EntryState,
   EntryType,
   NO_CATEGORY,
 } from '../../core/api/models';
@@ -244,6 +245,64 @@ export class DescriptionFilter {
   protected pick(ids: number[]): void {
     const texts = this.texts();
     this.value.set(ids.map((id) => texts[id - 1].text));
+  }
+}
+
+const PAID = 1;
+const PENDING = 2;
+
+/**
+ * The filter of the column that says how a line stands: paid, open, or both. It is the heading
+ * of a column too narrow for a name, so it is the funnel alone.
+ */
+@Component({
+  selector: 'fcf-state-filter',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [OptionFilter],
+  template: `
+    <fcf-option-filter
+      [few]="true"
+      [nameless]="true"
+      icon="paid"
+      [options]="options()"
+      [value]="ids()"
+      (valueChange)="pick($event)"
+      [column]="i18n.translate('entries.status')"
+      [counts]="counts()"
+      [label]="i18n.translate('entries.status')"
+      [allLabel]="i18n.translate('search.anyStatus')"
+      [manyLabel]="many"
+    />
+  `,
+})
+export class StateFilter {
+  protected readonly i18n = inject(TranslocoService);
+
+  readonly value = model<EntryState>('all');
+  readonly facets = input<EntryFacets | null>(null);
+
+  protected readonly options = computed<PickerOption[]>(() => [
+    { id: PAID, text: this.i18n.translate('entries.statusPaid'), icon: 'paid' },
+    { id: PENDING, text: this.i18n.translate('entries.statusPending'), icon: 'pending' },
+  ]);
+  protected readonly counts = computed(() => {
+    const facets = this.facets();
+    return facets
+      ? new Map([
+          [PAID, facets.paid],
+          [PENDING, facets.pending],
+        ])
+      : null;
+  });
+  protected readonly ids = computed(() => {
+    const value = this.value();
+    return value === 'all' ? [] : [value === 'paid' ? PAID : PENDING];
+  });
+  protected readonly many = () => this.i18n.translate('search.anyStatus');
+
+  /** Both ticked is the same as neither: every line. */
+  protected pick(ids: number[]): void {
+    this.value.set(ids.length === 1 ? (ids[0] === PAID ? 'paid' : 'pending') : 'all');
   }
 }
 

@@ -11,7 +11,14 @@ import {
 import { MatSortModule, Sort } from '@angular/material/sort';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { IsoDate, Entry, EntryFacets, EntrySort, EntryType } from '../../core/api/models';
+import {
+  IsoDate,
+  Entry,
+  EntryFacets,
+  EntrySort,
+  EntryState,
+  EntryType,
+} from '../../core/api/models';
 import { fromIso } from '../../core/format/dates';
 import { Formatter } from '../../core/format/formatter';
 import { Catalog } from '../../core/ledger/catalog';
@@ -22,6 +29,7 @@ import {
   AccountFilter,
   CategoryFilter,
   DescriptionFilter,
+  StateFilter,
 } from '../../shared/pickers/ledger-pickers';
 
 interface Line {
@@ -58,6 +66,7 @@ const NO_SELECTION: ReadonlySet<number> = new Set();
     AccountFilter,
     CategoryFilter,
     DescriptionFilter,
+    StateFilter,
     Icon,
   ],
   templateUrl: './entry-rows.html',
@@ -91,6 +100,8 @@ export class EntryRows {
   readonly categoryIds = model<number[]>([]);
   /** Whole descriptions ticked in the list of the column. */
   readonly texts = model<string[]>([]);
+  /** Paid, open or both, chosen in the head of the column that says which. */
+  readonly status = model<EntryState>('all');
   /**
    * In a statement: how much of its date a day has to say. The day alone when the statement is
    * of one month, with the month when it is of one year, and the whole date beyond that.

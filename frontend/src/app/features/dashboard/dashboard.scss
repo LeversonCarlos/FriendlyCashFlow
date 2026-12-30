@@ -114,14 +114,14 @@ a.due.invoice {
 
 .due > fcf-icon {
   justify-self: center;
-  color: var(--fcf-ink-soft);
+  color: var(--fcf-ink-faint);
 }
 
 .due {
   display: grid;
   // A whole date is ten figures wide; its column is never narrower than that.
   // The value has a fixed room too, so that the accounts line up from one row to the next.
-  grid-template-columns: 30px 10ch minmax(0, 1fr) minmax(0, 0.7fr) 14ch;
+  grid-template-columns: 10ch 24px minmax(0, 1fr) minmax(0, 0.7fr) 14ch;
   align-items: center;
   column-gap: 12px;
   height: 36px;
@@ -274,7 +274,7 @@ a.due.invoice {
   }
 
   .due {
-    grid-template-columns: 30px 10ch minmax(0, 1fr) auto;
+    grid-template-columns: 10ch 24px minmax(0, 1fr) auto;
 
     .where {
       display: none;
@@ -282,7 +282,7 @@ a.due.invoice {
 
     // A phone writes the year with two figures.
     @include viewport.phone {
-      grid-template-columns: 30px 8ch minmax(0, 1fr) auto;
+      grid-template-columns: 8ch 18px minmax(0, 1fr) auto;
       column-gap: 10px;
       height: 40px;
     }

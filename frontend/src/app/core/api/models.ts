@@ -174,7 +174,12 @@ export interface EntryFacets {
   uncategorized: number;
   /** The descriptions with the most entries; a long history has more than the list holds. */
   texts: TextCount[];
+  paid: number;
+  pending: number;
 }
+
+/** How a line stands, as something to filter by. */
+export type EntryState = 'all' | 'paid' | 'pending';
 
 export interface EntrySearchResult {
   items: Entry[];
