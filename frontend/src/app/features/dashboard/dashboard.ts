@@ -25,11 +25,12 @@ import { Chart } from '../../shared/charts/chart';
 import { ChartTheme } from '../../shared/charts/chart-theme';
 import { balanceAhead } from '../../shared/charts/options';
 import { FlowFigures } from '../../shared/flow-figures';
-import { Icon } from '../../shared/icon';
-import { StateSwitch } from '../../shared/state-switch';
+import { Icon, IconName } from '../../shared/icon';
 import { LoadState } from '../../shared/load-state';
 import { EntryEditor, EntryKind } from '../entries/entry-editor';
+import { monthRange } from '../../core/format/ranges';
 import { SEARCH_PATH, searchParams } from '../entries/search-link';
+import { STATEMENT_PATH, statementParams } from '../entries/statement-link';
 
 interface AccountGroup {
   type: AccountType;
@@ -40,7 +41,7 @@ interface AccountGroup {
 
 /**
  * Today on one screen, without scrolling the page: what came in and went out this month,
- * what is late or falls due in the next thirty days (settled with one click), where the
+ * what is late or falls due in the next thirty days (a click opens it to be settled), where the
  * money is, account by account, and how the balance walks from here if all of it is paid.
  */
 /** The purchases of one card that fall due on the same day. */
@@ -74,7 +75,6 @@ const PHONE_LINES = 5;
     FlowFigures,
     Icon,
     LoadState,
-    StateSwitch,
   ],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
@@ -220,9 +220,10 @@ export class DashboardPage {
     if (this.session.canEdit()) void this.editor.edit(entry);
   }
 
-  /** A settled line leaves this list, which is of what is still open. */
-  protected settle(entry: Entry): void {
-    void this.editor.settle(entry);
+  /** What kind of line it is, where an invoice shows its card. */
+  protected kindIcon(entry: Entry): IconName {
+    if (entry.transferId) return 'transfer';
+    return entry.type === 'income' ? 'arrow-up-right' : 'arrow-down-right';
   }
 
   /** A card opens on its invoice, which is how it is looked at; any other account, on its statement. */
@@ -231,7 +232,12 @@ export class DashboardPage {
     if (account.type === 'creditCard') {
       void this.router.navigate(['/cards'], { queryParams: { card: account.id, m } });
     } else {
-      void this.router.navigate(['/entries'], { queryParams: { m, accounts: account.id } });
+      void this.router.navigate([STATEMENT_PATH], {
+        queryParams: statementParams({
+          range: monthRange(this.month),
+          accountIds: [account.id],
+        }),
+      });
     }
   }
 

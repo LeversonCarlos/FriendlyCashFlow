@@ -40,7 +40,7 @@ The pictures show a made-up household, recorded by a script; none of it is real 
 <p align="center"><a href="./.docs/images/home.png"><img src="./.docs/images/tour.gif" title="A walk through the screens on a wide window" alt="A walk through the screens on a wide window: home, the entries of a month, the invoice of a credit card, the cash flow report and the budget report" width="72%" /></a></p>
 
 ### The month, one line per entry
-One key opens a new expense (`D`), income (`R`) or transfer (`T`). The switch of a line says it was paid. The balance of each day is at the end of the line, and the headings of description, category and account filter the lines the way a spreadsheet does, offering what that month has.
+One key opens a new expense (`D`), income (`R`) or transfer (`T`). A mark on each line says whether it was paid; paying is done in the form the line opens, where the day is asked. The balance of each day is at the end of the line, and the headings of description, category and account filter the lines the way a spreadsheet does, offering what that month has.
 
 ### Credit cards as invoices
 A card is an account with a closing and a due day. Its month is an invoice: paid as one payment, and checked line by line against the statement of the bank (CSV, OFX, PDF or pasted text) before anything is recorded.

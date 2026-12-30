@@ -52,6 +52,17 @@ a {
   text-underline-offset: 3px;
 }
 
+// A figure that leads to the entries it counts: it reads as the figure it is, and says it opens.
+a.to-entries {
+  color: var(--fcf-ink-soft);
+  text-decoration: underline;
+  text-decoration-color: var(--fcf-line-strong);
+
+  &:hover {
+    color: var(--fcf-ink);
+  }
+}
+
 button {
   font: inherit;
   color: inherit;

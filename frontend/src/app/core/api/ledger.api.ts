@@ -142,16 +142,6 @@ export class EntriesApi {
     );
   }
 
-  pay(id: number, payDate?: IsoDate): Promise<Entry> {
-    return firstValueFrom(
-      this.http.post<Entry>(`${API}/entries/${id}/pay`, payDate ? { payDate } : null),
-    );
-  }
-
-  unpay(id: number): Promise<Entry> {
-    return firstValueFrom(this.http.post<Entry>(`${API}/entries/${id}/unpay`, null));
-  }
-
   bulkUpdate(ids: number[], changes: BulkChanges): Promise<BulkResult> {
     return firstValueFrom(
       this.http.post<BulkResult>(`${API}/entries/bulk-update`, { ids, changes }),

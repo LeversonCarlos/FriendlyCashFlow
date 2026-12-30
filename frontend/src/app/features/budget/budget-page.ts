@@ -13,7 +13,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Params, RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { BudgetsApi } from '../../core/api/ledger.api';
 import { Budget, BudgetLine } from '../../core/api/models';
@@ -30,7 +30,7 @@ import { LoadState } from '../../shared/load-state';
 import { MoneyInput } from '../../shared/money-input';
 import { PeriodPicker } from '../../shared/period-picker';
 import { CategoryPicker } from '../../shared/pickers/ledger-pickers';
-import { SEARCH_PATH, searchParams } from '../entries/search-link';
+import { STATEMENT_PATH, statementParams } from '../entries/statement-link';
 
 const AVERAGE: RowAction<'average'> = {
   id: 'average',
@@ -72,8 +72,7 @@ export class BudgetPage {
   private readonly catalog = inject(Catalog);
   protected readonly session = inject(Session);
   protected readonly fmt = inject(Formatter);
-  protected readonly search = SEARCH_PATH;
-  protected readonly searchFor = searchParams;
+  protected readonly statement = STATEMENT_PATH;
 
   protected readonly range = signal<DateRange>(
     toWholeMonths(rangeFromParams(inject(ActivatedRoute).snapshot.queryParamMap)),
@@ -117,6 +116,11 @@ export class BudgetPage {
       const { from, to } = this.range();
       untracked(() => void this.budget.load(() => this.api.period(from, to)));
     });
+  }
+
+  /** The statement of the same period, narrowed to the category of a line. */
+  protected entriesOf(line: { categoryId: number }): Params {
+    return statementParams({ range: this.range(), categoryIds: [line.categoryId] });
   }
 
   protected reload(): Promise<void> {

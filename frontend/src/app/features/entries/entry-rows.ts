@@ -23,7 +23,6 @@ import {
   CategoryFilter,
   DescriptionFilter,
 } from '../../shared/pickers/ledger-pickers';
-import { StateSwitch } from '../../shared/state-switch';
 
 interface Line {
   entry: Entry;
@@ -46,7 +45,7 @@ const NO_SELECTION: ReadonlySet<number> = new Set();
 
 /**
  * Entries as the lines of a ledger: one line each, the same columns on every line. In a
- * statement the lines of a day share its number at the left and a switch says whether the entry
+ * statement the lines of a day share its number at the left and a mark says whether the entry
  * is settled; in a search a box picks lines to change together (Shift takes those in between).
  */
 @Component({
@@ -60,7 +59,6 @@ const NO_SELECTION: ReadonlySet<number> = new Set();
     CategoryFilter,
     DescriptionFilter,
     Icon,
-    StateSwitch,
   ],
   templateUrl: './entry-rows.html',
   styleUrl: './entry-rows.scss',
@@ -77,17 +75,12 @@ export class EntryRows {
   protected readonly fmt = inject(Formatter);
 
   readonly entries = input.required<Entry[]>();
-  /** True where lines are picked for a bulk change; false where the box settles the entry. */
+  /** True where lines are picked for a bulk change; false where the box says how the entry stands. */
   readonly selectable = input(false, { transform: booleanAttribute });
   /** Ids of the picked lines. */
   readonly selection = model<ReadonlySet<number>>(NO_SELECTION);
   readonly showBalance = input(false, { transform: booleanAttribute });
   readonly readOnly = input(false);
-  /**
-   * On the invoice of a card nothing is paid line by line: the box says the purchase was
-   * checked against the statement of the bank, and the column says so.
-   */
-  readonly checking = input(false, { transform: booleanAttribute });
   /** Every line is of the account the screen is about, so the column of the account is left out. */
   readonly oneAccount = input(false, { transform: booleanAttribute });
 
@@ -116,7 +109,6 @@ export class EntryRows {
   readonly type = input<EntryType | null>(null);
 
   readonly opened = output<Entry>();
-  readonly settled = output<Entry>();
 
   /** The order of the list in the terms of Material's sort: which column, and which way. */
   protected readonly sorted = computed<Sort>(() => {
@@ -251,9 +243,8 @@ export class EntryRows {
     return entry.accountActive === false && !this.preferences.countInactive();
   }
 
-  protected settleLabel(entry: Entry): string {
-    if (this.checking()) return entry.paid ? 'cards.markUnchecked' : 'cards.markChecked';
-    if (entry.paid) return 'entries.markPending';
-    return entry.type === 'income' ? 'entries.markReceived' : 'entries.markPaid';
+  protected stateLabel(entry: Entry): string {
+    if (!entry.paid) return 'entries.stateOpen';
+    return entry.type === 'income' ? 'entries.stateReceived' : 'entries.statePaid';
   }
 }

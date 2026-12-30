@@ -59,7 +59,6 @@
         [(texts)]="texts"
         [readOnly]="!session.canEdit()"
         (opened)="open($event)"
-        (settled)="settle($event)"
       />
       @if (listed().length < shown().length) {
         <div class="more">
@@ -108,7 +107,7 @@
            and gives it to the filter of a column while one is on. -->
       @let before = !narrowed() && statement.openingPending !== 0;
       @if (before) {
-        <a class="before beyond-phone" [routerLink]="search" [queryParams]="openBefore()">
+        <a class="to-entries beyond-phone" [routerLink]="search" [queryParams]="openBefore()">
           <span class="num">{{ fmt.signed(statement.openingPending) }}</span>
           {{ t('entries.openBefore') }}
         </a>

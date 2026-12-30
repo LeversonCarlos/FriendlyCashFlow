@@ -61,16 +61,7 @@
   } @else {
     <div class="head" role="row">
       <span class="day" role="columnheader">{{ t('entries.day') }}</span>
-      <span class="box" role="columnheader">
-        @if (checking()) {
-          <fcf-icon
-            name="check"
-            [size]="16"
-            [matTooltip]="t('cards.checkedColumn')"
-            [attr.aria-label]="t('cards.checkedColumn')"
-          />
-        }
-      </span>
+      <span class="box" role="columnheader"></span>
       @if (filters()) {
         <!-- The three columns that say what a line is filter the list, as in a spreadsheet. -->
         <span class="text" role="columnheader">
@@ -150,12 +141,13 @@
           @if (entry.transferId) {
             <fcf-icon name="transfer" [size]="16" [matTooltip]="t('entries.kinds.transfer')" />
           } @else {
-            <fcf-state-switch
-              [on]="entry.paid"
-              [disabled]="readOnly()"
-              [label]="t(settleLabel(entry))"
-              [about]="entry.text"
-              (toggled)="settled.emit(entry)"
+            <!-- Said, not switched: settling has a day, and the form of the line asks for it. -->
+            <fcf-icon
+              [name]="entry.paid ? 'paid' : 'pending'"
+              [size]="16"
+              [class.settled]="entry.paid"
+              [matTooltip]="t(stateLabel(entry))"
+              [attr.aria-label]="t(stateLabel(entry))"
             />
           }
         </span>

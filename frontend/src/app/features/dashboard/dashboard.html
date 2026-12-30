@@ -97,15 +97,7 @@
                   }
                   @if (line.entry; as entry) {
                     <div class="due">
-                      <fcf-state-switch
-                        [on]="false"
-                        [disabled]="!session.canEdit() || !!entry.transferId"
-                        [label]="
-                          t(entry.type === 'income' ? 'entries.markReceived' : 'entries.markPaid')
-                        "
-                        [about]="entry.text"
-                        (toggled)="settle(entry)"
-                      />
+                      <fcf-icon [name]="kindIcon(entry)" [size]="18" />
                       <span class="when num" [class.critical]="part.late">{{
                         viewport.phone() ? fmt.dateShort(entry.dueDate) : fmt.date(entry.dueDate)
                       }}</span>

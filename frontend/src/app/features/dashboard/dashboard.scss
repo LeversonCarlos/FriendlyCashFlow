@@ -110,11 +110,11 @@
 a.due.invoice {
   color: inherit;
   text-decoration: none;
+}
 
-  fcf-icon {
-    justify-self: center;
-    color: var(--fcf-ink-soft);
-  }
+.due > fcf-icon {
+  justify-self: center;
+  color: var(--fcf-ink-soft);
 }
 
 .due {

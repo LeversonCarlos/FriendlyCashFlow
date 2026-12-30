@@ -11,18 +11,6 @@
 
 // Shared by the statement of a month and by the search.
 
-// What was left open before the statement: a figure of the foot that leads to its entries.
-.before {
-  color: var(--fcf-ink-soft);
-  text-decoration: underline;
-  text-decoration-color: var(--fcf-line-strong, currentColor);
-  text-underline-offset: 3px;
-
-  &:hover {
-    color: var(--fcf-ink);
-  }
-}
-
 .screen-foot strong {
   margin-left: 6px;
   font-size: 1.05rem;
