@@ -231,9 +231,6 @@
       "confirm": "Excluir todos"
     },
     "select": "Selecionar {{text}}",
-    "markPaid": "Marcar como pago",
-    "markReceived": "Marcar como recebido",
-    "markPending": "Voltar para pendente",
     "statusPaid": "Pagos",
     "statusPending": "Em aberto",
     "seriesTooltip": "Posição na série de parcelas ou repetições",
@@ -299,13 +296,14 @@
     "late": "vencido",
     "openSeriesTooltip": "Repete sem data para acabar",
     "countOf": "{{count}} de {{total}} lançamentos",
-    "markedPaidNamed": "“{{text}}” marcado como pago",
-    "markedReceivedNamed": "“{{text}}” marcado como recebido",
-    "markedPendingNamed": "“{{text}}” voltou para pendente",
     "periodResult": "Resultado",
     "bulkMore": "Mais ações da seleção",
     "allToReceive": "tudo a receber",
-    "allToPay": "tudo a pagar"
+    "allToPay": "tudo a pagar",
+    "openBefore": "em aberto de antes",
+    "statePaid": "Pago",
+    "stateReceived": "Recebido",
+    "stateOpen": "Em aberto"
   },
   "frequencies": {
     "fixed": "Uma vez",
@@ -350,7 +348,7 @@
     "ofCeiling": "de {{value}} planejados",
     "left": "sobram {{value}}",
     "over": "{{value}} acima do teto",
-    "average": "média de 6 meses: {{value}}",
+    "average": "média de 12 meses: {{value}}",
     "ceilingOf": "Teto de {{name}}",
     "changeCeiling": "Alterar o teto",
     "useAverage": "Usar a média como teto",
@@ -957,9 +955,6 @@
       "file": "O arquivo que o banco emitiu",
       "nothingReadTry": "As regras não encontraram lançamentos nesse conteúdo. Se for mesmo a fatura do cartão, tente “Ler com IA”."
     },
-    "markChecked": "Marcar como conferido com a fatura do banco",
-    "markUnchecked": "Desmarcar: ainda não conferido",
-    "checkedColumn": "Conferido com a fatura do banco",
     "invoiceActions": "Ações da fatura",
     "ofTotal": "de {{value}}",
     "totalMany": "Total das faturas",

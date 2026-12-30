@@ -3,7 +3,10 @@
 // One line per entry, the same columns on every line. The columns are set once, here, so the
 // head and every line agree.
 :host {
-  --columns: 30px 92px minmax(180px, 1fr) minmax(120px, 0.6fr) minmax(120px, 0.5fr) 118px;
+  // How a line stands has a column of its own, right before what the line is.
+  --state: 32px;
+  --columns: 30px 92px var(--state) minmax(180px, 1fr) minmax(120px, 0.6fr) minmax(120px, 0.5fr)
+    118px;
   // The column of the day in a statement: a number and the day of the week.
   --day: 52px;
 
@@ -16,18 +19,19 @@
 }
 
 :host(.statement) {
-  --columns: var(--day) 32px minmax(180px, 1fr) minmax(120px, 0.6fr) minmax(120px, 0.5fr) 118px;
+  --columns: var(--day) var(--state) minmax(180px, 1fr) minmax(120px, 0.6fr) minmax(120px, 0.5fr)
+    118px;
 }
 
 :host(.statement.with-balance) {
-  --columns: var(--day) 32px minmax(180px, 1fr) minmax(120px, 0.6fr) minmax(120px, 0.5fr) 118px
-    128px;
+  --columns: var(--day) var(--state) minmax(180px, 1fr) minmax(120px, 0.6fr) minmax(120px, 0.5fr)
+    118px 128px;
 }
 
 // A screen about one account has its name on its bar: the lines do not repeat it.
 @include viewport.beyond-phone {
   :host(.statement.one-account) {
-    --columns: var(--day) 32px minmax(120px, 1fr) minmax(110px, 0.6fr) 118px;
+    --columns: var(--day) var(--state) minmax(120px, 1fr) minmax(110px, 0.6fr) 118px;
   }
 }
 
@@ -65,6 +69,12 @@
   min-width: 0;
 }
 
+// The funnel of the state stands over the marks of its column: the button of a heading starts
+// a little before its column, and here that is undone.
+.head .state {
+  padding-left: 6px;
+}
+
 // A heading that sorts is Material's: it takes the type of the head and keeps its arrow close.
 .head .mat-sort-header {
   --mat-sort-arrow-color: var(--fcf-brand);
@@ -100,12 +110,19 @@
   white-space: nowrap;
 }
 
-.box {
+.box,
+.state {
   display: flex;
   align-items: center;
   justify-content: center;
   color: var(--fcf-ink-faint);
+}
 
+.state .settled {
+  color: var(--fcf-brand);
+}
+
+.box {
   input {
     width: 17px;
     height: 17px;
@@ -261,12 +278,12 @@
 // so does the balance of each day.
 @include viewport.medium-down {
   :host {
-    --columns: 30px 92px minmax(120px, 1fr) minmax(110px, 0.6fr) 118px;
+    --columns: 30px 92px var(--state) minmax(120px, 1fr) minmax(110px, 0.6fr) 118px;
   }
 
   :host(.statement),
   :host(.statement.with-balance) {
-    --columns: var(--day) 32px minmax(120px, 1fr) minmax(110px, 0.6fr) 118px;
+    --columns: var(--day) var(--state) minmax(120px, 1fr) minmax(110px, 0.6fr) 118px;
   }
 
   .account,
@@ -278,13 +295,17 @@
 // A phone: no table. A line is what it was and how much, with the category under the
 // description; the day is a heading over its lines.
 @include viewport.phone {
+  :host {
+    --state: 18px;
+  }
+
   :host(.statement),
   :host(.statement.with-balance) {
-    --columns: 34px minmax(0, 1fr) auto;
+    --columns: var(--state) minmax(0, 1fr) auto;
   }
 
   :host(:not(.statement)) {
-    --columns: 24px minmax(0, 1fr) auto;
+    --columns: 24px var(--state) minmax(0, 1fr) auto;
   }
 
   .head,
@@ -320,7 +341,8 @@
     }
   }
 
-  .box {
+  .box,
+  .state {
     justify-content: flex-start;
   }
 

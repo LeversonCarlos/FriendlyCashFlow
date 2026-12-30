@@ -37,9 +37,14 @@
                     }
                   </div>
                   @if (category.entryCount > 0) {
-                    <span class="count num">{{
-                      t('entries.count', { count: fmt.whole(category.entryCount) })
-                    }}</span>
+                    <!-- The one place of the line that does not open its form. -->
+                    <a
+                      class="count num to-entries"
+                      [routerLink]="search"
+                      [queryParams]="entriesOf(category)"
+                      (click)="$event.stopPropagation()"
+                      >{{ t('entries.count', { count: fmt.whole(category.entryCount) }) }}</a
+                    >
                   }
                   @if (session.canEdit()) {
                     <fcf-row-actions

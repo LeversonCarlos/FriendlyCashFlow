@@ -15,7 +15,6 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 import { CardsApi, Invoice, InvoiceDetail, InvoicePayment } from '../../core/api/cards.api';
-import { EntriesApi } from '../../core/api/ledger.api';
 import { AccountType, Entry } from '../../core/api/models';
 import { Session } from '../../core/auth/session';
 import { monthOf } from '../../core/format/dates';
@@ -31,7 +30,6 @@ import {
 } from '../../core/format/ranges';
 import { Catalog } from '../../core/ledger/catalog';
 import { Loadable } from '../../core/loadable';
-import { Notifier } from '../../core/notifier';
 import { Icon } from '../../shared/icon';
 import { LoadState } from '../../shared/load-state';
 import { PeriodPicker } from '../../shared/period-picker';
@@ -66,10 +64,8 @@ import { StatementCheck, StatementCheckData } from './statement-check';
 })
 export class CardsPage {
   private readonly api = inject(CardsApi);
-  private readonly entries = inject(EntriesApi);
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
-  private readonly notifier = inject(Notifier);
   private readonly editor = inject(EntryEditor);
   private readonly catalog = inject(Catalog);
   protected readonly session = inject(Session);
@@ -188,20 +184,6 @@ export class CardsPage {
 
   protected open(entry: Entry): void {
     if (this.session.canEdit()) void this.editor.edit(entry);
-  }
-
-  /**
-   * Ticking the box of a purchase says it was checked against the statement; unticking takes
-   * that back. The purchase stays on the day its invoice is due either way.
-   */
-  protected async settle(entry: Entry): Promise<void> {
-    try {
-      if (entry.paid) await this.entries.unpay(entry.id);
-      else await this.entries.pay(entry.id);
-      this.catalog.ledgerChanged();
-    } catch (error) {
-      this.notifier.failed(error);
-    }
   }
 
   protected openPayment(payment: InvoicePayment): void {

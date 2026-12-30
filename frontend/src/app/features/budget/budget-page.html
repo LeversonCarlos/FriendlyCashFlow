@@ -97,15 +97,9 @@
           <div class="what">
             <a
               class="name"
-              routerLink="/entries"
-              [queryParams]="{
-                view: 'search',
-                type: 'expense',
-                category: line.categoryId,
-                from: range().from,
-                to: range().to,
-              }"
-              [matTooltip]="t('dashboard.seeEntries')"
+              [routerLink]="statement"
+              [queryParams]="entriesOf(line)"
+              [matTooltip]="t('reports.seeEntries')"
             >
               {{ line.categoryText }}
             </a>

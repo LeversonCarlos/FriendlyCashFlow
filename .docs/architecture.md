@@ -130,7 +130,7 @@ Built to the usual secure-development practice (OWASP ASVS as the checklist):
 * Bulk editing: select entries, change category, account, date, description or value in one
   transaction, with a preview.
 * A month statement with a running balance, and a search across months.
-* A budget ceiling per category, with a suggestion from the average of the last six months.
+* A budget ceiling per category, with a suggestion from the average of the last twelve months.
 * Reports: cash flow, categories with drill-down, net worth, commitments ahead.
 * Insights computed on the server: overdue bills, spending above the average.
 * Suggestions while typing a description, from what was recorded before.

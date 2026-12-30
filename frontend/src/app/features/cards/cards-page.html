@@ -132,10 +132,8 @@
           <fcf-entry-rows
             [entries]="invoice.entries"
             [readOnly]="!session.canEdit()"
-            checking
             oneAccount
             (opened)="open($event)"
-            (settled)="settle($event)"
           />
         } @else {
           <div class="empty">

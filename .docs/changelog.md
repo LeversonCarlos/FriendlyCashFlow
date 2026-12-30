@@ -17,6 +17,9 @@
 - An account taken out of use takes no new entry and leaves totals and charts; its entries stay on the lists
 - The accounts taken out of use can be counted again in totals and charts, as a choice of the device or of one reading, without putting them back in use
 - A series is reviewed as a whole, from the first entry still open: its description, value, day, category and account, and how long it goes on
+- Every list of entries says with a mark how each line stands; paying is done in the form of the line, which suggests the due date once that day is gone
+- The statement and the search filter by paid or open in the head of that column, and the statement says what was left open before its period
+- The budget puts each ceiling beside the average of the last twelve months, and its lines, like the counts of accounts and categories, lead to their entries
 - Import from CSV, pt-BR and en-US, light and dark, layouts for a phone
 - Registration can be closed for a published installation
 - A currency per workspace

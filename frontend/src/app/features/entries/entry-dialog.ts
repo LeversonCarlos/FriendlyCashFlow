@@ -17,7 +17,6 @@ import {
   RecurrenceType,
   SeriesScope,
 } from '../../core/api/models';
-import { today } from '../../core/format/dates';
 import { Formatter } from '../../core/format/formatter';
 import { roundCents } from '../../core/format/money';
 import { Catalog } from '../../core/ledger/catalog';
@@ -29,7 +28,7 @@ import { MoneyInput } from '../../shared/money-input';
 import { AccountPicker, CategoryPicker } from '../../shared/pickers/ledger-pickers';
 import { EntryDraft } from './entry-editor';
 import { LastAccount } from './last-account';
-import { suggestedDate } from './suggested-date';
+import { suggestedDate, suggestedPayDate } from './suggested-date';
 
 const FREQUENCIES: RecurrenceType[] = [
   'weekly',
@@ -100,7 +99,11 @@ export class EntryDialog {
   );
   protected readonly categoryId = signal<number | null>(this.editing?.categoryId ?? null);
   protected readonly paid = signal(this.editing?.paid ?? false);
-  protected readonly payDate = signal<IsoDate | null>(this.editing?.payDate ?? today());
+  /** While nobody picked the day it was settled, that day follows the due date. */
+  private payDateIsSuggested = !this.editing?.payDate;
+  protected readonly payDate = signal<IsoDate | null>(
+    this.editing?.payDate ?? suggestedPayDate(this.dueDate()),
+  );
 
   protected readonly repeats = signal(false);
   protected readonly frequency = signal<RecurrenceType>('monthly');
@@ -154,12 +157,22 @@ export class EntryDialog {
 
   protected pickAccount(accountId: number | null): void {
     this.accountId.set(accountId);
-    if (this.dateIsSuggested) this.dueDate.set(this.suggestedDate());
+    if (this.dateIsSuggested) this.due(this.suggestedDate());
   }
 
   protected pickDate(date: IsoDate | null): void {
     this.dateIsSuggested = false;
+    this.due(date);
+  }
+
+  protected pickPayDate(date: IsoDate | null): void {
+    this.payDateIsSuggested = false;
+    this.payDate.set(date);
+  }
+
+  private due(date: IsoDate | null): void {
     this.dueDate.set(date);
+    if (this.payDateIsSuggested) this.payDate.set(suggestedPayDate(date));
   }
 
   /** Today, or the day the screen in view points to; on a card, the invoice the purchase goes to. */

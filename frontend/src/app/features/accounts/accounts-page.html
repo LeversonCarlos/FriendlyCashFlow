@@ -41,9 +41,20 @@
                     <span class="title">{{ account.text }}</span>
                   }
                   <div class="sub meta">
-                    <span class="beyond-phone">{{
-                      t('accounts.entryCount', { count: account.entryCount })
-                    }}</span>
+                    @if (account.entryCount > 0) {
+                      <!-- The one place of the line that does not open its form. -->
+                      <a
+                        class="to-entries beyond-phone"
+                        [routerLink]="search"
+                        [queryParams]="entriesOf(account)"
+                        (click)="$event.stopPropagation()"
+                        >{{ t('accounts.entryCount', { count: account.entryCount }) }}</a
+                      >
+                    } @else {
+                      <span class="beyond-phone">{{
+                        t('accounts.entryCount', { count: account.entryCount })
+                      }}</span>
+                    }
                     @if (account.type === 'creditCard' && account.dueDay) {
                       <span>{{ t('accounts.dueDayNote', { day: account.dueDay }) }}</span>
                     }

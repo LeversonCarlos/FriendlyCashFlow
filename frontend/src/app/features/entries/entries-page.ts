@@ -10,14 +10,21 @@ import {
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { EntriesApi } from '../../core/api/ledger.api';
-import { Entry, EntryFacets, EntryFilter, MonthFlow, NO_CATEGORY } from '../../core/api/models';
+import {
+  Entry,
+  EntryFacets,
+  EntryFilter,
+  EntryState,
+  MonthFlow,
+  NO_CATEGORY,
+} from '../../core/api/models';
 import { Session } from '../../core/auth/session';
-import { monthOf } from '../../core/format/dates';
+import { addDays, monthOf } from '../../core/format/dates';
 import { Formatter } from '../../core/format/formatter';
-import { DateRange, rangeFromParams, rangeParams, singleMonth } from '../../core/format/ranges';
+import { BEGINNING, DateRange, singleMonth } from '../../core/format/ranges';
 import { roundCents } from '../../core/format/money';
 import { Catalog } from '../../core/ledger/catalog';
 import { Loadable } from '../../core/loadable';
@@ -31,6 +38,8 @@ import { AccountFilter } from '../../shared/pickers/ledger-pickers';
 import { saveFile } from '../../shared/save-file';
 import { EntryEditor, EntryKind } from './entry-editor';
 import { EntryRows } from './entry-rows';
+import { SEARCH_PATH, searchParams } from './search-link';
+import { readStatement, statementParams } from './statement-link';
 
 /** How many lines go on screen at a time: a statement of years is read a stretch at a time. */
 const STRETCH = 300;
@@ -45,6 +54,7 @@ const STRETCH = 300;
   selector: 'fcf-entries-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    RouterLink,
     MatButtonModule,
     MatTooltipModule,
     TranslocoDirective,
@@ -69,9 +79,9 @@ export class EntriesPage {
   protected readonly fmt = inject(Formatter);
   protected readonly icons = ACCOUNT_ICON;
 
-  private readonly params = inject(ActivatedRoute).snapshot.queryParamMap;
+  private readonly asked = readStatement(inject(ActivatedRoute).snapshot.queryParamMap);
 
-  protected readonly range = signal<DateRange>(rangeFromParams(this.params));
+  protected readonly range = signal<DateRange>(this.asked.range);
   /** Set while the statement is of exactly one month: the words of the screen say "month" then. */
   protected readonly oneMonth = computed(() => singleMonth(this.range()) !== null);
   /** How much of its date each day of the list has to say. */
@@ -80,14 +90,29 @@ export class EntriesPage {
     if (this.oneMonth()) return 'day';
     return monthOf(from).year === monthOf(to).year ? 'month' : 'year';
   });
-  protected readonly accountIds = signal<number[]>(this.numbers('accounts'));
+  protected readonly accountIds = signal<number[]>([...this.asked.accountIds]);
+  protected readonly search = SEARCH_PATH;
+  /**
+   * What these accounts were left owing or owed before the statement: it weighs on every balance
+   * of it, so the foot says how much and leads to the entries themselves.
+   */
+  protected readonly openBefore = computed(() =>
+    searchParams({
+      status: 'pending',
+      accountIds: this.accountIds(),
+      from: BEGINNING,
+      to: addDays(this.range().from, -1),
+    }),
+  );
   /** The one account the statement is of, when it is of one. */
   protected readonly onlyAccount = computed(() =>
     this.accountIds().length === 1 ? this.catalog.account(this.accountIds()[0]) : undefined,
   );
-  // Category and description leave lines out of what the month has; they do not change the month.
-  protected readonly categoryIds = signal<number[]>(this.numbers('categories', true));
+  // Category, description and paid or open leave lines out of what the month has; they do not
+  // change the month.
+  protected readonly categoryIds = signal<number[]>([...this.asked.categoryIds]);
   protected readonly texts = signal<string[]>([]);
+  protected readonly status = signal<EntryState>('all');
   protected readonly flow = new Loadable<MonthFlow>();
   /**
    * How the lines of the month on screen are spread over accounts, categories and descriptions.
@@ -99,15 +124,17 @@ export class EntriesPage {
 
   protected readonly entries = computed(() => this.flow.value()?.entries ?? []);
   protected readonly narrowed = computed(
-    () => this.categoryIds().length > 0 || this.texts().length > 0,
+    () => this.categoryIds().length > 0 || this.texts().length > 0 || this.status() !== 'all',
   );
   /** The lines the filters of the columns keep. */
   protected readonly shown = computed(() => {
     if (!this.narrowed()) return this.entries();
     const texts = new Set(this.texts());
     const categories = new Set(this.categoryIds());
+    const status = this.status();
     return this.entries().filter(
       (entry) =>
+        (status === 'all' || entry.paid === (status === 'paid')) &&
         (texts.size === 0 || texts.has(entry.text)) &&
         (categories.size === 0 || this.inCategories(entry, categories)),
     );
@@ -166,11 +193,11 @@ export class EntriesPage {
     effect(() => {
       void this.router.navigate([], {
         replaceUrl: true,
-        queryParams: {
-          ...rangeParams(this.range()),
-          accounts: this.accountIds().join(',') || null,
-          categories: this.categoryIds().join(',') || null,
-        },
+        queryParams: statementParams({
+          range: this.range(),
+          accountIds: this.accountIds(),
+          categoryIds: this.categoryIds(),
+        }),
       });
     });
   }
@@ -182,15 +209,8 @@ export class EntriesPage {
     accountIds: this.accountIds(),
     categoryIds: this.categoryIds(),
     texts: this.texts(),
+    paid: this.status() === 'all' ? undefined : this.status() === 'paid',
   }));
-
-  private numbers(name: string, zeroCounts = false): number[] {
-    return (this.params.get(name) ?? '')
-      .split(',')
-      .filter((part) => part !== '')
-      .map(Number)
-      .filter((id) => Number.isInteger(id) && (id > 0 || (zeroCounts && id === NO_CATEGORY)));
-  }
 
   /** A category answers for its subcategories; "no category" is a thing to tick like the others. */
   private inCategories(entry: Entry, wanted: ReadonlySet<number>): boolean {
@@ -212,6 +232,7 @@ export class EntriesPage {
   protected clearColumnFilters(): void {
     this.categoryIds.set([]);
     this.texts.set([]);
+    this.status.set('all');
   }
 
   protected reload(): void {
@@ -232,11 +253,6 @@ export class EntriesPage {
 
   protected open(entry: Entry): void {
     if (this.session.canEdit()) void this.editor.edit(entry);
-  }
-
-  /** The switch of a line settles it; switched back, it takes the payment back. */
-  protected settle(entry: Entry): void {
-    void this.editor.settle(entry);
   }
 
   protected async exportCsv(): Promise<void> {
