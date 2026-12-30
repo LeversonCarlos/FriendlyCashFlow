@@ -350,7 +350,7 @@
     "ofCeiling": "de {{value}} planejados",
     "left": "sobram {{value}}",
     "over": "{{value}} acima do teto",
-    "average": "média de 6 meses: {{value}}",
+    "average": "média de 12 meses: {{value}}",
     "ceilingOf": "Teto de {{name}}",
     "changeCeiling": "Alterar o teto",
     "useAverage": "Usar a média como teto",
