@@ -305,7 +305,8 @@
     "periodResult": "Result",
     "bulkMore": "More actions for the selection",
     "allToReceive": "all still to receive",
-    "allToPay": "all still to pay"
+    "allToPay": "all still to pay",
+    "openBefore": "open from before"
   },
   "frequencies": {
     "fixed": "Once",

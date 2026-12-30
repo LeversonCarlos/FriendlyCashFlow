@@ -52,7 +52,7 @@ export interface DateRange {
 }
 
 /** The ledger goes back as far as the person kept one; "everything" starts before that. */
-const BEGINNING: IsoDate = '1990-01-01';
+export const BEGINNING: IsoDate = '1990-01-01';
 
 export function presetRange(
   preset: RangePreset,

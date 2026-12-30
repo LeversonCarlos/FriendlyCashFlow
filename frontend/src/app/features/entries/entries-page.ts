@@ -10,14 +10,20 @@ import {
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { EntriesApi } from '../../core/api/ledger.api';
 import { Entry, EntryFacets, EntryFilter, MonthFlow, NO_CATEGORY } from '../../core/api/models';
 import { Session } from '../../core/auth/session';
-import { monthOf } from '../../core/format/dates';
+import { addDays, monthOf } from '../../core/format/dates';
 import { Formatter } from '../../core/format/formatter';
-import { DateRange, rangeFromParams, rangeParams, singleMonth } from '../../core/format/ranges';
+import {
+  BEGINNING,
+  DateRange,
+  rangeFromParams,
+  rangeParams,
+  singleMonth,
+} from '../../core/format/ranges';
 import { roundCents } from '../../core/format/money';
 import { Catalog } from '../../core/ledger/catalog';
 import { Loadable } from '../../core/loadable';
@@ -31,6 +37,7 @@ import { AccountFilter } from '../../shared/pickers/ledger-pickers';
 import { saveFile } from '../../shared/save-file';
 import { EntryEditor, EntryKind } from './entry-editor';
 import { EntryRows } from './entry-rows';
+import { SEARCH_PATH, searchParams } from './search-link';
 
 /** How many lines go on screen at a time: a statement of years is read a stretch at a time. */
 const STRETCH = 300;
@@ -45,6 +52,7 @@ const STRETCH = 300;
   selector: 'fcf-entries-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    RouterLink,
     MatButtonModule,
     MatTooltipModule,
     TranslocoDirective,
@@ -81,6 +89,19 @@ export class EntriesPage {
     return monthOf(from).year === monthOf(to).year ? 'month' : 'year';
   });
   protected readonly accountIds = signal<number[]>(this.numbers('accounts'));
+  protected readonly search = SEARCH_PATH;
+  /**
+   * What these accounts were left owing or owed before the statement: it weighs on every balance
+   * of it, so the foot says how much and leads to the entries themselves.
+   */
+  protected readonly openBefore = computed(() =>
+    searchParams({
+      status: 'pending',
+      accountIds: this.accountIds(),
+      from: BEGINNING,
+      to: addDays(this.range().from, -1),
+    }),
+  );
   /** The one account the statement is of, when it is of one. */
   protected readonly onlyAccount = computed(() =>
     this.accountIds().length === 1 ? this.catalog.account(this.accountIds()[0]) : undefined,

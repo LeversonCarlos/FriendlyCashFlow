@@ -16,6 +16,7 @@ export type SearchKind = 'any' | EntryType | 'transfer';
 export interface SearchAsk {
   type?: EntryType;
   status?: 'paid' | 'pending';
+  accountIds?: readonly number[];
   /** A category, with what is under it; null asks for what has no category. */
   categoryId?: number | null;
   /** Two days, or one of the periods the search knows by name. */
@@ -28,6 +29,7 @@ export function searchParams(ask: SearchAsk): Params {
   return {
     ...(ask.type ? { type: ask.type } : {}),
     ...(ask.status ? { status: ask.status } : {}),
+    ...(ask.accountIds?.length ? { account: [...ask.accountIds] } : {}),
     ...(ask.categoryId === undefined
       ? {}
       : ask.categoryId

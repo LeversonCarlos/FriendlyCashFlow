@@ -305,7 +305,8 @@
     "periodResult": "Resultado",
     "bulkMore": "Mais ações da seleção",
     "allToReceive": "tudo a receber",
-    "allToPay": "tudo a pagar"
+    "allToPay": "tudo a pagar",
+    "openBefore": "em aberto de antes"
   },
   "frequencies": {
     "fixed": "Uma vez",

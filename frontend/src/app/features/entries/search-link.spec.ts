@@ -7,7 +7,10 @@ const arrive = (ask: SearchAsk) =>
   readSearch(
     convertToParamMap(
       Object.fromEntries(
-        Object.entries(searchParams(ask)).map(([key, value]) => [key, `${value}`]),
+        Object.entries(searchParams(ask)).map(([key, value]) => [
+          key,
+          Array.isArray(value) ? value.map(String) : `${value}`,
+        ]),
       ),
     ),
     'last12',
@@ -32,6 +35,19 @@ describe('link to the search', () => {
 
     expect(start.status).toBe('pending');
     expect(start.range.preset).toBe('everything');
+  });
+
+  it('opens on what the accounts of a statement still had open before it', () => {
+    const start = arrive({
+      status: 'pending',
+      accountIds: [7, 9],
+      from: '1990-01-01',
+      to: '2026-11-30',
+    });
+
+    expect(start.status).toBe('pending');
+    expect(start.accountIds).toEqual([7, 9]);
+    expect(start.range.to).toBe('2026-11-30');
   });
 
   it('starts from the usual period and no filter when nothing was asked', () => {
