@@ -1,0 +1,98 @@
+<section *transloco="let t" class="rules" [attr.aria-label]="t('cards.rules.title')">
+  <h2 class="group-head">{{ t('cards.rules.title') }}</h2>
+
+  @if (rules().length > 0) {
+    <div class="line heads" aria-hidden="true">
+      <span>{{ t('cards.rules.days') }}</span>
+      <span>{{ t('cards.rules.from') }}</span>
+      <span>{{ t('cards.rules.to') }}</span>
+      <span>{{ t('entries.description') }}</span>
+      <span>{{ t('entries.category') }}</span>
+    </div>
+  }
+
+  @for (rule of rules(); track $index; let index = $index) {
+    <div
+      class="line rule"
+      role="group"
+      [class.used]="index === inUse()"
+      [class.wrong]="errorOf()(index)"
+      [attr.aria-label]="
+        t(index === inUse() ? 'cards.rules.inUse' : 'cards.rules.rule', { text: rule.text })
+      "
+    >
+      <mat-form-field class="compact-field days">
+        <mat-select
+          multiple
+          panelWidth="200px"
+          [aria-label]="t('cards.rules.days')"
+          [placeholder]="t('cards.rules.noDay')"
+          [value]="rule.days"
+          (valueChange)="change(index, { days: $event })"
+        >
+          <mat-select-trigger>{{ daysOf(rule) }}</mat-select-trigger>
+          @for (day of week; track day) {
+            <mat-option [value]="day">{{ dayNames()[day] }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field class="compact-field limit from">
+        <span matTextPrefix class="word" aria-hidden="true">{{ t('cards.rules.fromWord') }}</span>
+        <input
+          matInput
+          fcfMoney
+          class="num"
+          [placeholder]="t('cards.rules.any')"
+          [attr.aria-label]="t('cards.rules.from')"
+          [ngModel]="rule.minValue"
+          (ngModelChange)="change(index, { minValue: $event })"
+        />
+      </mat-form-field>
+      <mat-form-field class="compact-field limit to">
+        <span matTextPrefix class="word" aria-hidden="true">{{ t('cards.rules.to') }}</span>
+        <input
+          matInput
+          fcfMoney
+          class="num"
+          [placeholder]="t('cards.rules.any')"
+          [attr.aria-label]="t('cards.rules.to')"
+          [ngModel]="rule.maxValue"
+          (ngModelChange)="change(index, { maxValue: $event })"
+        />
+      </mat-form-field>
+      <fcf-description-field
+        compact
+        class="text"
+        [type]="type()"
+        [label]="t('entries.description')"
+        [value]="rule.text"
+        (valueChange)="change(index, { text: $event ?? '' })"
+        (taken)="take(index, $event)"
+      />
+      <fcf-category-picker
+        compact
+        class="category"
+        [type]="type()"
+        [label]="t('entries.category')"
+        [value]="rule.categoryId ?? null"
+        (valueChange)="change(index, { categoryId: $event })"
+      />
+      <button
+        matIconButton
+        type="button"
+        class="remove"
+        [attr.aria-label]="t('cards.rules.remove', { text: rule.text })"
+        (click)="remove(index)"
+      >
+        <fcf-icon name="delete" [size]="18" />
+      </button>
+    </div>
+    @if (errorOf()(index); as message) {
+      <p class="problem" role="alert">{{ message }}</p>
+    }
+  }
+
+  <button matButton type="button" class="add" (click)="add()">
+    <fcf-icon name="plus" [size]="18" /> {{ t('cards.rules.add') }}
+  </button>
+</section>

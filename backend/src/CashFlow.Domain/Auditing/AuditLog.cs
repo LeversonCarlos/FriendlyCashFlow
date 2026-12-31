@@ -2,10 +2,6 @@ using CashFlow.Domain.Common;
 
 namespace CashFlow.Domain.Auditing;
 
-/// <summary>
-/// Who did what in a workspace. One row per command; the rows of one round of work share an
-/// <see cref="OperationID"/>, and what each command changed is kept in <see cref="AuditChange"/>.
-/// </summary>
 public class AuditLog : ITenantOwned
 {
    public const int SummaryMaxLength = 1000;
@@ -19,24 +15,19 @@ public class AuditLog : ITenantOwned
    public DateTime At { get; private set; }
    public short ActorType { get; private set; }
 
-   /// <summary>The user id of a person, or the id of the API token that made the call.</summary>
    public string ActorID { get; private set; } = default!;
    public string ActorName { get; private set; } = default!;
 
-   /// <summary>Dotted event name, e.g. <c>entry.create</c>, <c>entry.bulk-update</c>, <c>import.csv</c>.</summary>
    public string Action { get; private set; } = default!;
    public string? EntityID { get; private set; }
    public string? Summary { get; private set; }
 
-   /// <summary>The round of work this command belongs to: sent by the client to group many calls, or generated per request.</summary>
    public string OperationID { get; private set; } = default!;
    public string? OperationNote { get; private set; }
 
-   /// <summary>How many records this command changed in a way that can be reverted.</summary>
    public int ChangeCount { get; private set; }
    public int UndoneCount { get; private set; }
 
-   /// <summary>Set when every change of the command was reverted.</summary>
    public DateTime? UndoneAt { get; private set; }
    public string? UndoneByOperationID { get; private set; }
 
@@ -69,10 +60,6 @@ public class AuditLog : ITenantOwned
    }
 }
 
-/// <summary>
-/// One record as it was before and after a command, as JSON mementos. A null <see cref="Before"/> means
-/// the command created it; a null <see cref="After"/> means the command removed it.
-/// </summary>
 public class AuditChange : ITenantOwned
 {
    private AuditChange() { }
@@ -81,7 +68,6 @@ public class AuditChange : ITenantOwned
    public string ResourceID { get; private set; } = default!;
    public long AuditLogID { get; private set; }
 
-   /// <summary><c>entry</c>, <c>recurrence</c> or <c>budget</c>.</summary>
    public string EntityType { get; private set; } = default!;
    public long EntityID { get; private set; }
    public string? Before { get; private set; }
@@ -89,7 +75,6 @@ public class AuditChange : ITenantOwned
    public DateTime? UndoneAt { get; private set; }
    public string? UndoneByOperationID { get; private set; }
 
-   /// <summary>Id the record received when the undo brought it back; ids of removed rows are never reused.</summary>
    public long? RestoredAs { get; private set; }
 
    public bool IsCreation => Before is null;

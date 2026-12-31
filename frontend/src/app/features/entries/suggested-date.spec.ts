@@ -8,7 +8,6 @@ describe('suggestedDate', () => {
   it('is today while the screen shows the current month, or no period at all', () => {
     expect(suggestedDate(null, null, NOW)).toBe(NOW);
     expect(suggestedDate(month('2026-12', 31), null, NOW)).toBe(NOW);
-    // A longer period that has this month in it is still about now.
     expect(suggestedDate({ from: '2024-01-01', to: '2026-12-31' }, null, NOW)).toBe(NOW);
     expect(suggestedDate({ from: NOW, to: '2027-01-28' }, null, NOW)).toBe(NOW);
   });
@@ -21,11 +20,9 @@ describe('suggestedDate', () => {
   });
 
   it('is the next invoice of a card while the screen shows now', () => {
-    // Closes on the 28th, due on the 5th: the invoice of January closed yesterday.
     expect(suggestedDate(month('2026-12', 31), { dueDay: 5, closingDay: 28 }, NOW)).toBe(
       '2027-02-05',
     );
-    // Closes on the 3rd, due on the 10th: what is bought today is due in January.
     expect(suggestedDate(null, { dueDay: 10, closingDay: 3 }, NOW)).toBe('2027-01-10');
   });
 

@@ -1,4 +1,3 @@
-/** A changed record with its two states already in the words the person reads. */
 export interface ReadChange {
   id: number;
   entity: 'entry' | 'recurrence' | 'budget';
@@ -10,10 +9,8 @@ export interface ReadChange {
   after: Record<string, string>;
 }
 
-/** What a field shows: its value, and the one it replaced when the change touched it. */
 export interface Cell {
   field: string;
-  /** Empty when the change left the field alone, and when the field had nothing in it. */
   before: string;
   value: string;
   changed: boolean;
@@ -21,24 +18,18 @@ export interface Cell {
 
 export interface Line {
   change: ReadChange;
-  /** One per column of the group, in the same order. */
   cells: Cell[];
 }
 
-/** The records of one kind that a change touched the same way: one line each. */
 export interface ChangeGroup {
   entity: ReadChange['entity'];
   kind: ReadChange['kind'];
-  /** What every line has in common, said once. */
   shared: Cell[];
-  /** The fields that differ from one line to the next. */
   columns: string[];
   lines: Line[];
-  /** Some line was undone or brought back under another number. */
   marked: boolean;
 }
 
-/** The order the fields are read in; the figure closes the line, as it does on every list. */
 const ORDER = [
   'text',
   'category',
@@ -52,14 +43,12 @@ const ORDER = [
   'value',
 ];
 
-/** What tells one record from another, shown on a changed line even when it stayed the same. */
 const IDENTITY: Record<ReadChange['entity'], string[]> = {
   entry: ['text', 'value'],
   recurrence: ['account', 'value'],
   budget: [],
 };
 
-/** A field the order does not know goes last. */
 const position = (field: string) => (ORDER.includes(field) ? ORDER.indexOf(field) : ORDER.length);
 
 function cell(change: ReadChange, field: string): Cell {
@@ -76,7 +65,6 @@ function group(changes: ReadChange[]): ChangeGroup {
     .sort((a, b) => position(a) - position(b))
     .filter((field) => {
       const cells = changes.map((change) => cell(change, field));
-      // A change is read by what it touched; the rest is there only to say which record it is.
       return kind === 'updated'
         ? IDENTITY[entity].includes(field) || cells.some((x) => x.changed)
         : cells.some((x) => x.value);
@@ -109,7 +97,6 @@ function group(changes: ReadChange[]): ChangeGroup {
   };
 }
 
-/** The changes of one audit record, gathered by kind of record and by what happened to it. */
 export function groupChanges(changes: ReadChange[]): ChangeGroup[] {
   const gathered = new Map<string, ReadChange[]>();
   for (const change of changes) {

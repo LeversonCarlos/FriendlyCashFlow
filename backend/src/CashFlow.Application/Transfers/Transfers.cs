@@ -16,7 +16,6 @@ public sealed record TransferDto(
 
 public sealed record GetTransferQuery(string Id) : IQuery<TransferDto>;
 
-/// <summary>Moves money between two accounts of the workspace: an expense on one, an income on the other.</summary>
 [RequireRole(WorkspaceRole.Editor)]
 public sealed record CreateTransferCommand(TransferInput Transfer) : ICommand<TransferDto>;
 
@@ -53,7 +52,6 @@ internal sealed class UpdateTransferHandler(TransferLegs legs, AuditTrail audit,
       var input = request.Transfer;
       var (expense, income) = await legs.FindAsync(request.Id, ct);
       var (from, to) = await legs.AccountsAsync(input, ct);
-      // A transfer stays editable between the accounts it has; a leg does not move to an account out of use.
       if (expense.AccountID != from.AccountID) from.InUse("fromAccountId");
       if (income.AccountID != to.AccountID) to.InUse("toAccountId");
       var date = dates.ToStored(input.Date);
@@ -84,14 +82,11 @@ internal sealed class DeleteTransferHandler(IAppDbContext db, TransferLegs legs,
    }
 }
 
-/// <summary>What the transfer use cases share: finding the two legs and wording them.</summary>
 public sealed class TransferLegs(IAppDbContext db, Lookups lookups, ICurrentUser user, DateConvention dates)
 {
-   // Stored texts follow the previous versions, which write them in Portuguese.
-   public static string OutgoingText(Account destination) => $"Transferência para {destination.Text}";
-   public static string IncomingText(Account origin) => $"Transferência de {origin.Text}";
+   public static string OutgoingText(Account destination) => Loc.T("Transferência para {0}", destination.Text);
+   public static string IncomingText(Account origin) => Loc.T("Transferência de {0}", origin.Text);
 
-   /// <summary>Records the two legs of a new transfer.</summary>
    public async Task<(Entry Expense, Entry Income, Account From, Account To)> OpenAsync(TransferInput input, CancellationToken ct)
    {
       var (from, to) = await AccountsAsync(input, ct);

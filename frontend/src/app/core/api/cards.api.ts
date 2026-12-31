@@ -6,23 +6,18 @@ import { Entry, EntryType, IsoDate } from './models';
 
 export type InvoiceStatus = 'empty' | 'open' | 'partial' | 'paid';
 
-/** The invoice of a credit card: every purchase that falls due in one month. */
 export interface Invoice {
   accountId: number;
   accountText: string;
   year: number;
   month: number;
   closingDate: IsoDate;
-  /** The card has no closing day on record, so the date is a guess from the due date. */
   closingEstimated: boolean;
   dueDate: IsoDate;
-  /** Purchases minus refunds. */
   total: number;
-  /** What was transferred into the card during the cycle of this invoice. */
   paid: number;
   open: number;
   entryCount: number;
-  /** Entries not yet confirmed against the statement of the bank. */
   pendingCount: number;
   status: InvoiceStatus;
   overdue: boolean;
@@ -43,23 +38,18 @@ export interface InvoiceDetail extends Invoice {
 
 export interface PayInvoiceRequest {
   fromAccountId: number;
-  /** Left out, the whole open amount is paid. */
   amount?: number;
   date?: IsoDate;
 }
 
-/** How the statement was read: by the rules, from one of these formats, or by the language model. */
 export type StatementFormat = 'csv' | 'ofx' | 'text' | 'pdf' | 'assistant';
 
-/** One movement read from the statement the bank issued. */
 export interface StatementLine {
   date: IsoDate;
   description: string;
-  /** Positive for a purchase, negative for a refund or a payment. */
   amount: number;
   kind: 'purchase' | 'refund' | 'payment';
   installment?: { number: number; total: number };
-  /** The last four digits of the card, when the statement prints them. */
   card?: string;
 }
 
@@ -67,9 +57,9 @@ export interface ParsedStatement {
   format: StatementFormat;
   lines: StatementLine[];
   total: number;
-  /** Lines of the file that did not look like a movement. */
   skipped: number;
   warnings: string[];
+  dueDate?: IsoDate;
 }
 
 export interface ReconcileRequest {
@@ -77,31 +67,42 @@ export interface ReconcileRequest {
   year: number;
   month: number;
   lines: StatementLine[];
+  dueDate?: IsoDate;
+  confirmed?: boolean;
 }
 
-export type DecisionAction = 'create' | 'settle' | 'update' | 'ignore';
+export type DecisionAction = 'create' | 'settle' | 'update' | 'remove' | 'ignore';
 
-/** What to do with one line of the statement. */
 export interface StatementDecision {
   action: DecisionAction;
   entryId?: number;
-  /** The description as the bank wrote it: remembered, so the next statement recognises it. */
   statementText?: string;
+  statementDate?: IsoDate;
   type?: EntryType;
   text?: string;
   value?: number;
   categoryId?: number;
   date?: IsoDate;
+  paid?: boolean;
+  card?: string;
+}
+
+export interface StatementRule {
+  minValue?: number | null;
+  maxValue?: number | null;
+  days: number[];
+  text: string;
+  categoryId?: number | null;
+  categoryText?: string | null;
 }
 
 export interface ReconciledLine {
   index: number;
   line: StatementLine;
-  status: 'matched' | 'new' | 'ambiguous' | 'ignored';
+  status: 'matched' | 'new' | 'ambiguous' | 'elsewhere' | 'ignored';
   reason?: 'payment';
   entry?: Entry;
   similarity?: number;
-  /** For a matched line: what applying it would change in the entry. */
   changes?: {
     markPaid: boolean;
     value?: number;
@@ -109,7 +110,6 @@ export interface ReconciledLine {
     categoryId?: number;
     categoryText?: string;
   };
-  /** For a new line: the entry that would be created. */
   proposal?: {
     type: EntryType;
     text: string;
@@ -118,21 +118,29 @@ export interface ReconciledLine {
     categoryId?: number;
     categoryText?: string;
     confidence: number;
-    source: 'alias' | 'pattern' | 'none';
+    source: 'rule' | 'alias' | 'pattern' | 'none';
   };
-  /** For an ambiguous line: the entries it could be. */
   candidates?: { entry: Entry; similarity: number }[];
+  owner?: { accountId: number; accountText: string };
   decision: StatementDecision;
 }
 
-/** The statement set against the invoice. A proposal: nothing is recorded by asking for it. */
+export interface StatementDoubt {
+  reason: 'otherInvoice' | 'fewFound';
+  accountId: number;
+  accountText: string;
+  year: number;
+  month: number;
+  recorded: number;
+  found: number;
+}
+
 export interface StatementReconciliation {
   accountId: number;
   year: number;
   month: number;
   dueDate: IsoDate;
   lines: ReconciledLine[];
-  /** Entries of the invoice that the statement does not have. */
   missing: Entry[];
   summary: {
     lines: number;
@@ -140,10 +148,12 @@ export interface StatementReconciliation {
     new: number;
     ambiguous: number;
     ignored: number;
+    elsewhere: number;
     statementTotal: number;
     invoiceTotal: number;
     difference: number;
   };
+  doubt?: StatementDoubt;
 }
 
 export interface ApplyRequest {
@@ -154,11 +164,11 @@ export interface ApplyRequest {
 }
 
 export interface ApplyResult {
-  /** The round everything was recorded under; undoing it reverts the whole statement. */
   operationId: string;
   created: number;
   settled: number;
   updated: number;
+  removed: number;
   ignored: number;
   invoice?: InvoiceDetail;
 }
@@ -167,7 +177,6 @@ export interface ApplyResult {
 export class CardsApi {
   private readonly http = inject(HttpClient);
 
-  /** The months of a year in which the card has purchases or payments. */
   invoices(accountId: number, year: number): Promise<Invoice[]> {
     return firstValueFrom(
       this.http.get<Invoice[]>(`${API}/accounts/${accountId}/invoices`, {
@@ -196,11 +205,7 @@ export class CardsApi {
     );
   }
 
-  /**
-   * Reads a statement file. The invoice month gives the year to dates written without one.
-   * `assisted` hands the text to the language model of the workspace in place of the rules:
-   * only when the person asks, because the text then leaves the installation.
-   */
+  /** `assisted` sends the text to a language model outside the installation. */
   parseFile(file: File, year: number, month: number, assisted = false): Promise<ParsedStatement> {
     const form = new FormData();
     form.append('file', file);
@@ -210,7 +215,6 @@ export class CardsApi {
     return firstValueFrom(this.http.post<ParsedStatement>(`${API}/statements/parse`, form));
   }
 
-  /** Reads a statement pasted as text, e.g. copied from the PDF of the bank. */
   parseText(text: string, year: number, month: number, assisted = false): Promise<ParsedStatement> {
     return firstValueFrom(
       this.http.post<ParsedStatement>(`${API}/statements/parse`, { text, year, month, assisted }),
@@ -223,11 +227,21 @@ export class CardsApi {
     );
   }
 
-  /** Records the decisions as one round. The note names the round in the audit trail. */
+  rules(text: string, type: EntryType): Promise<StatementRule[]> {
+    return firstValueFrom(
+      this.http.get<StatementRule[]>(`${API}/statements/rules`, { params: query({ text, type }) }),
+    );
+  }
+
+  saveRules(text: string, type: EntryType, rules: StatementRule[]): Promise<StatementRule[]> {
+    return firstValueFrom(
+      this.http.put<StatementRule[]>(`${API}/statements/rules`, { text, type, rules }),
+    );
+  }
+
   apply(body: ApplyRequest, note?: string): Promise<ApplyResult> {
     return firstValueFrom(
       this.http.post<ApplyResult>(`${API}/statements/apply`, body, {
-        // Headers only carry ASCII; the API decodes the percent-encoding.
         headers: note ? { 'X-Operation-Note': encodeURIComponent(note) } : {},
       }),
     );

@@ -29,7 +29,6 @@ describe('dates as people type them', () => {
   it('reads the month first in en-US', () => {
     expect(typed('12/05/2026', false)).toBe('2026-12-05');
     expect(typed('3/5', false)).toBe('2026-03-05');
-    // With the day alone there is no order to tell apart.
     expect(typed('5', false)).toBe('2026-12-05');
   });
 

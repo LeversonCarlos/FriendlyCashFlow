@@ -28,7 +28,6 @@ public static class DependencyInjection
       services.AddScoped<ICurrentUser>(provider => provider.GetRequiredService<CurrentUser>());
 
       services.AddScoped<IDispatcher, Dispatcher>();
-      // Order matters: who may call, then whether the input makes sense, then the transaction.
       services.AddScoped(typeof(IPipelineBehavior<,>), typeof(AuthorizationBehavior<,>));
       services.AddScoped(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
       services.AddScoped(typeof(IPipelineBehavior<,>), typeof(UnitOfWorkBehavior<,>));
@@ -57,6 +56,7 @@ public static class DependencyInjection
       services.AddScoped<InvoiceReader>();
       services.AddScoped<StatementPeriod>();
       services.AddScoped<DescriptionMemory>();
+      services.AddScoped<StatementCards>();
 
       services.AddScoped<Sessions>();
       services.AddScoped<WorkspaceDirectory>();
@@ -68,7 +68,6 @@ public static class DependencyInjection
       return services;
    }
 
-   /// <summary>Registers every use case of this assembly: one handler per request, any number of validators.</summary>
    private static void AddHandlersAndValidators(this IServiceCollection services)
    {
       foreach (var type in typeof(DependencyInjection).Assembly.GetTypes().Where(x => x is { IsClass: true, IsAbstract: false, IsGenericTypeDefinition: false }))

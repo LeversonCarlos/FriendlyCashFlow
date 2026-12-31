@@ -4,64 +4,63 @@
   </header>
 
   <div class="screen-body padded">
-    <div class="page">
-      <div class="columns">
-        @for (column of columns; track column.type) {
-          <section class="panel">
-            <div class="panel-head">
-              <h2>{{ t(column.title) }}</h2>
-              @if (session.canEdit()) {
-                <button
-                  matButton
-                  type="button"
-                  class="beyond-phone"
-                  (click)="edit({ type: column.type })"
-                >
-                  <fcf-icon name="plus" [size]="18" /> {{ t('categories.new') }}
-                </button>
-              }
-            </div>
-            <ul class="list">
-              @for (category of catalog.categoriesOf(column.type); track category.id) {
-                <li
-                  [class.root]="category.level === 0"
-                  [class.child]="category.level > 0"
-                  [class.opens]="session.canEdit()"
-                  (click)="open(column.type, category)"
-                >
-                  <div class="grow name" [style.--level]="category.level">
-                    @if (session.canEdit()) {
-                      <button type="button" class="open">{{ category.text }}</button>
-                    } @else {
-                      {{ category.text }}
-                    }
-                  </div>
-                  @if (category.entryCount > 0) {
-                    <!-- The one place of the line that does not open its form. -->
-                    <a
-                      class="count num to-entries"
-                      [routerLink]="search"
-                      [queryParams]="entriesOf(category)"
-                      (click)="$event.stopPropagation()"
-                      >{{ t('entries.count', { count: fmt.whole(category.entryCount) }) }}</a
-                    >
-                  }
+    <div class="columns">
+      @for (column of columns; track column.type) {
+        <section class="section">
+          <div class="section-head">
+            <h2>{{ t(column.title) }}</h2>
+            @if (session.canEdit()) {
+              <button
+                matButton
+                type="button"
+                class="beyond-phone"
+                (click)="edit({ type: column.type })"
+              >
+                <fcf-icon name="plus" [size]="18" /> {{ t('categories.new') }}
+              </button>
+            }
+          </div>
+          <ul class="list">
+            @for (category of catalog.categoriesOf(column.type); track category.id) {
+              <li
+                [class.root]="category.level === 0"
+                [class.child]="category.level > 0"
+                [class.opens]="session.canEdit()"
+                (click)="open(column.type, category)"
+              >
+                <div class="grow name" [style.--level]="category.level">
                   @if (session.canEdit()) {
-                    <fcf-row-actions
-                      class="row-actions"
-                      [actions]="actions"
-                      [about]="category.text"
-                      (chosen)="act($event, column.type, category)"
-                    />
+                    <button type="button" class="open">{{ category.text }}</button>
+                  } @else {
+                    {{ category.text }}
                   }
-                </li>
-              } @empty {
+                </div>
+                @if (category.entryCount > 0) {
+                  <a
+                    class="count num to-entries"
+                    [routerLink]="search"
+                    [queryParams]="entriesOf(category)"
+                    (click)="$event.stopPropagation()"
+                    >{{ t('entries.count', { count: fmt.whole(category.entryCount) }) }}</a
+                  >
+                }
+                @if (session.canEdit()) {
+                  <fcf-row-actions
+                    class="row-actions"
+                    [actions]="actions"
+                    [about]="category.text"
+                    (chosen)="act($event, column.type, category)"
+                  />
+                }
+              </li>
+            } @empty {
+              @if (catalog.loaded()) {
                 <li class="muted">{{ t('categories.empty') }}</li>
               }
-            </ul>
-          </section>
-        }
-      </div>
+            }
+          </ul>
+        </section>
+      }
     </div>
   </div>
 </div>

@@ -1,15 +1,15 @@
 # <img src="./frontend/public/icons/icon.svg" alt="" width="40" align="top" /> Friendly Cash Flow
 
-<a href="./.docs/images/phone-tour.gif"><img src="./.docs/images/phone-tour.gif" title="A minute of use on a phone" alt="A minute of use on a phone: the home screen with the month so far, a new expense recorded in a few taps, the entries of the month, the invoice of the credit card and the cash flow report" width="30%" align="right" hspace="16" /></a>
+<a href="./.docs/images/phone-tour.gif"><img src="./.docs/images/phone-tour.gif" title="Friendly Cash Flow on a phone" alt="Friendly Cash Flow on a phone" width="30%" align="right" hspace="16" /></a>
 
 **Know where the money of the house goes, without learning an accounting system.**
 
-Friendly Cash Flow is an open source cash flow application for a household, or a very small business. You record what comes in and what goes out in a few taps, and it answers what matters: how this month stands, what is due in the next thirty days, and where the money went over the years.
+An open source cash flow application for a household or a very small business. Record what comes in and what goes out, and see how the month stands, what is due in the next thirty days and where the money went over the years.
 
-- **Yours**: it runs on your machine or your server, with a database of its own. Nobody else sees a line of it.
-- **Simple**: accounts, categories and entries. One key or one tap starts a new entry.
-- **Everywhere**: a wide window at the desk, an installed application on the phone, in English and Portuguese.
-- **Open**: an API with tokens lets a program or an AI agent do what the screens do, and you can review and undo its work.
+- **Self-hosted**: it runs on your machine or your server, with its own database.
+- **Simple**: accounts, categories and entries.
+- **Desktop and phone**: installable (PWA), in English and Portuguese.
+- **Open**: an API with tokens for programs and AI agents, whose changes can be reviewed and undone.
 
 [![License](https://img.shields.io/:License-MIT-blue.svg?style=flat)](./LICENSE)
 [![Backend](https://img.shields.io/:Backend-.NET%2010-yellow.svg?style=flat)](https://learn.microsoft.com/aspnet/core)
@@ -25,66 +25,67 @@ You need [Git](https://git-scm.com/downloads) and [Docker](https://docs.docker.c
 ``` shell
 git clone https://github.com/LeversonCarlos/FriendlyCashFlow.git
 cd FriendlyCashFlow/.docker
-cp .env.example .env      # then choose the database password in it
+cp .env.example .env      # set FCF_DB_PASSWORD
 docker compose up -d
 ```
 
-Open http://localhost:8080 and choose **Create account** on the sign-in screen. That is all: no account comes with the installation and no mail is sent.
+Open http://localhost:8080 and choose **Create account**.
 
-The [installation guide](./.docs/installation.md) goes step by step: where to get each tool, how to run it from the sources, how to use a SQL Server you already have and how to point it at a database of version 6.
+The [installation guide](./.docs/installation.md) covers the required tools, running from the sources, using an existing SQL Server and upgrading from version 6.
 
-## What it does
+## Features
 
-The pictures show a made-up household, recorded by a script; none of it is real data.
+<p align="center"><a href="./.docs/images/home.png"><img src="./.docs/images/tour.gif" title="Friendly Cash Flow on a desktop" alt="Friendly Cash Flow on a desktop" width="72%" /></a></p>
 
-<p align="center"><a href="./.docs/images/home.png"><img src="./.docs/images/tour.gif" title="A walk through the screens on a wide window" alt="A walk through the screens on a wide window: home, the entries of a month, the invoice of a credit card, the cash flow report and the budget report" width="72%" /></a></p>
+### Home
+The result of the month, what is overdue, what is due in the next thirty days with the balance of each day, and each account today and at the end of the month.
 
-### The month, one line per entry
-One key opens a new expense (`D`), income (`R`) or transfer (`T`). A mark on each line says whether it was paid; paying is done in the form the line opens, where the day is asked. The balance of each day is at the end of the line, and the headings filter the lines the way a spreadsheet does: paid or open, description, category and account, offering what that month has. The same screen shows any other period, and says what was left open before it.
+### Entries
+The month in one line per entry, with the balance of each day and filters in the column headings. `D`, `R` and `T` open a new expense, income or transfer.
 
-### Credit cards as invoices
-A card is an account with a closing and a due day. Its month is an invoice: paid as one payment, and checked line by line against the statement of the bank (CSV, OFX, PDF or pasted text) before anything is recorded.
+### Credit cards
+Each month of a card is an invoice, paid as a single payment. The bank statement (CSV, OFX, PDF or pasted text) can be checked against it: the differences are shown before anything is saved.
 
 <p align="center">
 <a href="./.docs/images/entries.png"><img src="./.docs/images/entries.png" title="Entries" alt="The entries of a month with category, account, amount and the balance of each day" width="48%" /></a>
 <a href="./.docs/images/cards.png"><img src="./.docs/images/cards.png" title="Cards" alt="The invoice of a credit card with its purchases, total, due date and the buttons to check and to pay it" width="48%" /></a>
 </p>
 
-### Reports that answer a question
-Nine of them, over any period: cash flow with the balance carried from before, year by year, categories, two periods side by side, seasonality, fixed costs, budget, net worth and commitments.
+### Reports
+Cash flow, categories, budget, net worth and commitments, over any period.
 
 <p align="center">
 <a href="./.docs/images/cashflow.png"><img src="./.docs/images/cashflow.png" title="Cash flow report" alt="Cash flow report: income and expenses per month, the result and the balance" width="48%" /></a>
 <a href="./.docs/images/budget.png"><img src="./.docs/images/budget.png" title="Budget report" alt="Budget report: what was spent against the ceilings, month by month" width="48%" /></a>
 </p>
 
-### On the phone
-It installs as an application (PWA) and every screen has a layout for a phone.
+### Phone
 
 <p align="center">
 <a href="./.docs/images/phone-home.png"><img src="./.docs/images/phone-home.png" title="Home on a phone" alt="Home on a phone" width="22%" /></a>
 <a href="./.docs/images/phone-entries.png"><img src="./.docs/images/phone-entries.png" title="Entries on a phone" alt="Entries on a phone" width="22%" /></a>
 </p>
 
-### And also
-- **Search and bulk editing**: find entries across the years, filter by paid or open, description, category and account with the count of each, and change or delete many at once.
-- **Recurrences**: installments and bills without an end; a series is reviewed as a whole, from the first entry still open (description, value, day, category and account), and can be extended, given an end or have its end removed.
-- **Budget**: a ceiling per category in a screen of its own, each beside what the last twelve months averaged, and a report month by month. A line leads to its entries.
-- **Accounts out of use**: an account you no longer use takes no new entry and leaves totals and charts, while its entries stay on the lists.
-- **Workspaces and people**: one account can keep several workspaces (home, a small business) and invite people as viewers, editors or owners. Each workspace is kept in its own currency.
-- **An API for programs and AI agents**: everything the screens do, with a token that is read-only or read-write. What a token does is grouped in rounds that the owner can review and undo. See [the API for programs and AI agents](./.docs/api-for-agents.md).
-- **Statements read by a language model, if you want**: when the rules cannot read a bank's file, a model of the provider you choose, with your own key, can. Only on request, and the screen says where the text goes.
-- **Import** from a CSV, **pt-BR and en-US**, light and dark.
+### More
+- **Search** across the years, with bulk edit and bulk delete
+- **Recurring bills** and installments, reviewed as a series
+- **Budget** with a ceiling per category
+- **Workspaces** shared with other people as viewers, editors or owners, each in its own currency
+- **[API](./.docs/api-for-agents.md)** for programs and AI agents
+- **Statements read by a language model** (optional), with your own key
+- **CSV import and export**, light and dark themes
 
-How it is built, and why, is in [architecture and decisions](./.docs/architecture.md).
+## Documentation
+
+- [Installation](./.docs/installation.md)
+- [Architecture and decisions](./.docs/architecture.md)
+- [Design system](./.docs/design-system.md): new screens and features must follow it
+- [API for programs and AI agents](./.docs/api-for-agents.md)
+- [Changelog](./.docs/changelog.md)
 
 ## History
 
-This is my own cash flow system. It started in the early 2000s with `vb6`, went through `vb.net` and `c#`, was a desktop program, then a web site, then a progressive web application, and it is where I study and practice new technologies. One day I opened the sources, so that whoever likes it can use it, fix it and make it better. [The story, with the pictures of the previous version](./.docs/history.md).
-
-## Changelog
-
-What changed in each version is in the [changelog](./.docs/changelog.md).
+This is my own cash flow system. It started in the early 2000s with `vb6`, went through `vb.net` and `c#`, was a desktop program, then a web site, then a progressive web application, and it is where I study and practice new technologies. One day I opened the sources, so that whoever likes it can use it, fix it and make it better. [Read the story](./.docs/history.md).
 
 ## License
 

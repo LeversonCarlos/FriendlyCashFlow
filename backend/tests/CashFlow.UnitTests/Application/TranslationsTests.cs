@@ -28,7 +28,6 @@ public partial class TranslationsTests
       Assert.Equal("USD", In("en-US", () => Loc.Currency));
       Assert.Equal("BRL", In("pt-PT", () => Loc.Currency));
       Assert.Equal("USD", In("en-GB", () => Loc.Currency));
-      // A language the application does not speak reads Portuguese, and starts in its currency.
       Assert.Equal("BRL", In("fr-FR", () => Loc.Currency));
    }
 
@@ -43,7 +42,7 @@ public partial class TranslationsTests
          Assert.Equal(Placeholders().Matches(source).Select(x => x.Value).Order(), Placeholders().Matches(translated).Select(x => x.Value).Order());
    }
 
-   /// <summary>Reads the source code so that a new message cannot be added without its en-US translation.</summary>
+   /// <summary>Reads the source code, so no message is left without a translation.</summary>
    [Fact]
    public void Every_message_written_in_the_code_has_an_english_translation()
    {
@@ -59,7 +58,6 @@ public partial class TranslationsTests
       Assert.True(missing.Count == 0, "Missing en-US translation for:\n" + string.Join("\n", missing));
    }
 
-   // Calls that carry a user-facing message as their (first or second) string argument.
    [GeneratedRegex(@"(?:Loc\.T\(|DomainException\(|Errors\.\w+\((?:[\w+ ]*""[\w.\[\]]*""\s*,\s*)?|errors\.Add\([\w+ ]*""[\w.\[\]]*""\s*,\s*|return )""(?<text>(?:[^""\\]|\\.)+)""")]
    private static partial Regex Messages();
 

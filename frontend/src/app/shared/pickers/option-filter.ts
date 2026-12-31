@@ -14,25 +14,17 @@ import { Autofocus } from '../autofocus';
 import { Icon, IconName } from '../icon';
 import { PickerOption, matching } from './option';
 
-/** Below the control and aligned to its right edge, which is where the bars keep their filters. */
 export const BELOW: ConnectedPosition[] = [
   { originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top', offsetY: 6 },
   { originX: 'start', originY: 'bottom', overlayX: 'start', overlayY: 'top', offsetY: 6 },
   { originX: 'end', originY: 'top', overlayX: 'end', overlayY: 'bottom', offsetY: -6 },
 ];
 
-/** Below the heading of a column and aligned to where the column starts. */
 const UNDER_COLUMN: ConnectedPosition[] = [
   { originX: 'start', originY: 'bottom', overlayX: 'start', overlayY: 'top', offsetY: 4 },
   { originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top', offsetY: 4 },
 ];
 
-/**
- * A filter that takes several options at once. On the bar of a screen it says, closed, what is
- * chosen in a few words. As the heading of a column of a list it is the name of the column with
- * a funnel, the way a spreadsheet filters: given how many lines each option has, it lists only
- * the options that would bring something, with that number beside each.
- */
 @Component({
   selector: 'fcf-option-filter',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -59,7 +51,7 @@ const UNDER_COLUMN: ConnectedPosition[] = [
       margin-left: -6px;
       padding: 0 6px;
       border: 0;
-      border-radius: 6px;
+      border-radius: 3px;
       background: none;
       color: inherit;
       font: inherit;
@@ -129,11 +121,8 @@ const UNDER_COLUMN: ConnectedPosition[] = [
         background: var(--fcf-surface-sunken);
       }
 
-      input {
-        width: 16px;
-        height: 16px;
-        margin: 0;
-        accent-color: var(--fcf-brand);
+      &:has(input:checked) {
+        background: var(--fcf-brand-soft);
       }
 
       fcf-icon {
@@ -149,7 +138,7 @@ const UNDER_COLUMN: ConnectedPosition[] = [
       }
 
       .hint {
-        color: var(--fcf-ink-faint);
+        color: var(--fcf-ink-soft);
         font-size: 0.86rem;
         font-variant-numeric: tabular-nums;
       }
@@ -271,23 +260,13 @@ const UNDER_COLUMN: ConnectedPosition[] = [
 export class OptionFilter {
   readonly options = input.required<PickerOption[]>();
   readonly value = model<number[]>([]);
-  /** What the filter is, for assistive technology: "Contas". */
   readonly label = input.required<string>();
-  /** What it says when nothing is chosen: "Todas as contas". */
   readonly allLabel = input.required<string>();
-  /** What it says when several are chosen: "3 contas". */
   readonly manyLabel = input.required<(count: number) => string>();
   readonly icon = input.required<IconName>();
-  /** When given, the filter is the heading of a column, with this as its name. */
   readonly column = input<string | null>(null);
-  /** Only the funnel, for a column whose name is already there doing something else (sorting). */
   readonly nameless = input(false);
-  /** A handful of options that never grows: all of them are in sight, so nothing is typed to find one. */
   readonly few = input(false);
-  /**
-   * How many lines each option has in what is being filtered. When given, the options with none
-   * leave the list (unless ticked, so that they can be unticked) and the others show their number.
-   */
   readonly counts = input<ReadonlyMap<number, number> | null>(null);
 
   protected readonly origin = viewChild(CdkOverlayOrigin);
@@ -312,7 +291,6 @@ export class OptionFilter {
     if (chosen.length === 0) return this.allLabel();
     return chosen.length === 1 ? chosen[0].text : this.manyLabel()(chosen.length);
   });
-  /** With a single option chosen the control wears its icon. */
   protected readonly chosenIcon = computed(() =>
     this.chosen().length === 1 ? this.chosen()[0].icon : undefined,
   );
@@ -323,7 +301,6 @@ export class OptionFilter {
     );
   }
 
-  /** Enter after typing takes the single match and closes: the quick way to filter by one. */
   protected tickOnly(): void {
     const matches = this.groups().flatMap((group) => group.options);
     if (matches.length !== 1) return;

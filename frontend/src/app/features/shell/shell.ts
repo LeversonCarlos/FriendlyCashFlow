@@ -35,14 +35,9 @@ interface Destination {
   path: string;
   label: string;
   icon: IconName;
-  /** Shown in the bar at the bottom of a phone; the others go under "More". */
   primary?: boolean;
 }
 
-/**
- * In the order of use: the day to day, then looking back and ahead, then what is set up once.
- * The settings are not a place of the ledger: they are reached from the account, at the foot.
- */
 const GROUPS: Destination[][] = [
   [
     { path: '/', label: 'nav.home', icon: 'home', primary: true },
@@ -52,9 +47,9 @@ const GROUPS: Destination[][] = [
   ],
   [
     { path: '/budget', label: 'nav.budget', icon: 'budget' },
-    { path: '/reports', label: 'nav.reports', icon: 'chart' },
     { path: '/recurrences', label: 'nav.recurrences', icon: 'recurrence' },
   ],
+  [{ path: '/reports', label: 'nav.reports', icon: 'chart' }],
   [
     { path: '/accounts', label: 'nav.accounts', icon: 'wallet' },
     { path: '/categories', label: 'nav.categories', icon: 'categories' },
@@ -62,17 +57,14 @@ const GROUPS: Destination[][] = [
 ];
 const DESTINATIONS = GROUPS.flat();
 
-/** The three things that can be recorded, each with its own form, its icon and its key. */
 const KINDS: { type: EntryKind; icon: IconName; key: string }[] = [
   { type: 'expense', icon: 'arrow-down-right', key: 'D' },
   { type: 'income', icon: 'arrow-up-right', key: 'R' },
   { type: 'transfer', icon: 'transfer', key: 'T' },
 ];
 
-/** One letter each, so that recording does not need the mouse. */
 const SHORTCUTS: Record<string, EntryKind> = { d: 'expense', r: 'income', t: 'transfer' };
 
-/** The frame around every signed-in screen: where to go, which workspace is open, and "new entry". */
 @Component({
   selector: 'fcf-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -103,10 +95,6 @@ export class Shell {
   protected readonly preferences = inject(Preferences);
   protected readonly viewport = inject(Viewport);
   protected readonly screenActions = inject(ScreenActions);
-  /**
-   * The menu as a strip of icons: every word it had becomes the tip of its icon. It is a choice
-   * on a wide window and the only way it fits on a tablet.
-   */
   protected readonly compact = computed(
     () => this.viewport.strip() || this.preferences.compactMenu(),
   );
@@ -115,7 +103,6 @@ export class Shell {
   protected readonly groups = GROUPS;
   protected readonly kinds = KINDS;
   protected readonly primary = DESTINATIONS.filter((destination) => destination.primary);
-  /** What the bar of a phone has no room for, keeping the groups it comes from. */
   protected readonly more = GROUPS.map((group) =>
     group.filter((destination) => !destination.primary),
   ).filter((group) => group.length > 0);
@@ -134,13 +121,11 @@ export class Shell {
     if (this.session.canEdit()) void this.editor.create(kind);
   }
 
-  /** D, R and T start an expense, an income or a transfer from anywhere, unless the person is typing. */
   protected shortcut(event: KeyboardEvent): void {
     const target = event.target as HTMLElement;
     const typing = target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName);
     if (typing || event.ctrlKey || event.metaKey || event.altKey) return;
     const kind = SHORTCUTS[event.key.toLowerCase()];
-    // A form that is on its way out does not hold the keys: Esc and then D opens the next one.
     const busy = this.dialog.openDialogs.some((open) => open.getState() === MatDialogState.OPEN);
     if (kind && !busy) {
       event.preventDefault();
@@ -176,7 +161,6 @@ export class Shell {
     await this.router.navigate(['/sign-in']);
   }
 
-  /** Moves into another workspace: everything on screen belongs to the previous one. */
   private enter(session: SessionResponse): void {
     this.session.open(session);
     void this.catalog.reload();
@@ -193,7 +177,6 @@ export class Shell {
     });
   }
 
-  /** When a new version has been downloaded in the background, offers to switch to it. */
   private offerUpdates(): void {
     const updates = inject(SwUpdate);
     const snackBar = inject(MatSnackBar);

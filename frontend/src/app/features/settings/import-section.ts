@@ -32,10 +32,6 @@ const COLUMNS = [
   'TransferID',
 ];
 
-/**
- * Brings the history in from a CSV file, in three steps: choose the file, check what it would
- * create, confirm. The same layout is what "export" writes, so it also restores a backup.
- */
 @Component({
   selector: 'fcf-import-section',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -102,7 +98,6 @@ export class ImportSection {
     this.failure.set(null);
   }
 
-  /** Everything in the workspace as one file: a backup, or the way out to a spreadsheet. */
   protected async exportAll(): Promise<void> {
     try {
       const blob = await this.entries.export({});

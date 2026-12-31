@@ -1,10 +1,4 @@
-// The sizes of window the screens rearrange at, said once. `core/viewport.ts` reads the same
-// figures for what a style cannot do.
-//
-//   phone    one hand, one column: the menu is a bar at the bottom and a screen scrolls whole.
-//   medium   a tablet standing up or a narrow window: tables give up their secondary columns.
-//   strip    not wide enough for the menu with its words: it folds into a strip of icons.
-//   short    a window too low to keep bars fixed around a list (a phone lying down).
+// Same sizes as core/viewport.ts.
 
 $phone-max: 599.98px;
 $medium-max: 959.98px;
@@ -41,7 +35,6 @@ $short-max: 539.98px;
   }
 }
 
-// Where a screen scrolls as one piece instead of keeping bars fixed around a list.
 @mixin flowing {
   @media (max-width: $phone-max), (max-height: $short-max) {
     @content;

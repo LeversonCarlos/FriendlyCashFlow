@@ -39,7 +39,6 @@ public class AuthTests(ApiFactory api)
       await visitor.Fail(HttpStatusCode.Forbidden, HttpMethod.Post, "auth/register",
          new RegisterRequest("Bia", $"{Guid.NewGuid():N}@example.com", ApiSession.DefaultPassword));
 
-      // Who already has an account keeps coming in.
       await visitor.LoginAsync(ana.Email, ApiSession.DefaultPassword);
       Assert.Equal("Ana", (await visitor.Get<MeDto>("me")).Name);
    }
@@ -89,7 +88,6 @@ public class AuthTests(ApiFactory api)
       var ana = await api.RegisterAsync();
       var browser = api.CreateClient(new() { HandleCookies = false });
 
-      // Sign in by hand to see the cookies the browser would keep.
       using var login = await Send(browser, "auth/login", null, new LoginRequest(ana.Email, ApiSession.DefaultPassword));
       var firstCookie = RefreshCookie(login);
       Assert.Contains("httponly", login.Headers.GetValues("Set-Cookie").Single(), StringComparison.OrdinalIgnoreCase);
@@ -100,7 +98,6 @@ public class AuthTests(ApiFactory api)
       var secondCookie = RefreshCookie(refreshed);
       Assert.NotEqual(firstCookie, secondCookie);
 
-      // Presenting the first one again looks like theft: it fails, and takes the whole session down with it.
       using var replayed = await Send(browser, "auth/refresh", firstCookie);
       Assert.Equal(HttpStatusCode.Unauthorized, replayed.StatusCode);
       using var afterReplay = await Send(browser, "auth/refresh", secondCookie);
@@ -126,7 +123,6 @@ public class AuthTests(ApiFactory api)
       await api.Anonymous().Fail(HttpStatusCode.Unauthorized, HttpMethod.Post, "auth/login", new LoginRequest(ana.Email, ApiSession.DefaultPassword));
       await api.Anonymous().LoginAsync(ana.Email, "NovaSenha#2027");
 
-      // The session that was open on another device no longer renews.
       await ana.Fail(HttpStatusCode.Unauthorized, HttpMethod.Post, "auth/refresh");
    }
 

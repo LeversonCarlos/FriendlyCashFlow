@@ -34,15 +34,11 @@ import { STATEMENT_PATH, statementParams } from '../entries/statement-link';
 
 const AVERAGE: RowAction<'average'> = {
   id: 'average',
-  icon: 'sparkles',
+  icon: 'budget',
   label: 'budget.useAverage',
 };
 const REMOVE: RowAction<'remove'> = { id: 'remove', icon: 'close', label: 'budget.remove' };
 
-/**
- * A ceiling per category for each month, set against what was actually spent under it. Over a
- * longer period every ceiling counts once per month, and is read, not changed.
- */
 @Component({
   selector: 'fcf-budget-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -78,22 +74,16 @@ export class BudgetPage {
     toWholeMonths(rangeFromParams(inject(ActivatedRoute).snapshot.queryParamMap)),
   );
   protected readonly budget = new Loadable<Budget>();
-  /**
-   * A ceiling is the one of a month: it is typed where the screen shows a month, and where it
-   * shows more the numbers are those ceilings added up.
-   */
   protected readonly canEdit = computed(
     () => this.session.canEdit() && (this.budget.value()?.months ?? 1) === 1,
   );
 
-  /** The line whose ceiling is being typed, and the value in the field. */
   protected readonly editing = signal<number | null>(null);
   protected readonly editValue = signal<number | null>(null);
 
   protected readonly newCategoryId = signal<number | null>(null);
   protected readonly newValue = signal<number | null>(null);
 
-  /** Lines with a ceiling, and the expense groups in use that still have none. */
   protected readonly planned = computed(() =>
     (this.budget.value()?.lines ?? []).filter((line) => line.budget > 0),
   );
@@ -101,7 +91,6 @@ export class BudgetPage {
     (this.budget.value()?.lines ?? []).filter((line) => line.budget === 0),
   );
 
-  /** Expense categories that have no ceiling yet. */
   protected readonly available = computed(() => {
     const taken = new Set(this.planned().map((line) => line.categoryId));
     return this.catalog
@@ -118,7 +107,6 @@ export class BudgetPage {
     });
   }
 
-  /** The statement of the same period, narrowed to the category of a line. */
   protected entriesOf(line: { categoryId: number }): Params {
     return statementParams({ range: this.range(), categoryIds: [line.categoryId] });
   }
@@ -128,19 +116,13 @@ export class BudgetPage {
     return this.budget.load(() => this.api.period(from, to));
   }
 
-  protected state(line: { ratio: number }): 'critical' | 'warning' | '' {
-    return line.ratio > 1 ? 'critical' : line.ratio >= 0.85 ? 'warning' : '';
-  }
-
   protected startEditing(line: BudgetLine): void {
     if (!this.canEdit()) return;
     this.editing.set(line.categoryId);
     this.editValue.set(line.budget || null);
   }
 
-  /** A field left empty takes the ceiling away, as the button that removes it does. */
   protected async saveEditing(line: BudgetLine): Promise<void> {
-    // Enter closes the field, which then loses focus: only the first of the two events saves.
     if (this.editing() !== line.categoryId) return;
     const value = this.editValue() ?? 0;
     this.editing.set(null);
@@ -148,7 +130,6 @@ export class BudgetPage {
     await this.set(line.categoryId, value > 0 ? value : null);
   }
 
-  /** What a line offers besides typing its ceiling: only what applies to it. */
   protected actionsOf(line: BudgetLine): RowAction<'average' | 'remove'>[] {
     return [...(line.average > 0 ? [AVERAGE] : []), ...(line.budget > 0 ? [REMOVE] : [])];
   }

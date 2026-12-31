@@ -9,36 +9,16 @@
 
   <mat-dialog-content>
     <div class="form-grid">
-      <mat-form-field class="wide">
-        <mat-label>{{ t('entries.description') }}</mat-label>
-        <input
-          matInput
-          name="text"
-          maxlength="500"
-          required
-          cdkFocusInitial
-          autocomplete="off"
-          [ngModel]="text()"
-          (ngModelChange)="describe($event)"
-          [matAutocomplete]="known"
-        />
-        <mat-autocomplete #known="matAutocomplete" (optionSelected)="take($event.option.value)">
-          @for (suggestion of suggestions(); track suggestion.id) {
-            <mat-option [value]="suggestion.text">
-              <span class="suggestion">
-                <span class="text">{{ suggestion.text }}</span>
-                <span class="muted small category">{{ suggestion.categoryText }}</span>
-                @if (suggestion.usualValue) {
-                  <span class="muted small num">{{ fmt.money(suggestion.usualValue) }}</span>
-                }
-              </span>
-            </mat-option>
-          }
-        </mat-autocomplete>
-        @if (fieldError('text'); as message) {
-          <mat-hint class="critical">{{ message }}</mat-hint>
-        }
-      </mat-form-field>
+      <fcf-description-field
+        class="wide"
+        required
+        initial
+        [type]="type"
+        [label]="t('entries.description')"
+        [(value)]="text"
+        (taken)="take($event)"
+        [error]="fieldError('text')"
+      />
 
       <mat-form-field>
         <mat-label>{{
@@ -62,8 +42,6 @@
         [error]="fieldError('dueDate')"
       />
 
-      <!-- An account and a category each take the whole line: their names are long, and on a
-           phone the form is one column anyway. -->
       <fcf-account-picker
         class="wide"
         required
@@ -81,8 +59,6 @@
         [error]="fieldError('categoryId')"
       />
 
-      <!-- Each yes-or-no question has a line of its own, and what it asks next opens beside it
-           or right under it: the same in a new entry and in one being changed. -->
       <div class="wide settled">
         <mat-checkbox name="paid" [(ngModel)]="paid">
           {{ t(income ? 'entries.received' : 'entries.paid') }}

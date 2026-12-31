@@ -8,7 +8,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CashFlow.Application.Entries;
 
-/// <summary>Turns entries into what the API returns, resolving account and category names.</summary>
 public sealed class EntryMapper(Lookups lookups, DateConvention dates)
 {
    public async Task<List<EntryDto>> MapAsync(IEnumerable<Entry> entries, CancellationToken ct = default)
@@ -25,7 +24,7 @@ public sealed class EntryMapper(Lookups lookups, DateConvention dates)
 
    private static EntryDto Map(Entry entry, Dictionary<long, Account> accounts, Dictionary<long, Category> categories, HashSet<long> open, DateOnly today)
    {
-      // A series without an end is stored a few months ahead at a time: "3 of 12" would promise an end it does not have.
+      // An open series is stored a few months ahead, so its total is not the end of it.
       var total = entry.RecurrencyID is { } series && open.Contains(series) ? null : entry.RecurrencyTotal;
       var due = DateConvention.ToDate(entry.DueDate);
       var account = entry.AccountID.HasValue ? accounts.GetValueOrDefault(entry.AccountID.Value) : null;
@@ -39,7 +38,6 @@ public sealed class EntryMapper(Lookups lookups, DateConvention dates)
    }
 }
 
-/// <summary>Applies an <see cref="EntryFilter"/> to the entries of the workspace. Every value is parameterised.</summary>
 public sealed class EntryFilterBuilder(IAppDbContext db, Lookups lookups)
 {
    private const int MaxTerms = 8;
@@ -103,18 +101,12 @@ public sealed class EntryFilterBuilder(IAppDbContext db, Lookups lookups)
 
 public static class EntryQueries
 {
-   /// <summary>Income and expense figures never count money that only moved between the user's own accounts.</summary>
    public static IQueryable<Entry> WithoutTransfers(this IQueryable<Entry> query) =>
       query.Where(x => x.TransferID == null || x.TransferID == "");
 
-   /// <summary>Entries of the accounts in use: where something new may still be written.</summary>
    public static IQueryable<Entry> InUse(this IQueryable<Entry> query, IQueryable<Account> accounts) =>
       query.Where(x => accounts.Any(account => account.AccountID == x.AccountID && account.Active));
 
-   /// <summary>
-   /// Figures, charts and totals count the accounts in use, unless the reading asked for all of them.
-   /// An account taken out of use keeps its entries on the lists, and only there.
-   /// </summary>
    public static IQueryable<Entry> Counted(this IQueryable<Entry> query, CountedAccounts counted)
    {
       var accounts = counted.Query;

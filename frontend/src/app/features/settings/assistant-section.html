@@ -1,16 +1,11 @@
 <ng-container *transloco="let t">
-  <section class="panel intro">
-    <h2>{{ t('assistant.title') }}</h2>
-  </section>
-
   <fcf-load-state [of]="data" (retry)="reload()" />
 
   @if (data.value(); as current) {
     @if (!changing()) {
-      <section class="panel state">
+      <section class="section">
         @if (current.available) {
-          <h2>
-            <fcf-icon name="sparkles" />
+          <h2 class="section-head">
             {{ t(current.source === 'workspace' ? 'assistant.inUse' : 'assistant.inUseShared') }}
           </h2>
           <dl>
@@ -48,12 +43,12 @@
             <p class="callout warning">
               <fcf-icon name="alert" /> {{ t('assistant.keyUnreadable') }}
             </p>
-          } @else if (current.source === 'workspace' && current.keyHint) {}
+          }
           @if (current.source === 'installation') {
             <p class="muted small">{{ t('assistant.sharedNote') }}</p>
           }
         } @else {
-          <h2>{{ t('assistant.noneTitle') }}</h2>
+          <h2 class="section-head">{{ t('assistant.noneTitle') }}</h2>
         }
 
         @if (session.isOwner()) {
@@ -72,12 +67,11 @@
         }
       </section>
     } @else {
-      <section class="panel steps">
+      <section class="section steps">
         <mat-stepper #stepper orientation="vertical" linear>
-          <!-- Material draws a finished step with its icon font, which this application does not load. -->
+          <!-- Material uses its icon font here, which is not loaded. -->
           <ng-template matStepperIcon="edit"><fcf-icon name="check" [size]="14" /></ng-template>
           <ng-template matStepperIcon="done"><fcf-icon name="check" [size]="14" /></ng-template>
-          <!-- 1. Which provider: what it costs and what it does with the text, each with its own page. -->
           <mat-step [completed]="!!provider()" [label]="t('assistant.steps.provider')">
             <mat-radio-group
               class="providers"
@@ -115,7 +109,6 @@
             </div>
           </mat-step>
 
-          <!-- 2. The key: where to create it, then pasted here and tried with the provider. -->
           <mat-step [label]="t('assistant.steps.key')">
             <ng-template matStepContent>
               <form (ngSubmit)="check(stepper)" novalidate>
@@ -203,7 +196,6 @@
             </ng-template>
           </mat-step>
 
-          <!-- 3. The model: one of those the key opens. Saving calls it once, so it is known to work. -->
           <mat-step [label]="t('assistant.steps.model')">
             <ng-template matStepContent>
               <form (ngSubmit)="save()" novalidate>
@@ -251,8 +243,8 @@
       </section>
     }
 
-    <section class="panel uses">
-      <h2>{{ t('assistant.usesTitle') }}</h2>
+    <section class="section">
+      <h2 class="section-head">{{ t('assistant.usesTitle') }}</h2>
       <ul class="list">
         <li>
           <fcf-icon name="receipt" />

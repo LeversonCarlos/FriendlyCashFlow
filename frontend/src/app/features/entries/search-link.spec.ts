@@ -2,7 +2,6 @@ import { convertToParamMap } from '@angular/router';
 import { NO_CATEGORY } from '../../core/api/models';
 import { SearchAsk, readSearch, searchParams } from './search-link';
 
-/** The address as the router hands it to the search: every value a string. */
 const arrive = (ask: SearchAsk) =>
   readSearch(
     convertToParamMap(
@@ -24,6 +23,14 @@ describe('link to the search', () => {
     expect(start.categoryIds).toEqual([42]);
     expect([start.range.from, start.range.to]).toEqual(['2026-11-01', '2026-11-30']);
     expect(start.status).toBe('all');
+  });
+
+  it('opens on one description, whatever its words are part of', () => {
+    const start = arrive({ type: 'expense', texts: ['Despesas do Mês'], categoryId: 42 });
+
+    expect(start.texts).toEqual(['Despesas do Mês']);
+    expect(start.categoryIds).toEqual([42]);
+    expect(start.text).toBe('');
   });
 
   it('asks for what has no category as one more category', () => {

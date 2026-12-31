@@ -18,7 +18,7 @@ class Host {
 function months(count: number): EChartsCoreOption {
   const names = Array.from({ length: count }, (_, index) => `m${index + 1}`);
   return {
-    // Every label is asked for: with no real layout to measure, ECharts would skip some.
+    // ECharts skips labels when there is no layout to measure.
     xAxis: { type: 'category', data: names, axisLabel: { interval: 0 } },
     yAxis: { type: 'value' },
     series: [{ type: 'bar', data: names.map((_, index) => index + 1) }],
@@ -38,7 +38,6 @@ describe('Chart', () => {
     const element = fixture.nativeElement as HTMLElement;
     expect(drawnLabels(element)).toHaveLength(12);
 
-    // Going from twelve months to six used to change the figures and leave the chart as it was.
     fixture.componentInstance.options.set(months(6));
     await fixture.whenStable();
     expect(drawnLabels(element)).toHaveLength(6);

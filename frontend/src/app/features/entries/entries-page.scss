@@ -1,6 +1,5 @@
 @use 'styles/viewport';
 
-// What the filters of the columns left on the list, said where the count of lines is.
 .filtered {
   display: inline-flex;
   align-items: center;
@@ -9,10 +8,7 @@
   font-weight: 500;
 }
 
-// Shared by the statement of a month and by the search.
-
 .screen-foot strong {
-  margin-left: 6px;
   font-size: 1.05rem;
 }
 
@@ -20,52 +16,6 @@
   justify-content: center;
 }
 
-// The filters of the search: one line of controls, the same height as the bar above it.
-.filters {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding-block: 8px;
-  // One line, always. Where the window is too narrow for it, the line slides sideways instead
-  // of taking a second row from the list.
-  overflow-x: auto;
-  scrollbar-width: none;
-
-  > * {
-    flex: none;
-  }
-
-  .words {
-    display: flex;
-    flex: 1 1 220px;
-    align-items: center;
-    gap: 8px;
-    min-width: 200px;
-    max-width: 420px;
-    height: var(--fcf-control-height);
-    padding: 0 10px;
-    border: 1px solid var(--fcf-line-strong);
-    border-radius: var(--fcf-radius-control);
-    background: var(--fcf-surface);
-    color: var(--fcf-ink-faint);
-
-    &:focus-within {
-      border-color: var(--fcf-brand);
-    }
-
-    input {
-      flex: 1;
-      min-width: 0;
-      border: 0;
-      outline: 0;
-      background: none;
-      color: var(--fcf-ink);
-      font: inherit;
-    }
-  }
-}
-
-// The least and the most a line may be worth.
 .values {
   display: flex;
   align-items: center;
@@ -74,7 +24,7 @@
 
   input {
     flex: 1;
-    width: 14ch;
+    width: 17ch;
     min-width: 0;
     height: var(--fcf-control-height);
     padding: 0 10px;
@@ -87,21 +37,6 @@
   }
 }
 
-// A phone keeps the words in sight and the other filters behind the button beside them.
-@include viewport.phone {
-  .filters {
-    overflow: visible;
-
-    .words {
-      flex: 1;
-      min-width: 0;
-      max-width: none;
-    }
-  }
-}
-
-// On a phone what the search found is said before the list, on one line: how many, what came
-// in and what went out.
 @include viewport.phone {
   .screen-foot.lead {
     order: -1;
@@ -125,7 +60,6 @@
     }
   }
 
-  // The foot of a statement is one line too: where the month started and where it ends.
   .screen-foot.balances {
     gap: 4px 10px;
     min-height: 40px;
@@ -150,7 +84,6 @@
     order: -2;
   }
 
-  // The bar of what can be done with the ticked lines: the icons alone fit a phone.
   .screen-foot.pinned {
     flex-wrap: nowrap;
     gap: 4px;
@@ -173,7 +106,6 @@
   justify-content: center;
   gap: 4px 12px;
   padding: 6px var(--fcf-gutter);
-  border-bottom: 1px solid var(--fcf-line);
   background: var(--fcf-brand-soft);
   color: var(--fcf-brand-strong);
 }

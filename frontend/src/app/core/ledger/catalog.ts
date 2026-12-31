@@ -2,10 +2,6 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { AccountsApi, CategoriesApi } from '../api/ledger.api';
 import { Account, Category, EntryType } from '../api/models';
 
-/**
- * The accounts and categories of the current workspace, shared by every screen, and the place
- * where screens learn that the ledger changed and what they show may be stale.
- */
 @Injectable({ providedIn: 'root' })
 export class Catalog {
   private readonly accountsApi = inject(AccountsApi);
@@ -20,7 +16,6 @@ export class Catalog {
   readonly expenseCategories = computed(() => this.ofType('expense'));
   readonly incomeCategories = computed(() => this.ofType('income'));
 
-  /** Read it inside an `effect` to reload whenever entries are created, changed or removed. */
   readonly ledgerRevision = this.revision.asReadonly();
 
   async load(): Promise<void> {
@@ -28,7 +23,6 @@ export class Catalog {
     this.loaded.set(true);
   }
 
-  /** Starts over, for when the workspace changes. */
   async reload(): Promise<void> {
     this.clear();
     await this.load();
@@ -43,7 +37,6 @@ export class Catalog {
     this.categories.set(await this.categoriesApi.list());
   }
 
-  /** Tells every screen that entries changed; balances are fetched again. */
   ledgerChanged(): void {
     this.revision.update((value) => value + 1);
     void this.reloadAccounts();

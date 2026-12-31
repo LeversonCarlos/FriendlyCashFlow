@@ -8,27 +8,19 @@ using Microsoft.Extensions.Logging;
 
 namespace CashFlow.Infrastructure.Assistant;
 
-/// <summary>
-/// Talks to a language model over the chat completions protocol of OpenAI, which DeepSeek, Gemini, Claude
-/// and local runners such as Ollama also speak. What goes out is the instructions and the content it is
-/// given, and the key as a bearer token: nothing about who is asking. Whatever a failing service writes
-/// back is thrown away, because it may echo what was sent: the most that is done with it is to look for
-/// the words that tell a refused key from a refused request.
-/// </summary>
 internal sealed class ChatModelClient(HttpClient http, ILogger<ChatModelClient> logger) : ILanguageModel
 {
-   /// <summary>A statement of thousands of lines answers in well under this; more is not an answer to the question.</summary>
    public const int MaxResponseBytes = 4 * 1024 * 1024;
 
    private const int MaxModels = 300;
    private const int MaxRefusalBytes = 4 * 1024;
-   /// <summary>How a service that answers 400 to a bad key names it: Gemini does, where the others answer 401.</summary>
+   /// <summary>Gemini answers 400 to a bad key, the others answer 401.</summary>
    private static readonly string[] KeyWords = ["api key", "api_key", "apikey"];
    private static readonly JsonSerializerOptions Wire = new(JsonSerializerDefaults.Web) { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
 
    public async Task<string> AskAsync(AssistantConnection connection, string instructions, string content, CancellationToken ct)
    {
-      // No temperature: some models only take their own, and refuse a request that sets another.
+      // No temperature: some models refuse a request that sets one.
       var body = new ChatRequest(connection.Model, [new ChatMessage("system", instructions), new ChatMessage("user", content)], new ResponseFormat("json_object"));
       var answer = await SendAsync<ChatResponse>(connection, HttpMethod.Post, "chat/completions", JsonContent.Create(body, options: Wire), ct);
       return answer?.Choices?.FirstOrDefault()?.Message?.Content is { Length: > 0 } text
@@ -41,7 +33,7 @@ internal sealed class ChatModelClient(HttpClient http, ILogger<ChatModelClient> 
       var answer = await SendAsync<ModelList>(connection, HttpMethod.Get, "models", null, ct);
       var names = (answer?.Data ?? [])
          .Select(x => x.Id?.Trim() ?? "")
-         // Gemini lists its models as "models/name" and takes them by "name".
+         // Gemini lists "models/name" and expects "name".
          .Select(x => x.StartsWith("models/", StringComparison.Ordinal) ? x["models/".Length..] : x)
          .Where(x => x.Length is > 0 and <= 120)
          .Distinct(StringComparer.Ordinal)
@@ -56,7 +48,7 @@ internal sealed class ChatModelClient(HttpClient http, ILogger<ChatModelClient> 
       using var request = new HttpRequestMessage(method, new Uri(new Uri(connection.Endpoint.TrimEnd('/') + "/"), path)) { Content = content };
       if (connection.ApiKey.Length > 0) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", connection.ApiKey);
 
-      // The host comes from an address a person typed: it goes to the log as one line, whatever it holds.
+      // Typed by a user: kept on one line of the log.
       var host = connection.Host.Replace("\n", string.Empty).Replace("\r", string.Empty);
       try
       {
@@ -86,7 +78,7 @@ internal sealed class ChatModelClient(HttpClient http, ILogger<ChatModelClient> 
       }
    }
 
-   /// <summary>Reads the start of a refusal only to tell what was refused; none of it is kept, logged or passed on.</summary>
+   /// <summary>The refusal is never logged or returned.</summary>
    private static async Task<bool> BlamesTheKeyAsync(HttpResponseMessage response, CancellationToken ct)
    {
       await using var stream = await response.Content.ReadAsStreamAsync(ct);

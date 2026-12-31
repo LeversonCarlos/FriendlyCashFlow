@@ -3,7 +3,6 @@ using CashFlow.Domain.Identity;
 
 namespace CashFlow.Application.Abstractions;
 
-/// <summary>Who is acting and on which workspace. Resolved once per request, from a session token or an API token.</summary>
 public interface ICurrentUser
 {
    bool IsAuthenticated { get; }
@@ -16,7 +15,6 @@ public interface ICurrentUser
    string ActorName { get; }
 }
 
-/// <summary>Holder behind <see cref="ICurrentUser"/>. The API fills it from the request; background work fills it explicitly.</summary>
 public sealed class CurrentUser : ICurrentUser
 {
    public bool IsAuthenticated { get; private set; }
@@ -46,7 +44,6 @@ public sealed class CurrentUser : ICurrentUser
       ActorName = tokenName;
    }
 
-   /// <summary>Scopes work that runs without a request (hosted services) to one workspace.</summary>
    public void ActAsSystem(string resourceId)
    {
       SignIn("system", "system", resourceId, WorkspaceRole.Owner);
@@ -60,7 +57,6 @@ public interface IPasswordHasher
    bool Verify(string hash, string password);
 }
 
-/// <summary>The MD5 scheme of the previous versions. Used to migrate users on first sign-in and, optionally, to keep a rollback possible.</summary>
 public interface ILegacyPasswordHasher
 {
    string Hash(string password);
@@ -77,15 +73,8 @@ public sealed class AuthOptions
 {
    public const string Section = "Auth";
 
-   /// <summary>
-   /// Key that signs session tokens and protects what is stored encrypted. At least 32 characters; never
-   /// commit a real one. Changing it ends every session and makes what was encrypted with it unreadable.
-   /// </summary>
+   /// <summary>At least 32 characters. Changing it ends every session and makes the encrypted values unreadable.</summary>
    public string JwtSecret { get; set; } = string.Empty;
-   /// <summary>
-   /// Where the installation keeps a key it makes for itself when <see cref="JwtSecret"/> is not given.
-   /// The file must outlive restarts: in a container it belongs in a volume.
-   /// </summary>
    public string JwtSecretFile { get; set; } = string.Empty;
    public string Issuer { get; set; } = "friendly-cash-flow";
    public string Audience { get; set; } = "friendly-cash-flow";
@@ -101,15 +90,12 @@ public sealed class CompatibilityOptions
 {
    public const string Section = "Compatibility";
 
-   /// <summary>Salt configured in the legacy application (<c>AppSettings:Passwords:PasswordSalt</c>).</summary>
+   /// <summary>AppSettings:Passwords:PasswordSalt of version 6.</summary>
    public string LegacyPasswordSalt { get; set; } = string.Empty;
 
-   /// <summary>Keeps the legacy MD5 column in sync so users can sign in after a rollback. Turn off once a rollback is no longer needed.</summary>
+   /// <summary>Keeps the version 6 hash in sync, so users can sign in after a rollback.</summary>
    public bool SyncLegacyPasswordHash { get; set; } = true;
 
-   /// <summary>
-   /// Time of day written into date columns. The legacy client saves local noon as UTC (15:00 for UTC-3);
-   /// using the same value keeps the legacy ordering key consistent between both versions.
-   /// </summary>
+   /// <summary>Version 6 saves local noon as UTC (15:00 for UTC-3). The same value keeps its ordering key consistent.</summary>
    public TimeSpan EntryTimeOfDay { get; set; } = new(15, 0, 0);
 }

@@ -11,10 +11,7 @@ using Microsoft.Data.SqlClient;
 
 namespace CashFlow.IntegrationTests;
 
-/// <summary>
-/// The promise made to who comes from the previous version: the application works on the database of the previous version and leaves it valid for that version.
-/// These tests play the legacy application by reading and writing its tables directly.
-/// </summary>
+/// <summary>Reads and writes the tables directly, as version 6 does.</summary>
 [Collection(ApiCollection.Name)]
 public class LegacyCompatibilityTests(ApiFactory api)
 {
@@ -28,7 +25,6 @@ public class LegacyCompatibilityTests(ApiFactory api)
       var session = api.Anonymous();
       await session.LoginAsync(legacy.Email, "Senha@Antiga1");
 
-      // The legacy resource became the workspace, with the role the user had.
       Assert.Equal(legacy.ResourceId, session.User.Workspace.Id);
       Assert.Equal(WorkspaceRole.Owner, session.User.Workspace.Role);
       var account = Assert.Single(await session.Get<List<AccountDto>>("accounts"));
@@ -68,7 +64,6 @@ public class LegacyCompatibilityTests(ApiFactory api)
          "SELECT SelectedResourceID FROM v6_identityUsers WHERE UserID = @user AND RowStatus = 1", user));
       Assert.Equal(1, await api.QueryScalarAsync<int>(
          "SELECT COUNT(*) FROM v6_identityUserResources WHERE UserID = @user AND RowStatus = 1", new SqlParameter("@user", ana.User.UserId)));
-      // One row per level up to the granted one, as the legacy authorization attributes look for the exact role.
       Assert.Equal(3, await api.QueryScalarAsync<int>(
          "SELECT COUNT(DISTINCT RoleID) FROM v6_identityUserRoles WHERE UserID = @user AND RowStatus = 1 AND RoleID IN ('Viewer', 'Editor', 'Owner')",
          new SqlParameter("@user", ana.User.UserId)));
@@ -89,17 +84,14 @@ public class LegacyCompatibilityTests(ApiFactory api)
 
       var resource = ana.User.Workspace.Id;
 
-      // Dates are stored at the time of day the legacy client uses, and SearchDate is the pay date once paid.
       Assert.Equal(0, await CountAsync(resource, "v6_dataEntries WHERE ResourceID = @r AND CAST(DueDate AS time) <> '15:00:00'"));
       Assert.Equal(0, await CountAsync(resource, "v6_dataEntries WHERE ResourceID = @r AND SearchDate <> CASE WHEN Paid = 1 AND PayDate IS NOT NULL THEN PayDate ELSE DueDate END"));
 
-      // Sorting = whole days since 1901 (15:00 rounds up) + the id as decimal fraction.
       Assert.Equal(0, await CountAsync(resource, """
          v6_dataEntries WHERE ResourceID = @r AND Sorting <>
             DATEDIFF(day, '1901-01-01', SearchDate) + 1 + CAST(EntryID AS decimal(30,10)) / POWER(CAST(10 AS decimal(30,10)), LEN(CAST(EntryID AS varchar(20))))
          """));
 
-      // One balance row per account and month, equal to the sum of its entries; never one without entries.
       Assert.Equal(0, await CountAsync(resource, """
          v6_dataBalance b WHERE b.ResourceID = @r AND (DAY(b.Date) <> 1 OR CAST(b.Date AS time) <> '00:00:00'
             OR b.TotalValue <> (SELECT ISNULL(SUM(CASE WHEN e.Type = 2 THEN e.EntryValue ELSE -e.EntryValue END), 0) FROM v6_dataEntries e
@@ -112,7 +104,6 @@ public class LegacyCompatibilityTests(ApiFactory api)
             WHERE b.ResourceID = e.ResourceID AND b.AccountID = e.AccountID AND b.Date = DATEFROMPARTS(YEAR(e.SearchDate), MONTH(e.SearchDate), 1))
          """));
 
-      // Patterns count the entries that use them; transfers have two settled legs and no category.
       Assert.Equal(0, await CountAsync(resource, "v6_dataPatterns p WHERE p.ResourceID = @r AND p.[Count] <> (SELECT COUNT(*) FROM v6_dataEntries e WHERE e.PatternID = p.PatternID)"));
       Assert.Equal(2, await CountAsync(resource, "v6_dataEntries WHERE ResourceID = @r AND TransferID IS NOT NULL AND Paid = 1 AND CategoryID IS NULL AND LEN(TransferID) = 32"));
    }
@@ -123,14 +114,11 @@ public class LegacyCompatibilityTests(ApiFactory api)
       Assert.Equal(12, await api.QueryScalarAsync<int>("SELECT COUNT(*) FROM v6_MigrationsHistory"));
       Assert.Equal(0, await api.QueryScalarAsync<int>("SELECT COUNT(*) FROM __EFMigrationsHistory WHERE MigrationId < '2026'"));
 
-      // Tables are added; never a column to the ones it inherited.
       Assert.Equal(19, await api.QueryScalarAsync<int>("SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'v6_dataEntries'"));
       Assert.Equal("varchar", await api.QueryScalarAsync<string>(
          "SELECT DATA_TYPE FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'v6_dataEntries' AND COLUMN_NAME = 'Text'"));
       Assert.Equal(1, await api.QueryScalarAsync<int>("SELECT COUNT(*) FROM sys.indexes WHERE name = 'v6_dataEntries_index_SearchDate'"));
    }
-
-   // ---- the legacy application, played by hand ----------------------------------------------------
 
    private sealed record LegacyUser(string UserId, string Email, string ResourceId);
 
@@ -157,7 +145,6 @@ public class LegacyCompatibilityTests(ApiFactory api)
       return user;
    }
 
-   /// <summary>The algorithm of the previous version (Helpers/Crypt.cs), written independently of the code under test.</summary>
    private static string LegacyHash(string password)
    {
       var salt = new Queue<byte>(Encoding.ASCII.GetBytes(ApiFactory.LegacySalt));

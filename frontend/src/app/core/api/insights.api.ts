@@ -6,18 +6,19 @@ import {
   BudgetReport,
   CashflowReport,
   CategoryReport,
+  CategoryReportLine,
   Commitments,
   Dashboard,
   EntryType,
   IsoDate,
   NetWorthReport,
+  YieldReport,
 } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class InsightsApi {
   private readonly http = inject(HttpClient);
 
-  /** The home screen is always about now: the current month, and the thirty days ahead. */
   dashboard(): Promise<Dashboard> {
     return firstValueFrom(this.http.get<Dashboard>(`${API}/dashboard`));
   }
@@ -39,10 +40,11 @@ export class InsightsApi {
     to: IsoDate,
     type: EntryType,
     parentId?: number | null,
+    by: CategoryReportLine = 'category',
   ): Promise<CategoryReport> {
     return firstValueFrom(
       this.http.get<CategoryReport>(`${API}/reports/categories`, {
-        params: query({ from, to, type, parentId }),
+        params: query({ from, to, type, parentId, by }),
       }),
     );
   }
@@ -56,6 +58,12 @@ export class InsightsApi {
   commitments(from: IsoDate, to: IsoDate): Promise<Commitments> {
     return firstValueFrom(
       this.http.get<Commitments>(`${API}/reports/commitments`, { params: query({ from, to }) }),
+    );
+  }
+
+  yield(from: IsoDate, to: IsoDate): Promise<YieldReport> {
+    return firstValueFrom(
+      this.http.get<YieldReport>(`${API}/reports/yield`, { params: query({ from, to }) }),
     );
   }
 }

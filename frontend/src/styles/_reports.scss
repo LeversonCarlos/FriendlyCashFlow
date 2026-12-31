@@ -1,24 +1,38 @@
 @use 'viewport';
 
-// What the reports share. Each report is its own component; they are laid out the same way:
-// a line of controls when it has choices, the figures that answer its question, the chart,
-// and the table with every number behind it.
-
 .report {
+  --gap: 18px;
+
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  width: min(100%, 1180px);
+  gap: var(--gap);
+  padding-top: 14px;
+
+  > fcf-load-state {
+    margin-top: calc(-1 * var(--gap));
+
+    &:first-child {
+      margin-block: -14px calc(14px - var(--gap));
+    }
+  }
+
+  > fcf-grouping:empty {
+    display: none;
+  }
+
+  > .section-head {
+    margin-block: -8px -10px;
+  }
+
+  > fcf-load-state:first-child + .section-head {
+    margin-top: -14px;
+  }
 
   > .controls {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px 14px;
-  }
-
-  > .figures {
-    border-block: 1px solid var(--fcf-line);
   }
 
   .chart {
@@ -42,15 +56,19 @@
     }
   }
 
-  // A category that opens into its subcategories.
   .drill {
     padding: 0;
     border: 0;
     background: none;
-    color: var(--fcf-brand-strong);
-    font: inherit;
+    color: inherit;
     font-weight: 500;
+    text-align: left;
+    text-decoration-color: var(--fcf-line-strong);
     cursor: pointer;
+
+    &:hover {
+      color: var(--fcf-brand);
+    }
   }
 
   .trail {
@@ -58,14 +76,13 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 4px;
+    margin-left: -6px;
 
     button {
       padding: 2px 6px;
       border: 0;
-      border-radius: 6px;
       background: none;
-      color: var(--fcf-brand-strong);
-      font: inherit;
+      color: var(--fcf-brand);
       cursor: pointer;
     }
 
@@ -76,8 +93,6 @@
     }
   }
 
-  // More or less than the thing it is compared with. The arrow says the direction; the colour
-  // says whether that is good, which depends on what is being measured.
   .delta {
     white-space: nowrap;
 
@@ -90,17 +105,13 @@
     }
   }
 
-  // A phone reads a table without sliding it: every cell on one line, the name of the line
-  // taking what the figures leave and cut where it does not fit. The columns a phone has no
-  // room for are marked `beyond-phone` where the table is written.
   @include viewport.phone {
-    gap: 14px;
+    --gap: 14px;
 
     .chart {
       height: 220px;
     }
 
-    // The choices of a report take the width of the screen, each with an equal share of it.
     > .controls > .segmented {
       display: flex;
       flex: 1 0 100%;
@@ -112,20 +123,46 @@
       }
     }
 
+    > .controls.together {
+      gap: 10px 6px;
+
+      > .trail {
+        flex: 1 0 100%;
+      }
+
+      > .segmented {
+        flex: 0 0 auto;
+      }
+
+      > fcf-choice,
+      > fcf-grouping {
+        flex: 1 1 0;
+        min-width: 0;
+      }
+
+      fcf-choice .bar-control {
+        padding-inline: 8px;
+      }
+    }
+
     table.data {
       th,
       td {
         padding: 8px 5px;
       }
 
-      // A figure never breaks; what gives way is the heading above it and the name beside it.
+      :is(th, td):not(:has(~ :not(.beyond-phone, .wide-only))) {
+        padding-right: 0;
+      }
+
       thead th {
         white-space: normal;
         vertical-align: bottom;
       }
 
       td.num,
-      td.end {
+      td.end,
+      td.month {
         white-space: nowrap;
       }
 
@@ -133,15 +170,12 @@
         overflow-wrap: break-word;
       }
 
-      // What says more about a line goes under its name, not beside it.
       td:first-child > .note {
         display: block;
       }
     }
   }
 
-  // A table of one column per month or per year can be wider than the window: it slides, and
-  // the name of each line stays in sight while it does.
   table.matrix {
     th:first-child,
     td:first-child {
@@ -149,16 +183,29 @@
       left: 0;
       z-index: 1;
       max-width: 38vw;
-      background: var(--fcf-paper);
+      background: var(--fcf-surface);
     }
   }
 
-  // On a window of middling width the columns close in so that the last one is not cut.
   @include viewport.strip {
     table.data {
       th,
       td {
         padding-inline: 7px;
+      }
+
+      thead th {
+        white-space: normal;
+        vertical-align: bottom;
+      }
+    }
+  }
+
+  @include viewport.medium-down {
+    table.data {
+      th,
+      td {
+        padding-inline: 5px;
       }
     }
   }

@@ -1,7 +1,6 @@
 import { AccountType } from '../core/api/models';
 import { IconName } from './icon';
 
-/** In the order they are listed on screen. */
 export const ACCOUNT_TYPES: AccountType[] = [
   'bank',
   'general',

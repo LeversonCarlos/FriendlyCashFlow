@@ -1,0 +1,89 @@
+<form *transloco="let t" (ngSubmit)="save()" novalidate>
+  <h2 mat-dialog-title>
+    <fcf-icon class="kind" [name]="income ? 'arrow-up-right' : 'arrow-down-right'" />
+    {{ t(income ? 'cards.check.income' : 'cards.check.expense') }}
+    @if (line; as said) {
+      <span class="said muted"
+        >{{ said.description }}, {{ fmt.dateInMonth(said.date) }},
+        <span class="num">{{ fmt.money(said.amount) }}</span></span
+      >
+    }
+  </h2>
+
+  <mat-dialog-content>
+    <div class="form-grid">
+      @if (data.choices.length > 1) {
+        <mat-form-field class="wide">
+          <mat-label>{{ t('cards.check.entry') }}</mat-label>
+          <mat-select [value]="entryId()" (valueChange)="pick($event)">
+            @for (entry of data.choices; track entry.id) {
+              <mat-option [value]="entry.id">
+                {{ entry.text }}, {{ fmt.date(entry.dueDate) }}, {{ fmt.money(entry.value) }}
+              </mat-option>
+            }
+            <mat-option [value]="none">{{ t('cards.check.createNew') }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+      }
+
+      <fcf-description-field
+        class="wide"
+        required
+        initial
+        [type]="row.type"
+        [label]="t('entries.description')"
+        [(value)]="text"
+        (taken)="categoryId.set($event.categoryId)"
+        [error]="fieldError('text')"
+      />
+
+      <div class="wide pair">
+        <mat-form-field>
+          <mat-label>{{ t('entries.value') }}</mat-label>
+          <input matInput fcfMoney name="value" class="num" required [(ngModel)]="value" />
+          @if (fieldError('value'); as message) {
+            <mat-hint class="critical">{{ message }}</mat-hint>
+          }
+        </mat-form-field>
+        <mat-checkbox name="paid" [(ngModel)]="paid">
+          {{ t(income ? 'entries.received' : 'entries.paid') }}
+        </mat-checkbox>
+      </div>
+
+      <fcf-category-picker
+        class="wide"
+        [type]="row.type"
+        [label]="t('entries.category')"
+        [(value)]="categoryId"
+      />
+    </div>
+
+    @if (line && rules(); as list) {
+      <fcf-statement-rules
+        [rules]="list"
+        (rulesChange)="changeRules($event)"
+        [line]="line!"
+        [type]="row.type"
+        [start]="start()"
+        [errorOf]="ruleError()"
+      />
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions>
+    @if (aside; as label) {
+      <button
+        matButton
+        type="button"
+        [class.danger]="section === 'same'"
+        [disabled]="busy()"
+        (click)="setAside()"
+      >
+        {{ t(label) }}
+      </button>
+    }
+    <span class="spacer"></span>
+    <button matButton type="button" (click)="close()">{{ t('common.cancel') }}</button>
+    <button matButton="filled" type="submit" [disabled]="busy()">{{ t('common.save') }}</button>
+  </mat-dialog-actions>
+</form>

@@ -4,15 +4,8 @@ using System.Text.RegularExpressions;
 
 namespace CashFlow.Application.Statements;
 
-/// <param name="Number">Which installment this is.</param>
-/// <param name="Total">How many installments the purchase has.</param>
 public sealed record StatementInstallment(int Number, int Total);
 
-/// <summary>One movement of a bank or card statement.</summary>
-/// <param name="Description">As the statement words it, without the installment marker.</param>
-/// <param name="Amount">Positive for a charge or purchase, negative for a credit (refund or payment).</param>
-/// <param name="Kind"><c>purchase</c>, <c>refund</c> or <c>payment</c>.</param>
-/// <param name="Card">The last four digits of the card the movement was made with, when the statement prints them.</param>
 public sealed record StatementLine(DateOnly Date, string Description, decimal Amount, string Kind, StatementInstallment? Installment = null, string? Card = null)
 {
    public const string Purchase = "purchase";
@@ -20,27 +13,22 @@ public sealed record StatementLine(DateOnly Date, string Description, decimal Am
    public const string Payment = "payment";
 }
 
-/// <param name="Format"><c>csv</c>, <c>ofx</c>, <c>text</c> or <c>pdf</c>.</param>
-/// <param name="Total">Sum of the amounts, payments excluded.</param>
-/// <param name="Skipped">Lines that did not look like a movement.</param>
-public sealed record ParsedStatement(string Format, IReadOnlyList<StatementLine> Lines, decimal Total, int Skipped, IReadOnlyList<string> Warnings);
+public sealed record ParsedStatement(
+   string Format, IReadOnlyList<StatementLine> Lines, decimal Total, int Skipped, IReadOnlyList<string> Warnings, DateOnly? DueDate = null);
 
-/// <summary>
-/// Reads the movements out of a statement: an OFX file, a CSV export, or the text copied from a PDF.
-/// Understands the Brazilian conventions: <c>dd/mm</c> without the year, <c>1.234,56</c>, "PARCELA 03/10".
-/// Pure: nothing here touches the database.
-/// </summary>
 public static partial class StatementParser
 {
    public const int MaxLines = 5000;
 
-   /// <param name="reference">A date inside the statement period (the invoice month); gives the year to dates written without one.</param>
    public static ParsedStatement Parse(string content, DateOnly reference, string? format = null)
    {
       content = (content ?? string.Empty).TrimStart('\uFEFF');
       var lines = new List<StatementLine>();
       var warnings = new List<string>();
       int skipped;
+      // The printed due date gives the right year to dates written without one.
+      var dueDate = PrintedDueDate(content);
+      reference = dueDate ?? reference;
 
       if (OfxTransaction().IsMatch(content))
       {
@@ -58,24 +46,19 @@ public static partial class StatementParser
          skipped = ReadText(content, reference, lines);
       }
 
-      return Result(format, lines, skipped, warnings);
+      return Result(format, lines, skipped, warnings, dueDate);
    }
 
-   /// <summary>The lines as a statement: capped, and totalled without the payments.</summary>
-   internal static ParsedStatement Result(string format, List<StatementLine> lines, int skipped, List<string> warnings)
+   internal static ParsedStatement Result(string format, List<StatementLine> lines, int skipped, List<string> warnings, DateOnly? dueDate = null)
    {
       if (lines.Count > MaxLines)
       {
          warnings.Add(Common.Loc.T("O extrato tem mais de {0} linhas; as demais foram ignoradas.", MaxLines));
          lines.RemoveRange(MaxLines, lines.Count - MaxLines);
       }
-      return new ParsedStatement(format, lines, lines.Where(x => x.Kind != StatementLine.Payment).Sum(x => x.Amount), skipped, warnings);
+      return new ParsedStatement(format, lines, lines.Where(x => x.Kind != StatementLine.Payment).Sum(x => x.Amount), skipped, warnings, dueDate);
    }
 
-   /// <summary>
-   /// A line read by something other than these rules, brought to their shape: a kind that exists (by the
-   /// sign when it does not), a purchase positive, a refund or a payment negative.
-   /// </summary>
    internal static StatementLine Shaped(StatementLine line)
    {
       var kind = line.Kind is StatementLine.Purchase or StatementLine.Refund or StatementLine.Payment ? line.Kind
@@ -84,8 +67,6 @@ public static partial class StatementParser
       var amount = Math.Abs(line.Amount);
       return line with { Kind = kind, Amount = kind == StatementLine.Purchase ? amount : -amount, Description = Spaces().Replace(line.Description, " ").Trim() };
    }
-
-   // ---- OFX -----------------------------------------------------------------------------------
 
    private static int ReadOfx(string content, DateOnly reference, List<StatementLine> lines)
    {
@@ -101,7 +82,7 @@ public static partial class StatementParser
             skipped++;
             continue;
          }
-         // OFX signs from the account's point of view: money out is negative.
+         // OFX signs from the point of view of the account: money out is negative.
          lines.Add(Line(date, description, -amount, null));
       }
       return skipped;
@@ -113,9 +94,6 @@ public static partial class StatementParser
       return match.Success ? System.Net.WebUtility.HtmlDecode(match.Groups[1].Value).Trim() : string.Empty;
    }
 
-   // ---- CSV -----------------------------------------------------------------------------------
-
-   /// <summary>The delimiter that splits most of the first lines into the same number (three or more) of fields; null when it is not a table.</summary>
    private static char? DelimiterOf(string content)
    {
       var sample = NonEmptyLines(content).Take(12).ToList();
@@ -132,7 +110,6 @@ public static partial class StatementParser
    private static int ReadCsv(string content, char delimiter, DateOnly reference, List<StatementLine> lines)
    {
       var rows = NonEmptyLines(content).Select(x => Split(x, delimiter)).ToList();
-      // The header is the first line that names a date and a value column; without one, columns are told apart by what they hold.
       int header = -1, dateColumn = -1, textColumn = -1, amountColumn = -1, installmentColumn = -1;
       for (var i = 0; i < Math.Min(rows.Count - 1, 10) && header < 0; i++)
       {
@@ -167,11 +144,7 @@ public static partial class StatementParser
       return skipped;
    }
 
-   /// <summary>
-   /// Card statements list purchases as positive numbers; bank exports list money out as negative, and
-   /// some invoices write a dash before every purchase and a plus before what was paid. Either way,
-   /// a charge ends up positive: the sign most lines have is the sign of a charge.
-   /// </summary>
+   /// <summary>Cards list purchases as positive, bank exports as negative, and some invoices put a dash before them.</summary>
    private static void ChargesPositive(List<StatementLine> lines, int start)
    {
       var read = lines.Skip(start).ToList();
@@ -223,8 +196,6 @@ public static partial class StatementParser
       return [.. fields];
    }
 
-   // ---- text copied from a PDF ----------------------------------------------------------------
-
    private static int ReadText(string content, DateOnly reference, List<StatementLine> lines)
    {
       var skipped = 0;
@@ -232,7 +203,6 @@ public static partial class StatementParser
       string? card = null;
       foreach (var raw in NonEmptyLines(content))
       {
-         // Some invoices name the card once, above the purchases made with it.
          if (CardHeading().Match(raw) is { Success: true } heading) card = heading.Groups["card"].Value;
          var match = TextLine().Match(raw.Replace(TypographicMinus, '-'));
          if (!match.Success || !TryDate(match.Groups["date"].Value, reference, out var date) || !TryAmount(match.Groups["amount"].Value + match.Groups["suffix"].Value, out var amount) || amount == 0)
@@ -240,7 +210,7 @@ public static partial class StatementParser
             skipped++;
             continue;
          }
-         // A column left empty comes as a dash of its own between the description and the amount.
+         // An empty column is printed as a dash.
          var description = match.Groups["text"].Value.Trim();
          if (description.EndsWith(" -", StringComparison.Ordinal)) description = description[..^2].TrimEnd();
          if (description.Length == 0 || Summaries().IsMatch(StatementText.Normalize(description)))
@@ -255,7 +225,10 @@ public static partial class StatementParser
       return skipped;
    }
 
-   // ---- pieces --------------------------------------------------------------------------------
+   internal static DateOnly? PrintedDueDate(string content) =>
+      DueDate().Matches(content)
+         .Select(x => TryDate(Spaces().Replace(x.Groups["date"].Value, " "), default, out var date) ? date : (DateOnly?)null)
+         .OfType<DateOnly>().GroupBy(x => x).OrderByDescending(x => x.Count()).Select(x => (DateOnly?)x.Key).FirstOrDefault();
 
    private static StatementLine Line(DateOnly date, string description, decimal amount, StatementInstallment? installment)
    {
@@ -268,7 +241,7 @@ public static partial class StatementParser
       return new StatementLine(date, description, amount, kind, installment, card.Success ? card.Groups["card"].Value : null);
    }
 
-   /// <summary>Takes "PARCELA 03/10", "(3/10)", "3 de 10" or a trailing "03/10" out of the description.</summary>
+   /// <summary>"PARCELA 03/10", "(3/10)", "3 de 10" or a trailing "03/10".</summary>
    internal static (string Description, StatementInstallment? Installment) SplitInstallment(string description)
    {
       foreach (var pattern in new[] { InstallmentWord(), InstallmentParenthesis(), InstallmentTrailing() })
@@ -290,7 +263,7 @@ public static partial class StatementParser
       return number >= 1 && total >= 2 && number <= total ? new StatementInstallment(number, total) : null;
    }
 
-   /// <summary>Reads <c>1.234,56</c>, <c>1,234.56</c>, <c>-12,50</c>, <c>12,50-</c>, <c>R$ 12,50</c>, <c>(12,50)</c> and <c>12.5</c>.</summary>
+   /// <summary>1.234,56, 1,234.56, -12,50, 12,50-, R$ 12,50, (12,50) and 12.5.</summary>
    internal static bool TryAmount(string text, out decimal amount)
    {
       amount = 0;
@@ -323,7 +296,7 @@ public static partial class StatementParser
       return true;
    }
 
-   /// <summary>Reads <c>dd/mm/yyyy</c>, <c>dd/mm/yy</c>, <c>dd/mm</c>, <c>yyyy-mm-dd</c>, <c>12 MAR</c> and <c>12 de março de 2026</c>.</summary>
+   /// <summary>dd/mm/yyyy, dd/mm/yy, dd/mm, yyyy-mm-dd, 12 MAR and 12 de março de 2026.</summary>
    internal static bool TryDate(string text, DateOnly reference, out DateOnly date)
    {
       date = default;
@@ -352,7 +325,7 @@ public static partial class StatementParser
       return false;
    }
 
-   /// <summary>A date without year belongs to the statement period: the latest one that is not after it. An installment bought in November shows up on the February invoice.</summary>
+   /// <summary>The latest date that is not after the period: an installment bought in November is on the February invoice.</summary>
    private static bool WithoutYear(int day, int month, DateOnly reference, out DateOnly date)
    {
       if (!Build(reference.Year, month, day, out date) && !Build(reference.Year - 1, month, day, out date)) return false;
@@ -370,7 +343,6 @@ public static partial class StatementParser
 
    private static int Number(Match match, string group) => int.Parse(match.Groups[group].Value, CultureInfo.InvariantCulture);
 
-   /// <summary>The minus sign some banks print in place of the hyphen of the keyboard.</summary>
    private const char TypographicMinus = '\u2212';
 
    private static IEnumerable<string> NonEmptyLines(string content) =>
@@ -387,6 +359,9 @@ public static partial class StatementParser
 
    [GeneratedRegex(@"^\s*(?<date>\d{1,2}[/.\-]\d{1,2}(?:[/.\-]\d{2,4})?|\d{4}-\d{2}-\d{2}|\d{1,2}\s+(?:de\s+)?[A-Za-zçÇ]{3,9}\.?(?:\s+(?:de\s+)?\d{4})?)\s+(?<text>.*?)\s+(?<amount>[-+]?\s?(?:R\$\s?)?[-+]?\d+(?:\.\d{3})*,\d{2}|[-+]?\d+\.\d{2})\s?(?<suffix>-|CR|C|D)?\s*$", RegexOptions.IgnoreCase)]
    private static partial Regex TextLine();
+
+   [GeneratedRegex(@"\bvenc(?:imento|to)\b[^\d]{0,40}(?<date>\d{1,2}[/.\-]\d{1,2}[/.\-]\d{4}|\d{1,2}\s+(?:de\s+)?[A-Za-zçÇ]{3,9}\.?\s+(?:de\s+)?\d{4})", RegexOptions.IgnoreCase)]
+   private static partial Regex DueDate();
 
    [GeneratedRegex(@"^(TOTAL|SUBTOTAL|SALDO|LIMITE|VALOR TOTAL|PAGAMENTO MINIMO|ENCARGOS PREVISTOS)\b")]
    private static partial Regex Summaries();
@@ -421,25 +396,20 @@ public static partial class StatementParser
    [GeneratedRegex(@"\s+")]
    private static partial Regex Spaces();
 
-   /// <summary>The card a purchase was made with, printed before the shop as "•••• 1234" or "**** 1234".</summary>
+   /// <summary>"•••• 1234" or "**** 1234".</summary>
    [GeneratedRegex(@"^\s*(?:[•●·∙*]{2,}|X{4})\s*(?<card>\d{4})\s+(?=\S)", RegexOptions.IgnoreCase)]
    private static partial Regex MaskedCard();
 
-   /// <summary>A line that only names a card: "CARTÃO 1234****5678", "Cartão final 5678".</summary>
+   /// <summary>"CARTÃO 1234****5678" or "Cartão final 5678".</summary>
    [GeneratedRegex(@"^\s*CART[AÃ]O\s+(?:FINAL\s+|\d{4}\s*)?[*•●·∙X\s]*(?<card>\d{4})\s*$", RegexOptions.IgnoreCase)]
    private static partial Regex CardHeading();
 }
 
-/// <summary>
-/// Compares descriptions the way a person would: "PAG*PADARIAPAOQUENTE 0123 SAO PAULO BR" and "Padaria Pão Quente"
-/// are the same place. Case, accents, punctuation, numbers and the prefixes of payment processors are ignored.
-/// </summary>
 public static class StatementText
 {
    private static readonly HashSet<string> Noise =
       ["DE", "DA", "DO", "DAS", "DOS", "EM", "COM", "LTDA", "SA", "ME", "EIRELI", "PAG", "PG", "MP", "EC", "BR", "COMPRA", "CARTAO"];
 
-   /// <summary>Upper case, without accents or punctuation.</summary>
    public static string Normalize(string? text)
    {
       var builder = new StringBuilder();
@@ -451,16 +421,13 @@ public static class StatementText
       return string.Join(' ', builder.ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries));
    }
 
-   /// <summary>The words that identify the description: no numbers, codes or filler.</summary>
    public static string[] Tokens(string? text) =>
       [.. Normalize(text).Split(' ', StringSplitOptions.RemoveEmptyEntries)
          .Where(x => x.Length > 1 && !Noise.Contains(x) && x.Count(char.IsDigit) * 2 < x.Length)
          .Distinct()];
 
-   /// <summary>What a statement description is remembered by.</summary>
    public static string Key(string? text) => string.Join(' ', Tokens(text));
 
-   /// <summary>From 0 (nothing in common) to 1 (same words). A word also matches a longer one that starts with it.</summary>
    public static decimal Similarity(string[] a, string[] b)
    {
       if (a.Length == 0 || b.Length == 0) return 0;

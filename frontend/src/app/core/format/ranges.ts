@@ -13,7 +13,6 @@ import {
   today,
 } from './dates';
 
-/** The ready-made periods every screen with a period offers, in the order they are listed. */
 export const RANGE_PRESETS = [
   'thisMonth',
   'thisYear',
@@ -26,7 +25,6 @@ export const RANGE_PRESETS = [
   'last10Years',
 ] as const;
 
-/** What a screen about what is still to come offers in their place: the same list, turned around. */
 export const AHEAD_PRESETS = [
   'thisMonth',
   'thisYear',
@@ -39,19 +37,14 @@ export const AHEAD_PRESETS = [
 ] as const;
 
 export type RangePreset =
-  | (typeof RANGE_PRESETS)[number]
-  | (typeof AHEAD_PRESETS)[number]
-  /** No limit of dates at all: a search through the whole history. */
-  | 'everything';
+  (typeof RANGE_PRESETS)[number] | (typeof AHEAD_PRESETS)[number] | 'everything';
 
-/** A period between two days. `preset` is kept while it came from a ready-made one, for its name. */
 export interface DateRange {
   from: IsoDate;
   to: IsoDate;
   preset: RangePreset | null;
 }
 
-/** The ledger goes back as far as the person kept one; "everything" starts before that. */
 export const BEGINNING: IsoDate = '1990-01-01';
 
 export function presetRange(
@@ -63,7 +56,6 @@ export function presetRange(
     firstDay(addMonths(now, -(count - 1))),
     lastDay(now),
   ];
-  // Years are whole ones, the current year included: they are compared one against the other.
   const years = (count: number): [IsoDate, IsoDate] => [
     `${now.year - (count - 1)}-01-01`,
     `${now.year}-12-31`,
@@ -103,14 +95,12 @@ export const monthRange = (month: YearMonth): DateRange => ({
   preset: null,
 });
 
-/** The whole months a period touches; a period already made of them is returned as it is. */
 export function toWholeMonths(range: DateRange): DateRange {
   const from = firstDay(monthOf(range.from));
   const to = lastDay(monthOf(range.to));
   return from === range.from && to === range.to ? range : { from, to, preset: null };
 }
 
-/** The month a period is, when it is exactly one. */
 export function singleMonth(range: Pick<DateRange, 'from' | 'to'>): YearMonth | null {
   return wholeMonths(range) === 1 ? monthOf(range.from) : null;
 }
@@ -118,10 +108,6 @@ export function singleMonth(range: Pick<DateRange, 'from' | 'to'>): YearMonth | 
 const PRESETS: readonly string[] = [...RANGE_PRESETS, ...AHEAD_PRESETS, 'everything'];
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-/**
- * The period an address asks for: `period` names a ready-made one, which moves with today;
- * `m` is a month; `from` and `to` are any two days.
- */
 export function rangeFromParams(
   params: { get(name: string): string | null },
   fallback: RangePreset = 'thisMonth',
@@ -136,7 +122,6 @@ export function rangeFromParams(
   return presetRange(fallback);
 }
 
-/** The same period written back into an address, in the shortest of the three ways. */
 export function rangeParams(range: DateRange): {
   period: string | null;
   m: string | null;
@@ -150,7 +135,6 @@ export function rangeParams(range: DateRange): {
   return { ...none, from: range.from, to: range.to };
 }
 
-/** Whether a period is made of whole months, and of how many. */
 export function wholeMonths({ from, to }: Pick<DateRange, 'from' | 'to'>): number | null {
   const start = monthOf(from);
   const end = monthOf(to);
@@ -158,10 +142,6 @@ export function wholeMonths({ from, to }: Pick<DateRange, 'from' | 'to'>): numbe
   return (end.year - start.year) * 12 + (end.month - start.month) + 1;
 }
 
-/**
- * The period of the same length that comes right after this one, or right before it: a month
- * moves a month, six months move six, a year moves a year, and loose days move that many days.
- */
 export function shiftRange(range: DateRange, direction: 1 | -1): DateRange {
   const months = wholeMonths(range);
   if (months !== null) {

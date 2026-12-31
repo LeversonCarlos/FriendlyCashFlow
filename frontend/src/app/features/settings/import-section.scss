@@ -1,11 +1,13 @@
-// The steps of bringing a file in and, at the other end of the line, taking everything out.
+@use 'styles/display';
+@use 'styles/viewport';
+
 .top {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px 18px;
-  margin-bottom: 18px;
+  margin-block: 14px;
 }
 
 .steps {
@@ -28,7 +30,7 @@
     place-items: center;
     width: 26px;
     height: 26px;
-    border-radius: 50%;
+    border-radius: var(--fcf-radius-control);
     box-shadow: inset 0 0 0 1px var(--fcf-line-strong);
     font-size: 0.86rem;
     font-weight: 600;
@@ -40,21 +42,32 @@
   }
 
   .current .number {
-    background: var(--fcf-accent);
+    background: var(--fcf-brand-fill);
     box-shadow: none;
-    color: var(--fcf-on-accent);
+    color: var(--fcf-on-brand);
   }
 
   .done .number {
-    background: var(--fcf-brand);
+    background: var(--fcf-brand-soft);
     box-shadow: none;
-    color: var(--fcf-on-brand);
+    color: var(--fcf-brand-strong);
+  }
+
+  @include viewport.phone {
+    gap: 12px;
+
+    li:not(.current) .name {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
   }
 }
 
 mat-progress-bar,
-.callout,
-.panel {
+.callout {
   margin-bottom: 16px;
 }
 
@@ -63,8 +76,8 @@ mat-progress-bar,
   justify-items: center;
   gap: 8px;
   padding: 48px 20px;
-  border-style: dashed;
-  border-width: 2px;
+  border: 1px dashed var(--fcf-line-strong);
+  border-radius: var(--fcf-radius-panel);
   cursor: pointer;
   text-align: center;
 
@@ -76,11 +89,9 @@ mat-progress-bar,
   }
 }
 
-.layout,
 .check {
   display: grid;
   gap: 12px;
-  padding: 20px;
 
   ul {
     margin: 0;
@@ -92,6 +103,7 @@ mat-progress-bar,
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  margin-top: 14px;
 }
 
 .counts {
@@ -100,22 +112,16 @@ mat-progress-bar,
   gap: 12px;
   margin: 4px 0;
 
-  div {
-    padding: 12px 14px;
-    border: 1px solid var(--fcf-line);
-    border-radius: 10px;
-  }
-
   dt {
     color: var(--fcf-ink-soft);
     font-size: 0.86rem;
   }
 
   dd {
+    @include display.face(76%);
+
     margin: 0;
-    font-family: var(--fcf-font-display);
-    font-size: 1.5rem;
-    font-weight: 600;
+    font-size: 1.6rem;
   }
 }
 

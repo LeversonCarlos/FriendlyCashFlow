@@ -6,10 +6,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CashFlow.Application.Entries;
 
-/// <summary>
-/// Removes an entry. A transfer loses both legs. With <see cref="SeriesScope.Future"/> the following
-/// unpaid occurrences of the series go too, and an open-ended series stops being scheduled.
-/// </summary>
 [RequireRole(WorkspaceRole.Editor)]
 public sealed record DeleteEntryCommand(long Id, SeriesScope Scope = SeriesScope.Single) : ICommand<Unit>;
 

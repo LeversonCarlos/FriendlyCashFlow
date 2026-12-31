@@ -10,65 +10,33 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CashFlow.Application.Recurrences;
 
-/// <param name="Total">Occurrences recorded so far (paid and pending).</param>
-/// <param name="Remaining">Occurrences still pending.</param>
-/// <param name="MonthlyValue">What the series weighs per month, whatever its frequency.</param>
-/// <param name="RemainingValue">Sum still to be paid; for open-ended series, only what is already scheduled.</param>
 public sealed record RecurrenceDto(
    long Id, string Text, EntryType Type, long? CategoryId, string? CategoryText, long AccountId, string? AccountText,
    RecurrenceType Frequency, bool OpenEnded, decimal Value, decimal MonthlyValue,
    int Total, int Remaining, decimal RemainingValue, DateOnly? NextDueDate, DateOnly LastDueDate);
 
-/// <summary>Installment plans and fixed bills of the workspace.</summary>
-/// <param name="ActiveOnly">Only series that still have pending occurrences.</param>
 public sealed record ListRecurrencesQuery(bool ActiveOnly = true) : IQuery<IReadOnlyList<RecurrenceDto>>;
 
-/// <summary>Series that are over, the latest to end first, a page at a time.</summary>
-/// <param name="Text">Words to find in the description, the category or the account; all of them must be there.</param>
 public sealed record ListEndedRecurrencesQuery(int Skip = 0, int Take = 20, string? Text = null) : IQuery<EndedRecurrencesDto>;
 
-/// <param name="Total">How many series are over and match what was asked, whatever the page.</param>
 public sealed record EndedRecurrencesDto(int Total, IReadOnlyList<RecurrenceDto> Items);
 
-/// <summary>
-/// Bills that came almost every month of the last year, once a month, and are not a series without end:
-/// what could be scheduled by itself from now on.
-/// </summary>
 public sealed record SuggestFixedBillsQuery : IQuery<IReadOnlyList<FixedBillSuggestion>>;
 
-/// <param name="Months">In how many of the last twelve months it came.</param>
-/// <param name="Value">What its latest entry is worth: the value the next ones are scheduled with.</param>
-/// <param name="RecurrenceId">The series its latest entry belongs to, when it belongs to one.</param>
 public sealed record FixedBillSuggestion(
    long PatternId, string Text, EntryType Type, long? CategoryId, string? CategoryText, long AccountId, string? AccountText,
    int Months, decimal Value, DateOnly LastDueDate, long? RecurrenceId);
 
-/// <summary>
-/// Makes a bill go on by itself, from its latest entry: the series that entry belongs to loses its end,
-/// or a monthly series without end starts at it.
-/// </summary>
 [RequireRole(WorkspaceRole.Editor)]
 public sealed record MakeFixedBillCommand(long PatternId) : ICommand<Unit>;
 
-/// <summary>Stops a series: pending occurrences from today on are removed and nothing else is scheduled.</summary>
 [RequireRole(WorkspaceRole.Editor)]
 public sealed record EndRecurrenceCommand(long Id) : ICommand<Unit>;
 
-/// <summary>
-/// Reviews a series: how many occurrences it has, and what the ones still open are called and worth, which
-/// category they belong to, which account they fall on and on which day. Occurrences already settled are never touched.
-/// </summary>
-/// <param name="Count">Total of occurrences, settled ones included; 0 makes the series open-ended. Omitted keeps it.</param>
-/// <param name="Value">New value of the occurrences still open. Omitted keeps it.</param>
-/// <param name="CategoryId">New category of the occurrences still open and of the ones to come. Omitted keeps it.</param>
-/// <param name="AccountId">New account of the occurrences still open and of the ones to come. Omitted keeps it.</param>
-/// <param name="Text">New description of the occurrences still open and of the ones to come. Omitted keeps it.</param>
-/// <param name="DueDate">New due date of the first occurrence still open; the ones after it follow, each in its place. Omitted keeps them.</param>
 [RequireRole(WorkspaceRole.Editor)]
 public sealed record ChangeRecurrenceCommand(
    long Id, int? Count = null, decimal? Value = null, long? CategoryId = null, long? AccountId = null, string? Text = null, DateOnly? DueDate = null) : ICommand<Unit>;
 
-/// <summary>Keeps open-ended series scheduled three months ahead. Safe to run at any time.</summary>
 [RequireRole(WorkspaceRole.Editor)]
 public sealed record ExtendOpenSeriesCommand : ICommand<int>;
 
@@ -77,7 +45,6 @@ internal sealed class ListRecurrencesHandler(IAppDbContext db, Lookups lookups) 
    public async Task<IReadOnlyList<RecurrenceDto>> Handle(ListRecurrencesQuery request, CancellationToken ct) =>
       [.. (await ReadAsync(db, lookups, ct)).Where(x => !request.ActiveOnly || x.Remaining > 0)];
 
-   /// <summary>Every series: what is running first, by what comes next; then what is over, the latest to end first.</summary>
    internal static async Task<List<RecurrenceDto>> ReadAsync(IAppDbContext db, Lookups lookups, CancellationToken ct)
    {
       var progress = await db.Entries
@@ -128,7 +95,6 @@ internal sealed class ListEndedRecurrencesHandler(IAppDbContext db, Lookups look
       return new EndedRecurrencesDto(ended.Count, [.. ended.Skip(Math.Max(0, request.Skip)).Take(Math.Clamp(request.Take, 1, LargestPage))]);
    }
 
-   /// <summary>Whatever the case and the accents it was typed with.</summary>
    private static bool Has(string? text, string term) =>
       text is not null && CultureInfo.InvariantCulture.CompareInfo.IndexOf(text, term, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0;
 }
@@ -136,13 +102,11 @@ internal sealed class ListEndedRecurrencesHandler(IAppDbContext db, Lookups look
 internal sealed class SuggestFixedBillsHandler(IAppDbContext db, Lookups lookups, SeriesScheduler scheduler)
    : IRequestHandler<SuggestFixedBillsQuery, IReadOnlyList<FixedBillSuggestion>>
 {
-   /// <summary>The months looked at, ending at the one before the current.</summary>
    public const int MonthsWatched = 12;
 
-   /// <summary>In how many of them a bill must have come.</summary>
    public const int MonthsPresent = 10;
 
-   /// <summary>A bill comes once a month; now and then two fall in the same one. More than that is shopping, not a bill.</summary>
+   /// <summary>Two charges may fall in the same month. More than that is shopping, not a bill.</summary>
    public const int SpareEntries = 2;
 
    public async Task<IReadOnlyList<FixedBillSuggestion>> Handle(SuggestFixedBillsQuery request, CancellationToken ct)
@@ -203,7 +167,6 @@ internal sealed class MakeFixedBillHandler(IAppDbContext db, SeriesScheduler sch
       }
       else
       {
-         // Typed month after month until now: the latest one becomes the first of its series.
          series = Recurrency.Start(user.ResourceId, request.PatternId, last.AccountID ?? throw Errors.NotFound("Conta"), last.EntryValue, RecurrenceType.Monthly, 0, last.DueDate, last.DueDate);
          db.Recurrencies.Add(series);
          await db.SaveChangesAsync(ct); // the entries need the id of their series
@@ -263,7 +226,6 @@ internal sealed class ChangeRecurrenceHandler(IAppDbContext db, SeriesScheduler 
          }
          else
          {
-            // The series shrinks from its end, and what was settled happened: it is not taken back from here.
             series.Resize(count);
             var surplus = entries.Skip(count).ToList();
             if (surplus.Any(x => x.Paid)) throw Errors.Validation("count", "Não é possível reduzir para {0}: há lançamentos já pagos depois desse número.", count);
@@ -272,7 +234,6 @@ internal sealed class ChangeRecurrenceHandler(IAppDbContext db, SeriesScheduler 
          }
       }
 
-      // New occurrences are shaped like the last one: when that one is settled, it still has what the series left behind.
       if (described is var (text, category) && added > 0)
          foreach (var entry in db.Entries.Local.Where(x => x.RecurrencyID == series.RecurrencyID).Except(entries).ToList())
             entry.Describe(text, category, series.PatternID);
@@ -282,11 +243,6 @@ internal sealed class ChangeRecurrenceHandler(IAppDbContext db, SeriesScheduler 
       return Unit.Value;
    }
 
-   /// <summary>
-   /// Gives the series, and what is still open in it, another description, category, account or day.
-   /// Only what was asked for changes: an occurrence keeps whatever else was changed on it alone.
-   /// </summary>
-   /// <returns>The description and the category the series went to, when either changed.</returns>
    private async Task<(string Text, Category Category)?> ShapeAsync(Recurrency series, List<Entry> entries, ChangeRecurrenceCommand request, CancellationToken ct)
    {
       var open = entries.Where(x => !x.Paid).ToList();
@@ -333,7 +289,6 @@ internal sealed class ExtendOpenSeriesHandler(IAppDbContext db, SeriesScheduler 
    public async Task<int> Handle(ExtendOpenSeriesCommand request, CancellationToken ct)
    {
       var horizon = scheduler.Horizon;
-      // A bill of an account taken out of use stops where it is: nothing new is written to that account.
       var open = await db.Recurrencies
          .Where(x => x.Count == 0 && x.EntryDate < horizon && db.Accounts.Any(account => account.AccountID == x.AccountID && account.Active))
          .ToListAsync(ct);
@@ -348,31 +303,20 @@ internal sealed class ExtendOpenSeriesHandler(IAppDbContext db, SeriesScheduler 
    }
 }
 
-/// <summary>Adds occurrences to the end of a series, shaped like its last one.</summary>
 public sealed class SeriesScheduler(IAppDbContext db, ICurrentUser user, DateConvention dates)
 {
-   /// <summary>How far ahead an open-ended series is kept scheduled.</summary>
    public DateTime Horizon => dates.Today.AddMonths(CreateEntriesHandler.OpenSeriesHorizon).ToDateTime(TimeOnly.MinValue);
 
-   /// <summary>The first day of the current month.</summary>
    public DateTime ThisMonth => new DateOnly(dates.Today.Year, dates.Today.Month, 1).ToDateTime(TimeOnly.MinValue);
 
-   /// <summary>
-   /// A series that was over goes on from this month: the months nobody scheduled stay empty.
-   /// One still running goes on from its last occurrence, whenever that is.
-   /// </summary>
    public static DateTime? Floor(IReadOnlyCollection<Entry> entries, DateTime thisMonth) => entries.All(x => x.Paid) ? thisMonth : null;
 
-   /// <summary>Takes the end away from a series and schedules it as far ahead as one born without end.</summary>
-   /// <param name="entries">Its entries, in the order of the schedule.</param>
    public Task<int> GoOnAsync(Recurrency series, IReadOnlyList<Entry> entries, CancellationToken ct)
    {
       series.Resize(0);
       return AppendAsync(series, entries[^1], (_, due) => due >= Horizon, ct, Floor(entries, ThisMonth));
    }
 
-   /// <param name="stop">Given the number of the new occurrence (from 1) and its due date, tells that the series ends before it.</param>
-   /// <param name="notBefore">Occurrences that would fall before this day are left out; the series keeps its day of the month.</param>
    public async Task<int> AppendAsync(Recurrency series, Entry last, Func<int, DateTime, bool> stop, CancellationToken ct, DateTime? notBefore = null)
    {
       (await db.Accounts.FirstOrDefaultAsync(x => x.AccountID == series.AccountID, ct)).InUse("accountId");

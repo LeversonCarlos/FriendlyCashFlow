@@ -38,7 +38,6 @@ export interface ChartPoint {
   dataIndex: number;
 }
 
-/** Draws a chart described by an ECharts option and keeps it fitted to its box. */
 @Component({
   selector: 'fcf-chart',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -51,7 +50,6 @@ export class Chart {
   private chart: ECharts | null = null;
 
   readonly options = input.required<EChartsCoreOption>();
-  /** What the chart shows, for who cannot see it. */
   readonly label = input.required<string>();
   readonly pointClick = output<ChartPoint>();
 
@@ -71,9 +69,7 @@ export class Chart {
       this.resizing.observe(this.host);
     });
 
-    // The options are read before anything else: with `this.chart?.setOption(this.options())`
-    // the first run, when there is no chart yet, never reached the signal, so the effect had
-    // nothing to wait for and a chart was drawn once and never again.
+    // Read before the guard: in `this.chart?.setOption(this.options())` the first run would not track the signal.
     effect(() => {
       const options = this.options();
       this.chart?.setOption(options, { notMerge: true });

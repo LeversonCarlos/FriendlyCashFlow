@@ -8,10 +8,6 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 
 namespace CashFlow.Application.Abstractions;
 
-/// <summary>
-/// Persistence port. Sets of tenant-owned entities are already restricted to the current
-/// workspace and to active rows; identity sets are not, and handlers filter them explicitly.
-/// </summary>
 public interface IAppDbContext
 {
    DbSet<User> Users { get; }
@@ -34,6 +30,8 @@ public interface IAppDbContext
    DbSet<AuditLog> AuditLogs { get; }
    DbSet<AuditChange> AuditChanges { get; }
    DbSet<StatementAlias> StatementAliases { get; }
+   DbSet<StatementRule> StatementRules { get; }
+   DbSet<StatementCard> StatementCards { get; }
    DbSet<AssistantSetting> AssistantSettings { get; }
 
    DatabaseFacade Database { get; }

@@ -10,30 +10,28 @@ const THEMES: { id: Theme; icon: IconName }[] = [
   { id: 'dark', icon: 'theme-dark' },
 ];
 
-/** How this device shows the application: its appearance, and which accounts the figures count. */
 @Component({
   selector: 'fcf-preferences-section',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MatSlideToggleModule, TranslocoDirective, Icon],
   styles: `
-    .panel {
+    .section {
       display: grid;
-      gap: 22px;
-      max-width: 640px;
-      padding: 22px;
+      justify-items: start;
+      gap: 14px;
+      max-width: 660px;
     }
-    .choice {
-      display: grid;
-      gap: 8px;
+    .section-head {
+      justify-self: stretch;
     }
     .what {
       margin-left: 6px;
     }
   `,
   template: `
-    <section class="panel" *transloco="let t">
-      <div class="choice">
-        <h2>{{ t('settings.theme') }}</h2>
+    <ng-container *transloco="let t">
+      <section class="section">
+        <h2 class="section-head">{{ t('settings.theme') }}</h2>
         <div class="segmented" role="group">
           @for (theme of themes; track theme.id) {
             <button
@@ -45,9 +43,9 @@ const THEMES: { id: Theme; icon: IconName }[] = [
             </button>
           }
         </div>
-      </div>
-      <div class="choice">
-        <h2>{{ t('settings.inactiveAccounts') }}</h2>
+      </section>
+      <section class="section">
+        <h2 class="section-head">{{ t('settings.inactiveAccounts') }}</h2>
         <mat-slide-toggle
           class="compact"
           hideIcon
@@ -56,8 +54,8 @@ const THEMES: { id: Theme; icon: IconName }[] = [
         >
           <span class="what">{{ t('settings.countInactive') }}</span>
         </mat-slide-toggle>
-      </div>
-    </section>
+      </section>
+    </ng-container>
   `,
 })
 export class PreferencesSection {

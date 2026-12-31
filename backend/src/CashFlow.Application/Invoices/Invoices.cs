@@ -9,15 +9,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CashFlow.Application.Invoices;
 
-/// <summary>
-/// The invoice of a credit card for one month: the purchases due in that month and what was paid for them.
-/// </summary>
-/// <param name="ClosingEstimated">The account has no closing day, so the closing date is a guess.</param>
-/// <param name="Total">Purchases minus refunds.</param>
-/// <param name="Paid">Transfers into the card during the cycle of this invoice.</param>
-/// <param name="PendingCount">Entries not yet confirmed against the statement.</param>
-/// <param name="Status"><c>empty</c>, <c>open</c>, <c>partial</c> or <c>paid</c>.</param>
-/// <param name="Entries">Only when one invoice is asked for.</param>
 public sealed record InvoiceDto(
    long AccountId, string AccountText, int Year, int Month,
    DateOnly ClosingDate, bool ClosingEstimated, DateOnly DueDate,
@@ -26,25 +17,16 @@ public sealed record InvoiceDto(
 
 public sealed record InvoicePaymentDto(string TransferId, DateOnly Date, long FromAccountId, string FromAccountText, decimal Value);
 
-/// <summary>The invoices of a card in a year: the months that have purchases or payments.</summary>
 public sealed record ListInvoicesQuery(long AccountId, int? Year = null) : IQuery<IReadOnlyList<InvoiceDto>>;
 
 public sealed record GetInvoiceQuery(long AccountId, int Year, int Month) : IQuery<InvoiceDto>;
 
-/// <summary>Pays an invoice with money from another account: a transfer into the card, dated inside the cycle of the invoice.</summary>
-/// <param name="Amount">The open amount when omitted.</param>
-/// <param name="Date">Today when it falls in the cycle of the invoice, its due date otherwise.</param>
 [RequireRole(WorkspaceRole.Editor)]
 public sealed record PayInvoiceCommand(long AccountId, int Year, int Month, long FromAccountId, decimal? Amount = null, DateOnly? Date = null)
    : ICommand<InvoiceDto>;
 
-/// <summary>
-/// When an invoice closes, when it is due and which payments belong to it. Payments made after an invoice
-/// closes and until the next one closes are payments of that invoice.
-/// </summary>
 public readonly record struct InvoiceCycle(DateOnly ClosingDate, bool ClosingEstimated, DateOnly DueDate, DateOnly NextClosingDate)
 {
-   /// <summary>Without a closing day on the account, invoices are assumed to close this many days before they are due.</summary>
    public const int TypicalDaysBetweenClosingAndDue = 10;
 
    public DateOnly PaymentsFrom => ClosingDate.AddDays(1);
@@ -63,7 +45,6 @@ public readonly record struct InvoiceCycle(DateOnly ClosingDate, bool ClosingEst
    {
       var due = Day(year, month, dueDay);
       if (closingDay is null) return (due.AddDays(-TypicalDaysBetweenClosingAndDue), true);
-      // An invoice closes before it is due: on the closing day of the same month, or of the month before.
       if (closingDay < dueDay) return (Day(year, month, closingDay.Value), false);
       var previous = new DateOnly(year, month, 1).AddMonths(-1);
       return (Day(previous.Year, previous.Month, closingDay.Value), false);
@@ -72,7 +53,6 @@ public readonly record struct InvoiceCycle(DateOnly ClosingDate, bool ClosingEst
    private static DateOnly Day(int year, int month, int day) => new(year, month, Math.Min(day, DateTime.DaysInMonth(year, month)));
 }
 
-/// <summary>Reads invoices out of the ledger. Shared by the invoice use cases and the statement reconciliation.</summary>
 public sealed class InvoiceReader(IAppDbContext db, EntryMapper mapper, Lookups lookups, DateConvention dates)
 {
    public async Task<Account> CardAsync(long accountId, CancellationToken ct)
@@ -89,7 +69,6 @@ public sealed class InvoiceReader(IAppDbContext db, EntryMapper mapper, Lookups 
       return InvoiceCycle.Of(year, month, card.DueDay!.Value, card.ClosingDay);
    }
 
-   /// <summary>The purchases and refunds of an invoice: what is due on the card in that month.</summary>
    public IQueryable<Entry> EntriesOf(long accountId, int year, int month)
    {
       var (start, end) = DateConvention.Month(year, month);
@@ -114,7 +93,6 @@ public sealed class InvoiceReader(IAppDbContext db, EntryMapper mapper, Lookups 
          return new InvoicePaymentDto(leg.TransferID!, DateConvention.ToDate(leg.DueDate), from, accounts.GetValueOrDefault(from)?.Text ?? string.Empty, leg.EntryValue);
       }).ToList();
 
-      // What the card paid for another account, the invoice of another card included, is charged on this invoice.
       var lines = entries.Concat(legs.Where(x => x.Kind == EntryType.Expense)).OrderBy(x => x.DueDate).ThenBy(x => x.EntryID).ToList();
 
       return Summarize(card, year, month, cycle, -lines.Sum(x => x.SignedValue), received.Sum(x => x.EntryValue), lines.Count, lines.Count(x => !x.Paid))
@@ -154,7 +132,6 @@ public sealed class InvoiceReader(IAppDbContext db, EntryMapper mapper, Lookups 
       return invoices;
    }
 
-   /// <summary>The transfers of the card in the days whose payments belong to an invoice: what came in paid it, what went out is charged on it.</summary>
    private Task<List<Entry>> TransfersAsync(long accountId, DateOnly from, DateOnly until, CancellationToken ct)
    {
       var start = from.ToDateTime(TimeOnly.MinValue);

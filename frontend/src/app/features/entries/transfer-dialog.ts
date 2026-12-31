@@ -18,11 +18,6 @@ import { MoneyInput } from '../../shared/money-input';
 import { AccountPicker } from '../../shared/pickers/ledger-pickers';
 import { TransferDraft } from './entry-editor';
 
-/**
- * Money that moves between two accounts of the same workspace: from one, to another, how much
- * and when. Paying the invoice of a credit card is this same movement, and the form says so
- * when the destination is a card.
- */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [

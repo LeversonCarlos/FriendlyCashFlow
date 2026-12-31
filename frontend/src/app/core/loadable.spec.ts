@@ -1,6 +1,5 @@
 import { Loadable } from './loadable';
 
-/** A promise settled from the outside, to control the order in which answers arrive. */
 function deferred<T>() {
   let resolve!: (value: T) => void;
   let reject!: (reason: unknown) => void;

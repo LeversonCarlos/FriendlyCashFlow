@@ -4,7 +4,6 @@
     "close": "Close",
     "delete": "Delete",
     "done": "Done",
-    "editNamed": "Edit {{name}}",
     "loading": "Loading",
     "month": "Month",
     "required": "Fill in this field.",
@@ -138,7 +137,7 @@
     "showInactive": "Show accounts out of use",
     "entryCount": "Entries: {{count}}",
     "pendingTooltip": "Still to pay and to receive in this account",
-    "total": "In use:",
+    "total": "In use",
     "saved": "Account saved",
     "deleted": "Account deleted",
     "emptyTitle": "No accounts yet",
@@ -345,7 +344,9 @@
     "title": "Budget",
     "spent": "Spent",
     "ceiling": "Ceiling",
-    "ofCeiling": "of {{value}} planned",
+    "planned": "Planned",
+    "leftTotal": "Left",
+    "overTotal": "Over the ceiling",
     "left": "{{value}} left",
     "over": "{{value}} over the ceiling",
     "average": "12-month average: {{value}}",
@@ -385,7 +386,6 @@
     },
     "overdueSince": "overdue since {{date}}",
     "review": {
-      "action": "Review",
       "title": "Review “{{name}}”",
       "value": "Value of each entry",
       "valueHint": "What was already paid stays as it is.",
@@ -416,17 +416,11 @@
       "categories": "Categories",
       "netWorth": "Net worth",
       "commitments": "Commitments",
-      "years": "Year by year",
-      "compare": "Compare periods",
-      "seasonality": "Seasonality",
-      "recurring": "Fixed costs",
       "budget": "Budget"
     },
     "perMonth": "{{value}} per month, on average",
-    "accumulated": "Accumulated",
     "allCategories": "All",
     "trail": "Category path",
-    "monthByMonth": "Month by month",
     "otherCategories": "All the others",
     "share": "Share of total",
     "monthlyAverage": "Monthly average",
@@ -436,34 +430,14 @@
     "balanceNow": "Closing balance",
     "changeInPeriod": "Change",
     "balanceOverTime": "Balance at the end of each month",
-    "committed": "Already committed",
     "expectedIncome": "Expected income",
-    "installments": "Installments",
-    "fixed": "Fixed bills",
-    "oneOff": "One-off",
     "whatIsLeft": "Expected to be left",
     "net": "Result",
     "monthsOnly": "{{count}} months",
     "seeEntries": "See the entries",
-    "against": {},
     "difference": "Difference",
-    "unevenPeriods": "The periods have different lengths ({{a}} and {{b}} months): categories are compared by their monthly average.",
-    "whatChanged": "What changed",
     "newInPeriod": "new",
-    "seasonalityFewYears": "There are only {{count}} year(s) in the period. With three or more, the pattern of each month can be trusted.",
-    "dearestMonth": "Heaviest month",
-    "lightestMonth": "Lightest month",
-    "typicalMonth": "An ordinary month",
-    "usualIncome": "Usual income",
-    "usualExpense": "Usual expense",
-    "lowest": "Lowest expense",
-    "highest": "Highest expense",
-    "fixedCosts": "Fixed costs",
-    "steadyIncome": "Fixed income",
-    "freeToDecide": "Left over",
     "monthsPresent": "Months it showed up",
-    "lastValue": "Last value",
-    "nothingRecurring": "Nothing repeated often enough in this kind.",
     "yieldTitle": "Investment yield",
     "averageInvested": "Average balance",
     "earned": "Earned",
@@ -489,18 +463,32 @@
       "onCeiling": "on the ceiling",
       "over": "above the ceiling"
     },
-    "series": {
-      "next": "Next",
-      "left": "Left",
-      "leftOf": "{{left}} of {{total}}",
-      "noEnd": "no end"
+    "grouping": {
+      "label": "Group",
+      "month": "Month by month",
+      "year": "By year",
+      "monthOfYear": "Average of each month"
     },
-    "categoryYears": {
-      "title": "One category over the years",
-      "open": "Open {{name}}"
+    "lines": {
+      "label": "Lines of the report",
+      "category": "By category",
+      "description": "By description"
     },
-    "inInstallments": "{{value}} in instalments",
-    "allInstallments": "all in instalments"
+    "medianExpense": "Median expense",
+    "forecastBalance": "Expected balance",
+    "otherDescriptions": "All the others",
+    "short": {
+      "lines": {
+        "category": "Category",
+        "description": "Description"
+      },
+      "grouping": {
+        "month": "Month",
+        "year": "Year",
+        "monthOfYear": "Average"
+      }
+    },
+    "expectedExpense": "Expected expenses"
   },
   "import": {
     "exportAll": "Export everything as CSV",
@@ -554,7 +542,6 @@
     "countInactive": "Count in totals, charts and indicators"
   },
   "tokens": {
-    "title": "API tokens",
     "openDocs": "Open the API documentation",
     "newTitle": "New token",
     "name": "What it is for",
@@ -729,7 +716,8 @@
       "workspace-create": "Workspace created",
       "workspace-rename": "Workspace renamed",
       "workspace-currency": "Workspace currency changed",
-      "audit-undo": "Changes undone"
+      "audit-undo": "Changes undone",
+      "statement-rules": "Statement rules"
     },
     "counted": {
       "entry-create": "{{count}} entries created",
@@ -766,7 +754,8 @@
       "workspace-create": "{{count}} workspaces created",
       "workspace-rename": "workspace renamed {{count}} times",
       "workspace-currency": "workspace currency changed {{count}} times",
-      "audit-undo": "changes undone {{count}} times"
+      "audit-undo": "changes undone {{count}} times",
+      "statement-rules": "{{count}} changes to the statement rules"
     },
     "number": "No.",
     "groups": {
@@ -852,11 +841,7 @@
     "startImport": "Import a spreadsheet",
     "startEntry": "Record an expense",
     "endOfMonth": "End of month",
-    "ahead": "Next 30 days",
-    "aheadHint": "Balance of the accounts day by day over the next 30 days, if everything open is settled on its due date",
-    "aheadBalance": "Expected balance",
-    "lowest": "Lowest balance",
-    "lowestOn": "Lowest balance: {{value}} on {{date}}",
+    "dayBalance": "Balance of the day",
     "seeAll": "See all {{count}}",
     "invoiceOf": "{{card}} invoice",
     "purchases": "{{count}} purchases",
@@ -895,12 +880,6 @@
     "paid": "Invoice payment recorded",
     "check": {
       "title": "Check the {{card}} invoice for {{month}}",
-      "stepsLabel": "Steps",
-      "steps": {
-        "source": "Statement",
-        "review": "Review",
-        "done": "Done"
-      },
       "sourceNote": "Send the invoice file your bank issued or paste its text. Nothing is recorded before you review and confirm.",
       "drop": "Choose the file or drop it here",
       "changeFile": "Click to change the file",
@@ -910,34 +889,9 @@
       "nothingRead": "We found no entries in this content. Check that it is the card invoice.",
       "tooManyLines": "The invoice has more than 1,000 lines. Send it in parts.",
       "read": "Read invoice",
-      "back": "Change the statement",
-      "summary": {
-        "lines": "Lines: {{count}}",
-        "matched": "Matched: {{count}}",
-        "new": "New: {{count}}",
-        "ambiguous": "Doubtful: {{count}}",
-        "ignored": "Ignored: {{count}}"
-      },
-      "statementTotal": "Statement total: {{value}}",
-      "invoiceTotal": "Invoice total: {{value}}",
-      "difference": "Difference: {{value}}",
       "skipped": "Lines of the file that were not read: {{count}}",
       "inStatement": "In the statement",
-      "outcome": "What will be done",
-      "include": "Include {{text}}",
-      "confirms": "Confirms the entry {{text}}",
-      "marksPaid": "Marks as paid",
-      "valueChange": "Value from {{from}} to {{to}}",
-      "textChange": "Description: {{text}}",
-      "categoryChange": "Category: {{text}}",
-      "create": "Create",
-      "choose": "What to do with this line",
-      "ignore": "Ignore",
       "createNew": "Create new",
-      "candidate": "{{text}}, {{date}}, {{value}}",
-      "paymentIgnored": "Invoice payment, ignored",
-      "missingTitle": "In the app invoice, but not in the statement",
-      "missingNote": "These entries are not in the bank statement. Open one to fix its date or delete it.",
       "apply": "Record {{count}} changes",
       "applyOne": "Record 1 change",
       "note": "Invoice {{card}} {{month}}",
@@ -945,7 +899,6 @@
       "created": "Created: {{count}}",
       "settled": "Confirmed: {{count}}",
       "updated": "Changed: {{count}}",
-      "ignoredCount": "Ignored: {{count}}",
       "undoNote": "Everything was recorded as a single round. It can be undone as a whole in Settings, under Audit.",
       "undoAll": "Undo all",
       "readAssisted": "Read with AI",
@@ -953,12 +906,58 @@
       "assistedOff": "Set a model in Settings, Artificial intelligence, to read statements the rules do not understand.",
       "assistedSetUp": "Set up",
       "file": "The file the bank issued",
-      "nothingReadTry": "The rules found no entries in this content. If it is the card statement, try “Read with AI”."
+      "nothingReadTry": "The rules found no entries in this content. If it is the card statement, try “Read with AI”.",
+      "today": "Today",
+      "after": "Will be",
+      "sections": {
+        "changed": "Changed",
+        "new": "New",
+        "removed": "To remove",
+        "same": "No change",
+        "elsewhere": "Of another card"
+      },
+      "notInStatement": "not in the statement",
+      "absent": "does not exist",
+      "equal": "the same",
+      "leaves": "leaves the invoice",
+      "edit": "Edit {{text}}",
+      "finish": "Finish",
+      "keep": "Leave as it is",
+      "skip": "Do not create",
+      "stay": "Do not remove",
+      "remove": "Remove from the invoice",
+      "removed": "Removed: {{count}}",
+      "expense": "Expense",
+      "income": "Income",
+      "entry": "Entry",
+      "seemsOther": "This invoice seems to be the one of {{month}}, {{card}}",
+      "noneFound": "The statement has none of the {{count}} entries of this invoice",
+      "fewFound": "The statement has only {{found}} of the {{count}} entries of this invoice",
+      "checkThat": "Check that one",
+      "itIsThis": "It is this one",
+      "another": "Use another statement",
+      "inCard": "is on {{card}}",
+      "notInCard": "missing from {{card}}"
     },
     "invoiceActions": "Invoice actions",
     "ofTotal": "of {{value}}",
     "totalMany": "Total of the invoices",
-    "emptyManyTitle": "No invoices in this period"
+    "emptyManyTitle": "No invoices in this period",
+    "rules": {
+      "title": "Rules",
+      "days": "Days",
+      "from": "Value from",
+      "fromWord": "from",
+      "to": "to",
+      "any": "any",
+      "everyDay": "all",
+      "noDay": "none",
+      "run": "{{from}} to {{to}}",
+      "rule": "Rule: {{text}}",
+      "inUse": "Rule in use for this entry: {{text}}",
+      "remove": "Remove the rule {{text}}",
+      "add": "Add rule"
+    }
   },
   "datepicker": {
     "label": "Calendar",
@@ -974,7 +973,6 @@
     "pickMonthAndYear": "Choose the month and the year"
   },
   "assistant": {
-    "title": "Artificial intelligence",
     "inUse": "In use in this workspace",
     "inUseShared": "In use, set by whoever runs this installation",
     "sentTo": "The text goes to",

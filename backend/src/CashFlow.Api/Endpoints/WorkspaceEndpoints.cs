@@ -15,7 +15,6 @@ public sealed record ChangeRoleRequest(WorkspaceRole Role);
 public sealed record CreateApiTokenRequest(string Name, bool CanWrite = false, int? ExpiresInDays = null);
 public sealed record UndoRequest(long[]? Ids = null, string? OperationId = null, bool DryRun = false);
 
-/// <summary>Query string of the audit trail.</summary>
 public sealed class AuditParameters
 {
    [FromQuery] public DateOnly? From { get; init; }
@@ -48,7 +47,7 @@ internal static class WorkspaceEndpoints
       workspace.MapPut("", (WorkspaceRequest body, IDispatcher dispatcher, CancellationToken ct) =>
             dispatcher.NoContent(new ChangeWorkspaceCommand(body.Name, body.Currency), ct))
          .WithSummary("Rename the current workspace or change its currency")
-         .WithDescription("The currency says how amounts are written. It converts nothing.");
+         .WithDescription("Changing the currency does not convert amounts.");
 
       workspace.MapGet("/members", (IDispatcher dispatcher, CancellationToken ct) => dispatcher.Send(new ListMembersQuery(), ct))
          .WithSummary("People who share the current workspace");
@@ -67,22 +66,22 @@ internal static class WorkspaceEndpoints
 
       workspace.MapGet("/audit", ([AsParameters] AuditParameters parameters, IDispatcher dispatcher, CancellationToken ct) =>
             dispatcher.Send(new ListAuditQuery(parameters.ToFilter(), parameters.Page ?? 1, parameters.PageSize ?? 50), ct))
-         .WithSummary("Who changed what, people and API tokens alike")
-         .WithDescription("Filter by period, by who did it (`actor` = person | token | system, `tokenId`), by round of work (`operationId`), by kind of record (`entity`) or by one record (`entityId`).");
+         .WithSummary("Audit log of changes by people and API tokens")
+         .WithDescription("Filter by period, author (`actor` = person | token | system, `tokenId`), operation (`operationId`), record type (`entity`) or record (`entityId`).");
 
       workspace.MapGet("/audit/operations", ([AsParameters] AuditParameters parameters, IDispatcher dispatcher, CancellationToken ct) =>
             dispatcher.Send(new ListOperationsQuery(parameters.ToFilter(), parameters.Page ?? 1, parameters.PageSize ?? 50), ct))
-         .WithSummary("The rounds of work of a period")
-         .WithDescription("Calls that carried the same `X-Operation-Id` header form one round; a call without the header is a round of its own.");
+         .WithSummary("Operations of a period")
+         .WithDescription("Calls with the same `X-Operation-Id` header form one operation. A call without it is its own operation.");
 
       workspace.MapGet("/audit/{id:long}", (long id, IDispatcher dispatcher, CancellationToken ct) =>
             dispatcher.Send(new GetAuditRecordQuery(id), ct))
-         .WithSummary("One audit record with the before/after of everything it changed");
+         .WithSummary("One audit record with the values before and after");
 
       workspace.MapPost("/audit/undo", (UndoRequest body, IDispatcher dispatcher, CancellationToken ct) =>
             dispatcher.Send(new UndoAuditCommand(body.Ids, body.OperationId, body.DryRun), ct))
-         .WithSummary("Revert audit records, or a whole round of work")
-         .WithDescription("`dryRun` answers what would happen without writing. A record changed again after the selected ones is reported as a conflict and left alone.");
+         .WithSummary("Undo audit records or a whole operation")
+         .WithDescription("`dryRun` returns the result without writing. Records changed again afterwards are reported as conflicts and kept.");
    }
 
    public static void MapApiTokens(this RouteGroupBuilder api)

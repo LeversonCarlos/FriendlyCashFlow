@@ -17,7 +17,7 @@ interface Question {
   imports: [MatDialogModule, MatButtonModule],
   styles: `
     .destructive {
-      --mat-button-filled-container-color: var(--fcf-critical);
+      --mat-button-filled-container-color: var(--fcf-critical-fill);
       --mat-button-filled-label-text-color: #fff;
     }
   `,
@@ -41,15 +41,11 @@ class ConfirmDialog {
   protected readonly question = inject<Question>(MAT_DIALOG_DATA);
 }
 
-/** Asks before doing what cannot be undone. */
 @Injectable({ providedIn: 'root' })
 export class Confirm {
   private readonly dialog = inject(MatDialog);
   private readonly i18n = inject(TranslocoService);
 
-  /**
-   * @param key Prefix of the translations: `<key>.title`, `<key>.message` and `<key>.confirm`.
-   */
   async ask(key: string, params?: Record<string, unknown>, destructive = true): Promise<boolean> {
     const question: Question = {
       title: this.i18n.translate(`${key}.title`, params),

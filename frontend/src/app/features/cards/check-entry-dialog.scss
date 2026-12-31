@@ -1,0 +1,33 @@
+h2 {
+  flex-wrap: wrap;
+  row-gap: 2px;
+
+  .kind {
+    margin-left: -5px;
+    color: var(--fcf-flow-out);
+  }
+
+  .said {
+    min-width: 0;
+    font-size: 0.86rem;
+    font-weight: 400;
+    font-stretch: 94%;
+    word-spacing: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+:host(.income) h2 .kind {
+  color: var(--fcf-flow-in);
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+
+.danger {
+  --mat-button-text-label-text-color: var(--fcf-critical-ink);
+}

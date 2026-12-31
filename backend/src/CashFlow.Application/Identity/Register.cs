@@ -6,7 +6,6 @@ using Microsoft.Extensions.Options;
 
 namespace CashFlow.Application.Identity;
 
-/// <summary>Creates a user with a workspace of their own, ready to use, and signs them in.</summary>
 [Anonymous]
 public sealed record RegisterCommand(string Name, string Email, string Password) : ICommand<AuthResult>;
 
@@ -39,7 +38,6 @@ internal sealed class RegisterHandler(
    }
 }
 
-/// <summary>What a password must look like. Length beats composition rules, so that is all we ask.</summary>
 public sealed class PasswordPolicy(IOptions<AuthOptions> options)
 {
    public const int MaxLength = 128;
@@ -52,11 +50,10 @@ public sealed class PasswordPolicy(IOptions<AuthOptions> options)
    }
 }
 
-/// <summary>Stores passwords: a strong hash of its own and, while a rollback must stay possible, the hash the previous version expects.</summary>
 public sealed class PasswordKeeper(
    IPasswordHasher hasher, ILegacyPasswordHasher legacyHasher, IOptions<CompatibilityOptions> compatibility, DateConvention dates)
 {
-   /// <summary>Written to the legacy column when it is no longer kept in sync; never matches a legacy hash.</summary>
+   /// <summary>Never matches a version 6 hash.</summary>
    private const string NotKept = "-";
 
    public string LegacyHashOf(string password) =>

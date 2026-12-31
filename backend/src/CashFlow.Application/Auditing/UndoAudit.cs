@@ -9,11 +9,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CashFlow.Application.Auditing;
 
-/// <summary>
-/// Reverts what audit records changed: what was created is removed, what was removed comes back and
-/// what was edited returns to its previous values. Pick records by id, a whole round by its operation id, or both.
-/// </summary>
-/// <param name="DryRun">Runs everything and rolls back, answering exactly what a real run would do.</param>
 [RequireRole(WorkspaceRole.Owner)]
 [InteractiveOnly]
 [WithoutTransaction] // opens its own unit of work, so a dry run can roll it back
@@ -22,19 +17,10 @@ public sealed record UndoAuditCommand(IReadOnlyList<long>? Ids, string? Operatio
    public const int MaxIds = 5000;
 }
 
-/// <param name="OperationId">The operation the undo itself was recorded under.</param>
-/// <param name="Records">Audit records selected.</param>
-/// <param name="Changes">Changes those records carry.</param>
-/// <param name="Conflicts">Changes left alone because the record was changed again later, outside the selection.</param>
-/// <param name="NotUndoable">Records that keep no previous state (members, tokens, accounts, categories…) or are past the retention of the installation.</param>
-/// <param name="Truncated">The list of items was cut; the counters are complete.</param>
 public sealed record UndoResult(
    bool DryRun, string OperationId, int Records, int Changes, int Undone, int Conflicts, int NotUndoable, int AlreadyUndone,
    bool Truncated, IReadOnlyList<UndoItemDto> Items);
 
-/// <param name="Outcome"><c>undone</c>, <c>conflict</c> or <c>notUndoable</c>.</param>
-/// <param name="Effect">What the undo does to the record: <c>removed</c>, <c>restored</c> or <c>reverted</c>.</param>
-/// <param name="Reason">Why it was left alone, in the language of the caller.</param>
 public sealed record UndoItemDto(
    long AuditId, string Action, string? Entity, long? EntityId, string? Description, string Outcome, string? Effect, string? Reason);
 
@@ -58,11 +44,6 @@ internal sealed class UndoAuditHandler(
       unitOfWork.RunAsync(() => new UndoRun(db, user, audit, operation, patterns, retention, dates.UtcNow).ExecuteAsync(request, ct), ct, commit: !request.DryRun);
 }
 
-/// <summary>
-/// One execution of the undo. Changes are reverted newest first, each one against the state left by the
-/// ones already reverted in this run; a record that no longer is as the audited command left it is a
-/// conflict and stays untouched. The two legs of a transfer are reverted together or not at all.
-/// </summary>
 internal sealed class UndoRun(
    IAppDbContext db, ICurrentUser user, AuditTrail audit, OperationContext operation, PatternBook patterns, AuditRetention retention, DateTime now)
 {
@@ -95,12 +76,11 @@ internal sealed class UndoRun(
       if (records.Count == 0) throw Errors.NotFound("Registro de auditoria");
       _records = records.ToDictionary(x => x.AuditLogID);
 
-      // Past the retention the before and after are no longer answered for, already let go or not.
       var expired = records.Where(x => x.CanBeUndone && !retention.Holds(x.At)).ToList();
       var changes = new List<AuditChange>();
       foreach (var chunk in records.Except(expired).Select(x => x.AuditLogID).Chunk(1000))
          changes.AddRange(await db.AuditChanges.Where(x => chunk.Contains(x.AuditLogID)).ToListAsync(ct));
-      // Newest first; a series that was removed is announced before anything else, so the entries that come back can find it.
+      // Newest first. Removed series come before their entries, which need the new id.
       var pending = changes.Where(x => x.UndoneAt is null)
          .OrderByDescending(x => x.EntityType == EntityStates.Recurrence && x.IsRemoval)
          .ThenByDescending(x => x.AuditChangeID)
@@ -149,8 +129,6 @@ internal sealed class UndoRun(
          Truncated: _undone + _conflicts + _notUndoable > _items.Count, _items);
    }
 
-   // ---- what is there now ---------------------------------------------------------------------
-
    private async Task LoadAsync(List<AuditChange> pending, CancellationToken ct)
    {
       _accounts = await db.Accounts.ToDictionaryAsync(x => x.AccountID, ct);
@@ -162,7 +140,7 @@ internal sealed class UndoRun(
          foreach (var entry in await db.Entries.Where(x => chunk.Contains(x.EntryID)).ToListAsync(ct))
             _entries[entry.EntryID] = entry;
 
-      // Entries that an earlier undo brought back live under a new id.
+      // Entries restored by an earlier undo have a new id.
       foreach (var chunk in entryIds.Where(x => !_entries.ContainsKey(x)).Chunk(2000))
       {
          var redirects = await db.AuditChanges.AsNoTracking()
@@ -209,7 +187,6 @@ internal sealed class UndoRun(
       return _series[id] = series;
    }
 
-   /// <summary>The two legs of a transfer written by the same command form one unit; everything else stands alone.</summary>
    private static List<List<AuditChange>> Units(List<AuditChange> pending)
    {
       var units = new List<List<AuditChange>>();
@@ -233,8 +210,6 @@ internal sealed class UndoRun(
       }
       return units;
    }
-
-   // ---- planning ------------------------------------------------------------------------------
 
    private Task<Step> PlanAsync(AuditChange change, CancellationToken ct) => change.EntityType switch
    {
@@ -274,7 +249,6 @@ internal sealed class UndoRun(
          : new Step(change, effect, Apply: () => RevertEntryAsync(current, before, after, ct));
    }
 
-   /// <summary>An entry can only go back to an account and a category that still exist.</summary>
    private string? Missing(EntryState state)
    {
       if (state.AccountId is not { } accountId || !_accounts.ContainsKey(accountId)) return Loc.T("A conta deste lançamento não existe mais.");
@@ -302,7 +276,6 @@ internal sealed class UndoRun(
    private Task<long?> PatternAsync(EntryState state, CancellationToken ct) =>
       patterns.ResolveAsync((EntryType)state.Type, state.CategoryId is { } id ? _categories[id] : null, state.Text, ct);
 
-   /// <summary>The series an entry goes back to: the one that is there, or the removed one, which comes back with its first entry.</summary>
    private async Task<long?> SeriesAsync(long? id, long? patternId, CancellationToken ct)
    {
       if (id is null) return null;
@@ -393,8 +366,6 @@ internal sealed class UndoRun(
          return Task.CompletedTask;
       });
    }
-
-   // ---- bookkeeping ---------------------------------------------------------------------------
 
    private void Done(AuditChange change, string effect, long? restoredAs = null)
    {

@@ -18,19 +18,16 @@ import { AuditWords } from './audit-words';
 const NOTHING: ReadonlySet<number> = new Set();
 const ICONS: Record<AuditActor, IconName> = { user: 'user', apiToken: 'key', system: 'settings' };
 
-/** The first characters of a round id are enough to tell rounds apart on screen. */
 export const shortRound = (operationId: string) =>
   operationId.length > 10 ? `${operationId.slice(0, 8)}…` : operationId;
 
-/**
- * Audit records as lines: when, who, what. A record that can still be undone has a box to
- * tick (Shift takes the ones in between); clicking the line opens what it changed.
- */
 @Component({
   selector: 'fcf-audit-records',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MatTooltipModule, TranslocoDirective, Icon],
   styles: `
+    @use 'styles/rule';
+
     :host {
       --outer: 26px minmax(0, 1fr) 132px;
       --inner: 128px minmax(160px, 0.5fr) minmax(150px, 0.6fr) minmax(0, 1fr);
@@ -56,26 +53,33 @@ export const shortRound = (operationId: string) =>
       min-width: 0;
     }
     .head {
+      @include rule.inset(100%);
+
+      --rule: var(--fcf-line-strong);
+
       position: sticky;
       top: 0;
       z-index: 1;
       height: 32px;
-      border-bottom: 1px solid var(--fcf-line);
-      background: var(--fcf-surface);
+      background-color: var(--fcf-surface);
       color: var(--fcf-ink-soft);
       font-size: 0.8rem;
       font-weight: 500;
     }
     .line {
+      @include rule.inset(100%);
+
+      --rule: var(--fcf-line);
+
       min-height: 38px;
-      border-bottom: 1px solid var(--fcf-line);
 
       &:hover {
-        background: var(--fcf-surface-sunken);
+        background-color: var(--fcf-hover);
       }
 
       &.ticked {
-        background: var(--fcf-brand-soft);
+        background-color: var(--fcf-brand-soft);
+        box-shadow: inset 3px 0 0 var(--fcf-brand);
       }
     }
     button.cells {
@@ -104,18 +108,13 @@ export const shortRound = (operationId: string) =>
       display: flex;
       align-items: center;
       justify-content: center;
-
-      input {
-        width: 17px;
-        height: 17px;
-        margin: 0;
-        accent-color: var(--fcf-brand);
-        cursor: pointer;
-      }
     }
     .when,
     .summary {
       color: var(--fcf-ink-soft);
+    }
+    .summary span {
+      margin-right: 14px;
     }
     .who fcf-icon {
       margin-right: 4px;
@@ -142,7 +141,6 @@ export const shortRound = (operationId: string) =>
       font-size: 0.82rem;
       white-space: nowrap;
     }
-    // What was already undone is history of the history: written lighter.
     .line.undone .action {
       color: var(--fcf-ink-soft);
       text-decoration: line-through;
@@ -159,7 +157,7 @@ export const shortRound = (operationId: string) =>
         display: none;
       }
       .line {
-        padding: 6px 14px;
+        padding: 6px var(--fcf-gutter);
       }
       .cells {
         row-gap: 2px;
@@ -220,12 +218,14 @@ export const shortRound = (operationId: string) =>
               {{ record.actorName }}
             </span>
             <span class="action" role="cell">{{ words.action(record.action) }}</span>
-            <span class="summary" role="cell" [title]="record.summary ?? ''">{{
-              record.summary
-            }}</span>
+            @let facts = words.facts(record.summary);
+            <span class="summary" role="cell" [title]="facts.join(', ')">
+              @for (fact of facts; track $index) {
+                <span>{{ fact }}</span>
+              }
+            </span>
           </button>
           @if (showRound()) {
-            <!-- Records written before rounds existed carry no round. -->
             <span role="cell">
               @if (record.operationId) {
                 <button
@@ -258,9 +258,7 @@ export class AuditRecords {
   protected readonly words = inject(AuditWords);
 
   readonly records = input.required<AuditRecord[]>();
-  /** Ids of the ticked records. One set serves every list on screen. */
   readonly selection = model<ReadonlySet<number>>(NOTHING);
-  /** Shows the round of each record; pointless inside a round that is already open. */
   readonly showRound = input(false, { transform: booleanAttribute });
 
   readonly opened = output<AuditRecord>();
@@ -302,7 +300,6 @@ export class AuditRecords {
     this.selection.set(selection);
   }
 
-  /** Only the records of this list: the ones ticked in another list stay as they are. */
   protected tickAll(): void {
     const selection = new Set(this.selection());
     const ticking = !this.allTicked();

@@ -19,18 +19,40 @@ import { SEARCH_PATH, searchParams } from '../entries/search-link';
 import { AccountDialog, AccountDialogData } from './account-dialog';
 import { ACCOUNT_ICON, ACCOUNT_TYPES } from '../../shared/account-types';
 
-/** Where the money is: bank accounts, wallets, cards and investments, with what each one holds. */
 @Component({
   selector: 'fcf-accounts-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, MatButtonModule, MatTooltipModule, TranslocoDirective, Icon, RowActions],
   templateUrl: './accounts-page.html',
   styles: `
-    .group {
-      margin-bottom: 16px;
+    @use 'styles/viewport';
+
+    .end {
+      display: flex;
+      flex: none;
+      align-items: center;
+      align-self: center;
+      justify-content: flex-end;
+      width: 76px;
+      margin-block: -8px;
+
+      .mat-mdc-button-base {
+        flex: none;
+        margin-right: -12px;
+      }
+
+      @include viewport.phone {
+        width: 28px;
+      }
     }
-    .type-icon {
-      color: var(--fcf-ink-soft);
+    fcf-row-actions.end {
+      margin-right: -8px;
+      padding-left: 8px;
+      box-sizing: content-box;
+
+      .mat-mdc-button-base {
+        margin-right: 0;
+      }
     }
     .inactive .title {
       color: var(--fcf-ink-soft);
@@ -41,30 +63,8 @@ import { ACCOUNT_ICON, ACCOUNT_TYPES } from '../../shared/account-types';
       align-items: flex-end;
       line-height: 1.3;
     }
-    .list a.title {
-      color: inherit;
-      text-decoration: none;
-    }
-    .list a.title:hover {
-      text-decoration: underline;
-    }
-    // The last line: the sum at one end, the accounts out of use at the other.
-    .closing {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 4px 16px;
-    }
-    .total {
-      font-family: var(--fcf-font-display);
-      font-weight: 600;
-    }
-    .panel-head {
-      align-items: center;
-    }
-    .panel-head h2 {
-      margin-right: auto;
+    .others {
+      margin-left: -12px;
     }
   `,
 })
@@ -116,9 +116,6 @@ export class AccountsPage {
     ).reduce((sum, account) => sum + account.balance, 0),
   );
 
-  /** Opens the form of an account, or of a new one, which starts as the kind of the group asked. */
-  /** A click on the line. */
-  /** Every entry the account ever had: what its count is of. */
   protected entriesOf(account: Account): Params {
     return searchParams({ accountIds: [account.id], period: 'everything' });
   }

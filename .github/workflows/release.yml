@@ -1,10 +1,5 @@
 name: Release
 
-# Every push to the release branch becomes a version, numbered by the run as the releases before
-# it: the API is built with the frontend inside (wwwroot), the package is attached to a GitHub
-# release and then published to the web app on Azure. main receives the branch by pull request
-# once what was published is right, and publishes nothing by itself: that pull request is opened
-# here, after the web app answers, and waits for a person to review, approve and merge it.
 on:
   push:
     branches: ['releases/v[0-9]+']
@@ -15,7 +10,6 @@ env:
 permissions:
   contents: write
 
-# One release at a time: a second merge waits for the first to be published.
 concurrency:
   group: release
   cancel-in-progress: false
@@ -73,9 +67,6 @@ jobs:
           path: package
           retention-days: 1
 
-  # The package goes to the web app the releases have always gone to. What belongs to that
-  # installation (database, signing key, the salt of the passwords made before this version)
-  # comes from the secrets of the repository and is written beside the package, never into it.
   deploy:
     name: Deploy
     needs: [package]
@@ -125,8 +116,6 @@ jobs:
         env:
           FCF_HOST: ${{ secrets.AZURE_HOST_URL }}
 
-  # What was published is offered to main: the pull request is opened, unless one is already
-  # open, and waits for a person to review, approve and merge it.
   main:
     name: Pull request to main
     needs: [deploy]

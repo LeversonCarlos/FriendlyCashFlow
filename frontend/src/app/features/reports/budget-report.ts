@@ -19,59 +19,49 @@ import { DateRange } from '../../core/format/ranges';
 import { Catalog } from '../../core/ledger/catalog';
 import { Loadable } from '../../core/loadable';
 import { Translator } from '../../core/translator';
+import { Viewport } from '../../core/viewport';
 import { Icon } from '../../shared/icon';
 import { LoadState } from '../../shared/load-state';
 import { SEARCH_PATH, searchParams } from '../entries/search-link';
+import { ReportFigures } from './report-figures';
 
-/** The bars are drawn up to this many times the ceiling; the line of the ceiling sits at 1. */
 const SCALE = 1.5;
-/** Within this distance of the ceiling a month counts as on it. */
 const ON_CEILING = 0.04;
-/** How far from the ceiling the colour of a month stops getting stronger. */
 const FAR = 0.4;
-/** The largest expenses without a ceiling get a line each; the rest are added up. */
 const UNPLANNED_SHOWN = 8;
 
 interface Row {
   line: BudgetReportLine;
-  /** Average of the period over the ceiling: 1.13 is 13% past it. */
   use: number;
-  /** Widths of the two parts of the bar, in % of the track: up to the ceiling and past it. */
   within: number;
   beyond: number;
 }
 
 interface Unplanned {
-  /** Null for what has no category; left out for the line that adds up the smaller ones. */
   categoryId?: number | null;
   text: string;
   average: number;
-  /** Width of the bar against the largest of these, in %. */
   width: number;
 }
 
-/**
- * The ceilings against what was really spent. Every category is measured against its own
- * ceiling, so one line serves them all: first the period as a whole, then month by month.
- * Ceilings keep no history, so every month is measured against the ceilings of today.
- */
 @Component({
   selector: 'fcf-budget-report',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, MatButtonModule, MatTooltipModule, TranslocoDirective, Icon, LoadState],
+  imports: [
+    RouterLink,
+    MatButtonModule,
+    MatTooltipModule,
+    TranslocoDirective,
+    Icon,
+    LoadState,
+    ReportFigures,
+  ],
   styles: `
-    h2 {
-      margin: 10px 0 -10px;
-      font-size: 1.05rem;
-    }
-
     td.name.inner {
       padding-left: 20px;
       color: var(--fcf-ink-soft);
     }
 
-    // The bar of each category in a cell of its own: the ceiling is at the same place in all
-    // of them, so the dashed line runs down the column as one.
     .scale {
       position: relative;
       width: 42%;
@@ -97,26 +87,19 @@ interface Unplanned {
       left: 0;
       height: 12px;
       margin-top: -6px;
-      background: var(--fcf-series-1);
+      background: var(--fcf-flow-out);
     }
     .bar.over {
       left: var(--ceiling);
-      border-radius: 0 4px 4px 0;
       background: var(--fcf-critical);
-    }
-    .bar.whole {
-      border-radius: 0 4px 4px 0;
     }
     .unplanned .scale::after {
       content: none;
     }
-    .unplanned .bar {
-      border-radius: 0 4px 4px 0;
-      background: var(--fcf-critical);
+    .unplanned tr:first-child td {
+      border-top: 0;
     }
 
-    // One square per month, per category: blue below the ceiling, red past it, stronger the
-    // further it is, and the colour of a line when the month ended on the ceiling.
     .by-month {
       th,
       td {
@@ -146,11 +129,11 @@ interface Unplanned {
     .month-cell {
       display: block;
       height: 24px;
-      border-radius: 3px;
+      border-radius: 2px;
       background: var(--fcf-line);
     }
     .month-cell.under {
-      background: color-mix(in srgb, var(--fcf-series-1) var(--tone), transparent);
+      background: color-mix(in srgb, var(--fcf-ink) calc(var(--tone) * 0.45), transparent);
     }
     .month-cell.over {
       background: color-mix(in srgb, var(--fcf-critical) var(--tone), transparent);
@@ -183,24 +166,38 @@ interface Unplanned {
       .wide {
         display: none;
       }
-      // On a phone the bar, the average and the share have to fit in the width of the screen.
       .scale {
         min-width: 64px;
         width: 30%;
       }
       table.against {
-        th,
-        td {
+        th:not(:first-child, :last-child),
+        td:not(:first-child, :last-child) {
           padding-inline: 5px;
         }
       }
       .by-month {
         th.month {
           min-width: 18px;
-          font-size: 0.68rem;
+          font-size: 0.72rem;
         }
         td.name {
           padding-right: 6px;
+          line-height: 1.2;
+        }
+      }
+      .by-month.year {
+        table-layout: fixed;
+
+        th:first-child {
+          width: 112px;
+        }
+        th.month {
+          min-width: 0;
+          padding-inline: 0;
+        }
+        td.name {
+          white-space: normal;
         }
       }
     }
@@ -210,7 +207,7 @@ interface Unplanned {
       <fcf-load-state [of]="data" (retry)="load()" />
       @if (data.value(); as r) {
         @if (r.lines.length === 0) {
-          <section class="panel empty">
+          <section class="empty">
             <fcf-icon name="budget" [size]="30" />
             <h3>{{ t('budget.emptyTitle') }}</h3>
             <p>{{ t('reports.budget.empty') }}</p>
@@ -219,33 +216,35 @@ interface Unplanned {
             </div>
           </section>
         } @else {
-          <section class="figures">
-            <div class="figure">
-              <span class="label">{{ t('reports.budget.ceiling') }}</span>
-              <span class="value">{{ fmt.tight(r.budget) }}</span>
-            </div>
-            <div class="figure">
-              <span class="label">{{ t('reports.budget.average') }}</span>
-              <span class="value" [class.critical]="r.average > r.budget">{{
-                fmt.tight(r.average)
-              }}</span>
-              <span class="note keep">{{
-                t('reports.budget.ofCeiling', { share: fmt.percent(share()) })
-              }}</span>
-            </div>
-            <div class="figure">
-              <span class="label">{{ t('reports.budget.monthsOver') }}</span>
-              <span class="value" [class.critical]="r.monthsOver > 0">{{
-                t('reports.budget.outOf', { count: r.monthsOver, total: r.months.length })
-              }}</span>
-            </div>
-            <div class="figure">
-              <span class="label">{{ t('reports.budget.unplanned') }}</span>
-              <span class="value">{{ fmt.tight(unplannedAverage()) }}</span>
-            </div>
-          </section>
+          <ng-template fcfReportFigures>
+            <section class="screen-strip figures">
+              <div class="figure">
+                <span class="label">{{ t('reports.budget.ceiling') }}</span>
+                <span class="value">{{ fmt.tight(r.budget) }}</span>
+              </div>
+              <div class="figure">
+                <span class="label">{{ t('reports.budget.average') }}</span>
+                <span class="value" [class.critical]="r.average > r.budget">{{
+                  fmt.tight(r.average)
+                }}</span>
+                <span class="note keep">{{
+                  t('reports.budget.ofCeiling', { share: fmt.percent(share()) })
+                }}</span>
+              </div>
+              <div class="figure">
+                <span class="label">{{ t('reports.budget.monthsOver') }}</span>
+                <span class="value" [class.critical]="r.monthsOver > 0">{{
+                  t('reports.budget.outOf', { count: r.monthsOver, total: r.months.length })
+                }}</span>
+              </div>
+              <div class="figure">
+                <span class="label">{{ t('reports.budget.unplanned') }}</span>
+                <span class="value">{{ fmt.tight(unplannedAverage()) }}</span>
+              </div>
+            </section>
+          </ng-template>
 
-          <h2>{{ t('reports.budget.againstTitle') }}</h2>
+          <h2 class="section-head">{{ t('reports.budget.againstTitle') }}</h2>
           <div class="table-scroll">
             <table class="data against" [style.--ceiling]="ceilingAt">
               <thead>
@@ -271,11 +270,7 @@ interface Unplanned {
                       >
                     </td>
                     <td class="scale">
-                      <span
-                        class="bar"
-                        [class.whole]="!row.beyond"
-                        [style.width.%]="row.within"
-                      ></span>
+                      <span class="bar" [style.width.%]="row.within"></span>
                       @if (row.beyond) {
                         <span class="bar over" [style.width.%]="row.beyond"></span>
                       }
@@ -294,7 +289,7 @@ interface Unplanned {
           </div>
 
           @if (unplanned().length > 0) {
-            <h2>{{ t('reports.budget.unplannedTitle') }}</h2>
+            <h2 class="section-head">{{ t('reports.budget.unplannedTitle') }}</h2>
             <div class="table-scroll">
               <table class="data unplanned">
                 <tbody>
@@ -323,14 +318,16 @@ interface Unplanned {
             </div>
           }
 
-          <h2>{{ t('reports.budget.monthByMonth') }}</h2>
+          <h2 class="section-head">{{ t('reports.budget.monthByMonth') }}</h2>
           <div class="table-scroll">
-            <table class="data by-month">
+            <table class="data by-month" [class.year]="r.months.length <= 12">
               <thead>
                 <tr>
                   <th>{{ t('entries.category') }}</th>
                   @for (month of r.months; track $index) {
-                    <th class="month">{{ monthLabel(month, $index) }}</th>
+                    <th class="month" [attr.aria-label]="fmt.month(month)">
+                      {{ monthLabel(month, $index, r.months.length) }}
+                    </th>
                   }
                   <th class="end wide">{{ t('reports.budget.monthsOver') }}</th>
                 </tr>
@@ -395,6 +392,7 @@ export class BudgetReport {
   private readonly api = inject(InsightsApi);
   private readonly catalog = inject(Catalog);
   private readonly translator = inject(Translator);
+  private readonly viewport = inject(Viewport);
   protected readonly fmt = inject(Formatter);
 
   readonly range = input.required<DateRange>();
@@ -406,10 +404,6 @@ export class BudgetReport {
     return report?.budget ? report.average / report.budget : null;
   });
 
-  /**
-   * The ceilings that went furthest past, in money, come first; a ceiling inside another one
-   * stays under it, since it is a detail of it.
-   */
   protected readonly rows = computed<Row[]>(() => {
     const lines = this.data.value()?.lines ?? [];
     const row = (line: BudgetReportLine): Row => {
@@ -434,7 +428,6 @@ export class BudgetReport {
       ]);
   });
 
-  /** What no ceiling covers, as an average per month so that it reads like the ceilings do. */
   protected readonly unplanned = computed<Unplanned[]>(() => {
     const report = this.data.value();
     const months = Math.max(1, report?.months.length ?? 1);
@@ -472,17 +465,17 @@ export class BudgetReport {
     void this.data.load(() => this.api.budget(from, to));
   }
 
-  /** The entries behind a bar or a square: of the whole period, or of one month of it. */
   protected readonly search = SEARCH_PATH;
 
-  /** The expenses of a category, or of none, in the period of the report or in one month of it. */
   protected entries(categoryId: number | null, month?: YearMonth): Params {
     const { from, to } = month ? { from: firstDay(month), to: lastDay(month) } : this.range();
     return searchParams({ type: 'expense', categoryId, from, to });
   }
 
-  /** January carries the year when the period crosses one. */
-  protected monthLabel(month: YearMonth, index: number): string {
+  protected monthLabel(month: YearMonth, index: number, months: number): string {
+    if (this.viewport.phone() && months <= 12) {
+      return this.fmt.monthShort(month).charAt(0).toUpperCase();
+    }
     return this.fmt.monthShort(month, index > 0 && month.month === 1);
   }
 

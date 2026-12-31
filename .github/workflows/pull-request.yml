@@ -1,13 +1,11 @@
 name: Pull Request
 
-# What a pull request has to pass before it is merged. What runs after the merge is release.yml.
 on: [pull_request]
 
 permissions:
   contents: read
 
-# The jobs that need a database start a SQL Server of their own as a service. It is thrown away
-# with the run, so its password only has to differ from one run to the next.
+# Password of a database that is discarded with the run.
 env:
   FCF_SQLSERVER: Server=localhost,1433;User Id=sa;Password=Ci${{ github.run_id }}aA1x;TrustServerCertificate=True
 
@@ -85,8 +83,6 @@ jobs:
       - name: Production build
         run: npm run build
 
-  # The image is built and started with its database exactly as docker-compose.yml describes, and has
-  # to answer: the page, the health check and the question a sign-in screen asks first.
   container:
     name: Container
     runs-on: ubuntu-latest
@@ -108,8 +104,7 @@ jobs:
         run: |
           timeout 180 bash -c 'until curl --fail --silent http://localhost:8080/health > /dev/null; do sleep 3; done'
           curl --fail --silent http://localhost:8080/ | grep --quiet '<fcf-root'
-          # The policy the API sends allows no script written into the page: one there means the
-          # build went back to loading its styles through it, and the published screens lose them.
+          # The CSP blocks inline scripts.
           if curl --fail --silent http://localhost:8080/ | grep --quiet '<script>'; then
             echo "::error::The page carries an inline script, which the content security policy blocks."
             exit 1

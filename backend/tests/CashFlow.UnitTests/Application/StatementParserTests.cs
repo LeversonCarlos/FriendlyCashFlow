@@ -2,7 +2,6 @@ using CashFlow.Application.Statements;
 
 namespace CashFlow.UnitTests.Application;
 
-/// <summary>Every statement here is made up: the shapes are the ones banks use, the content is not anybody's.</summary>
 public class StatementParserTests
 {
    private static readonly DateOnly March = new(2026, 3, 31);
@@ -30,7 +29,6 @@ public class StatementParserTests
       [
          new StatementLine(new DateOnly(2026, 2, 5), "PADARIA ESTRELA 0123 SAO PAULO", 23.90m, "purchase"),
          new StatementLine(new DateOnly(2026, 2, 7), "LOJA DO BAIRRO", 150m, "purchase", new StatementInstallment(3, 10)),
-         // No year on the statement: November can only be the one before the invoice.
          new StatementLine(new DateOnly(2025, 11, 28), "MAGAZINE EXEMPLO", 1234.56m, "purchase", new StatementInstallment(3, 10)),
          new StatementLine(new DateOnly(2026, 2, 10), "ESTORNO LOJA DO BAIRRO", -50m, "refund"),
          new StatementLine(new DateOnly(2026, 2, 8), "PAGAMENTO EFETUADO", -2000m, "payment")
@@ -40,7 +38,6 @@ public class StatementParserTests
    [Fact]
    public void An_invoice_that_writes_a_dash_before_each_purchase_and_a_plus_before_the_payment_still_ends_with_charges_positive()
    {
-      // The layout of a real invoice: a column left empty prints as a dash, and only what was paid carries a sign.
       const string text = """
          Despesas da fatura
          CARTÃO 0000****1111
@@ -65,7 +62,6 @@ public class StatementParserTests
    [Fact]
    public void An_invoice_that_prints_the_card_before_each_shop_and_a_typographic_minus_on_the_payment_keeps_the_card_apart()
    {
-      // The layout of a real invoice: the masked card comes before the shop, and what was paid has "−R$".
       const string text = """
          TRANSAÇÕES DE 14 NOV A 14 DEZ
          Fulano Exemplo R$ 98,81
@@ -304,7 +300,6 @@ public class StatementMatcherTests
          [Expense(1, "Conta de luz energia", 180m), Expense(2, "Mercado Central", 290m)]);
 
       Assert.Equal(("matched", (long?)1, true), (matches[0].Status, matches[0].EntryId, matches[0].ValueDiffers));
-      // Half the words in common is not enough to change the amount of an entry.
       Assert.Equal("new", matches[1].Status);
    }
 
@@ -322,7 +317,7 @@ public class StatementMatcherTests
       var matches = StatementMatcher.Match(
          [Line("SUPERM XYZ 99", 80m)],
          [Expense(1, "Farmácia", 80m), Expense(2, "Mercado", 80m)],
-         line => line.Description.StartsWith("SUPERM") ? "Mercado" : null);
+         (line, text) => line.Description.StartsWith("SUPERM") && text == "Mercado" ? 1m : null);
 
       Assert.Equal(("matched", (long?)2, 1m), (matches[0].Status, matches[0].EntryId, matches[0].Similarity));
    }

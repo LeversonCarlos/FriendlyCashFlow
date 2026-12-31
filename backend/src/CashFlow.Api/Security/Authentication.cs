@@ -15,7 +15,6 @@ namespace CashFlow.Api.Security;
 
 internal static class AuthSchemes
 {
-   /// <summary>Picks one of the two below by looking at the bearer token.</summary>
    public const string Bearer = "Bearer";
    public const string Session = "Session";
    public const string ApiToken = "ApiToken";
@@ -53,11 +52,7 @@ internal static class AuthenticationSetup
       return header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ? header["Bearer ".Length..].Trim() : null;
    }
 
-   /// <summary>
-   /// Turns the authenticated principal into the <see cref="ICurrentUser"/> the application works with.
-   /// The role of a session is read from the database on every request, so removing someone from a
-   /// workspace takes effect immediately instead of when their token expires.
-   /// </summary>
+   /// <summary>The role is read from the database on every request, so removing a member takes effect at once.</summary>
    public static void UseCurrentUser(this WebApplication app) => app.Use(async (context, next) =>
    {
       if (context.User.Identity?.IsAuthenticated == true)
@@ -88,7 +83,6 @@ internal static class AuthenticationSetup
    }
 }
 
-/// <summary>Authenticates requests that carry a personal access token (<c>Authorization: Bearer fcf_…</c>).</summary>
 internal sealed class ApiTokenAuthenticationHandler(
    IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder, ApiTokenAuthenticator authenticator)
    : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)

@@ -2,11 +2,8 @@ using CashFlow.Domain;
 
 namespace CashFlow.Application.Statements;
 
-/// <summary>An entry of the ledger that a statement line may correspond to.</summary>
 public sealed record LedgerCandidate(long Id, EntryType Type, decimal Value, string Text);
 
-/// <param name="Status"><c>matched</c>, <c>new</c>, <c>ambiguous</c> or <c>ignored</c>.</param>
-/// <param name="ValueDiffers">Matched by description; the statement has another amount.</param>
 public sealed record LineMatch(
    int Index, string Status, long? EntryId = null, decimal Similarity = 0, bool ValueDiffers = false,
    IReadOnlyList<(long EntryId, decimal Similarity)>? Candidates = null)
@@ -14,35 +11,27 @@ public sealed record LineMatch(
    public const string Matched = "matched";
    public const string New = "new";
    public const string Ambiguous = "ambiguous";
+   public const string Elsewhere = "elsewhere";
    public const string Ignored = "ignored";
 }
 
-/// <summary>
-/// Pairs the lines of a statement with the entries already recorded for the same period, one to one:
-/// first by equal amount and most similar description, then by description alone when the amount changed.
-/// Pure: nothing here touches the database.
-/// </summary>
 public static class StatementMatcher
 {
-   /// <summary>Below this, two descriptions are not considered the same thing.</summary>
    public const decimal SameThing = 0.3m;
 
-   /// <summary>What it takes to pair a line with an entry of another amount.</summary>
    public const decimal SameThingOtherAmount = 0.6m;
 
-   /// <param name="knownAs">How the workspace calls a statement description, when it learned that before.</param>
-   public static IReadOnlyList<LineMatch> Match(IReadOnlyList<StatementLine> lines, IReadOnlyList<LedgerCandidate> entries, Func<StatementLine, string?>? knownAs = null)
+   public static IReadOnlyList<LineMatch> Match(
+      IReadOnlyList<StatementLine> lines, IReadOnlyList<LedgerCandidate> entries, Func<StatementLine, string, decimal?>? likeness = null,
+      Func<int, bool>? elsewhere = null)
    {
       var result = new LineMatch?[lines.Count];
       var tokensOfLine = lines.Select(x => StatementText.Tokens(x.Description)).ToArray();
-      var aliasOfLine = lines.Select(x => knownAs?.Invoke(x)).ToArray();
       var tokensOfEntry = entries.ToDictionary(x => x.Id, x => StatementText.Tokens(x.Text));
       var free = entries.ToDictionary(x => x.Id);
 
       decimal Score(int line, LedgerCandidate entry) =>
-         aliasOfLine[line] is { } alias && string.Equals(alias, entry.Text, StringComparison.OrdinalIgnoreCase)
-            ? 1m
-            : StatementText.Similarity(tokensOfLine[line], tokensOfEntry[entry.Id]);
+         Math.Max(likeness?.Invoke(lines[line], entry.Text) ?? 0, StatementText.Similarity(tokensOfLine[line], tokensOfEntry[entry.Id]));
 
       var open = new List<int>();
       for (var i = 0; i < lines.Count; i++)
@@ -51,7 +40,6 @@ public static class StatementMatcher
          else open.Add(i);
       }
 
-      // 1. Same amount, clearly the same description: best pairs first.
       var pairs = (from line in open
                    from entry in entries
                    where SameAmount(lines[line], entry)
@@ -64,9 +52,9 @@ public static class StatementMatcher
          if (result[line] is not null || !free.Remove(entry.Id)) continue;
          result[line] = new LineMatch(line, LineMatch.Matched, entry.Id, score);
       }
+      foreach (var line in open.Where(x => result[x] is null && elsewhere?.Invoke(x) == true)) result[line] = new LineMatch(line, LineMatch.Elsewhere);
 
-      // 2. Same amount, descriptions that say nothing: with as many lines as entries (or more) any pairing gives
-      //    the same ledger; with more entries than lines somebody has to choose.
+      // Same amount, no similar description: ambiguous only when there are more entries than lines.
       foreach (var group in open.Where(x => result[x] is null).GroupBy(x => (TypeOf(lines[x]), Math.Abs(lines[x].Amount))))
       {
          var candidates = free.Values.Where(x => x.Type == group.Key.Item1 && x.Value == group.Key.Item2).OrderBy(x => x.Id).ToList();
@@ -86,7 +74,6 @@ public static class StatementMatcher
          }
       }
 
-      // 3. Another amount, unmistakably the same description: the bill that was estimated and came different.
       var revalued = (from line in open
                       where result[line] is null
                       from entry in free.Values

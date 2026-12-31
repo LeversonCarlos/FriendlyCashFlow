@@ -5,12 +5,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CashFlow.Application.Identity;
 
-/// <summary>Exchanges a refresh token for a new session. Each refresh token works once.</summary>
-/// <remarks>Runs outside the unit of work because revoking a stolen session must survive the failure it reports.</remarks>
+/// <summary>Outside the unit of work: revoking a stolen session must survive the failure it reports.</summary>
 [Anonymous, WithoutTransaction]
 public sealed record RefreshSessionCommand(string RefreshToken) : ICommand<AuthResult>;
 
-/// <summary>Ends the session the refresh token belongs to.</summary>
 [Anonymous]
 public sealed record LogoutCommand(string RefreshToken) : ICommand<Unit>;
 
@@ -24,8 +22,7 @@ internal sealed class RefreshSessionHandler(IAppDbContext db, Sessions sessions,
 
       if (token.WasRotated)
       {
-         // A token that was already exchanged is being presented again: someone else may hold a copy.
-         // The whole family is revoked, which signs out both the owner and the thief.
+         // A token used twice may have been stolen: the whole family is revoked.
          foreach (var sibling in await db.RefreshTokens.Where(x => x.FamilyID == token.FamilyID && x.RevokedAt == null).ToListAsync(ct))
             sibling.Revoke(now);
          await db.SaveChangesAsync(ct);

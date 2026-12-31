@@ -20,7 +20,6 @@ import { ChangeGroup, ReadChange, groupChanges } from './audit-change-groups';
 import { LoadState } from '../../shared/load-state';
 import { AuditWords } from './audit-words';
 
-/** What a dialog that closes with this value asks of whoever opened it. */
 export const UNDO_THIS = 'undo';
 
 interface Row {
@@ -29,15 +28,9 @@ interface Row {
   after: string;
 }
 
-/** On a phone the columns have no heading above them: these fields carry their name. */
 const NAMED = new Set(['dueDate', 'paid', 'payDate', 'count', 'initialDate']);
 const FIGURES = new Set(['dueDate', 'payDate', 'count', 'initialDate']);
 
-/**
- * One audit record opened: every record it changed, with what each field was before and what
- * it became. One record alone has its fields down the page; several of a kind take a line each,
- * with what they share said once above them. Fields that stayed the same are left out.
- */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MatButtonModule, MatDialogModule, TranslocoDirective, Icon, LoadState],
@@ -81,7 +74,6 @@ const FIGURES = new Set(['dueDate', 'payDate', 'count', 'initialDate']);
       margin: 0;
       padding: 0 12px 10px;
     }
-    // Every record lines its columns up with the ones above and below.
     table.fields {
       table-layout: fixed;
     }
@@ -104,8 +96,6 @@ const FIGURES = new Set(['dueDate', 'payDate', 'count', 'initialDate']);
       overflow-wrap: anywhere;
     }
     table.lines {
-      // Collapsed borders are drawn cell by cell and, on a half pixel, one column ends up a
-      // pixel below its neighbours.
       border-collapse: separate;
       border-spacing: 0;
 
@@ -126,8 +116,6 @@ const FIGURES = new Set(['dueDate', 'payDate', 'count', 'initialDate']);
         color: var(--fcf-ink-soft);
       }
     }
-    // No room for columns: each record is a short block, its name and its figure on the first
-    // line as on every list, the rest under them.
     @media (max-width: 599px) {
       table.lines {
         display: block;
@@ -204,7 +192,11 @@ const FIGURES = new Set(['dueDate', 'payDate', 'count', 'initialDate']);
           </dd>
           @if (record.summary) {
             <dt>{{ t('audit.detail') }}</dt>
-            <dd>{{ record.summary }}</dd>
+            <dd class="meta">
+              @for (fact of words.facts(record.summary); track $index) {
+                <span>{{ fact }}</span>
+              }
+            </dd>
           }
         </dl>
 
@@ -362,7 +354,6 @@ export class AuditDetailDialog {
     })),
   );
   protected readonly groups = computed<ChangeGroup[]>(() => groupChanges(this.read()));
-  /** The records that are the only one of their kind in this change: fields down the page. */
   protected readonly alone = computed(() =>
     this.groups()
       .filter((group) => group.lines.length === 1)
@@ -381,13 +372,11 @@ export class AuditDetailDialog {
     return NAMED.has(field);
   }
 
-  /** How a cell is set: the first names the record, the figure closes the line. */
   protected look(field: string, first: boolean): string {
     if (field === 'value') return 'end num figure';
     return [first ? 'lead' : '', FIGURES.has(field) ? 'num' : ''].join(' ').trim();
   }
 
-  /** One row per field whose words differ between the two states. */
   private rows(change: ReadChange): Row[] {
     return Object.keys({ ...change.before, ...change.after })
       .map((field) => ({
@@ -398,7 +387,6 @@ export class AuditDetailDialog {
       .filter((row) => row.before !== row.after);
   }
 
-  /** A state as the person would read it: names in place of ids, money and dates formatted. */
   private readable(entity: AuditChange['entity'], state?: AuditState): Record<string, string> {
     if (!state) return {};
     if (entity === 'budget') return { value: this.fmt.money((state as BudgetState).value) };
@@ -426,12 +414,10 @@ export class AuditDetailDialog {
     };
   }
 
-  /** States carry a date-time; only its day matters here. */
   private day(value?: string): string {
     return value ? this.fmt.date(value.slice(0, 10)) : '';
   }
 
-  /** The name, or the id when the account no longer exists. */
   private account(id?: number): string {
     return id ? (this.catalog.account(id)?.text ?? `#${id}`) : '';
   }

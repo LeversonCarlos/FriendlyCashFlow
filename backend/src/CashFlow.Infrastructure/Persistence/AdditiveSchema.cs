@@ -8,8 +8,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace CashFlow.Infrastructure.Persistence;
 
-// Tables the application added to the ones it inherited. The previous versions do not know them and are not
-// affected by them. Keys that point to legacy rows use the legacy types (varchar(128), bigint).
+// Keys that point to version 6 tables use its types (varchar(128), bigint).
 
 internal sealed class WorkspaceMap : IEntityTypeConfiguration<Workspace>
 {
@@ -99,7 +98,6 @@ internal sealed class AssistantSettingMap : IEntityTypeConfiguration<AssistantSe
       builder.Property(x => x.Provider).HasMaxLength(30).IsUnicode(false).IsRequired();
       builder.Property(x => x.Endpoint).HasMaxLength(AssistantSetting.MaxEndpointLength).IsUnicode(false).IsRequired();
       builder.Property(x => x.Model).HasMaxLength(AssistantSetting.MaxModelLength).IsUnicode(false).IsRequired();
-      // Encrypted and encoded: longer than the key it holds.
       builder.Property(x => x.KeyCipher).HasMaxLength(2000).IsUnicode(false).IsRequired();
       builder.Property(x => x.KeyHint).HasMaxLength(8).IsUnicode(false).IsRequired();
    }
@@ -154,7 +152,35 @@ internal sealed class StatementAliasMap : IEntityTypeConfiguration<StatementAlia
       builder.Property(x => x.ResourceID).KeyColumn().IsRequired();
       builder.Property(x => x.Key).HasMaxLength(StatementAlias.KeyMaxLength).IsUnicode(false).IsRequired();
       builder.Property(x => x.Text).HasMaxLength(500).IsUnicode(false).IsRequired();
-      builder.HasIndex(x => new { x.ResourceID, x.Type, x.Key }).IsUnique();
+      builder.Property(x => x.LowestValue).HasColumnType(LegacyColumns.Money);
+      builder.Property(x => x.HighestValue).HasColumnType(LegacyColumns.Money);
+      builder.HasIndex(x => new { x.ResourceID, x.Type, x.Key });
+   }
+}
+
+internal sealed class StatementCardMap : IEntityTypeConfiguration<StatementCard>
+{
+   public void Configure(EntityTypeBuilder<StatementCard> builder)
+   {
+      builder.ToTable("StatementCards");
+      builder.HasKey(x => new { x.ResourceID, x.Ending });
+      builder.Property(x => x.ResourceID).KeyColumn();
+      builder.Property(x => x.Ending).HasMaxLength(StatementCard.EndingLength).IsUnicode(false);
+   }
+}
+
+internal sealed class StatementRuleMap : IEntityTypeConfiguration<StatementRule>
+{
+   public void Configure(EntityTypeBuilder<StatementRule> builder)
+   {
+      builder.ToTable("StatementRules");
+      builder.HasKey(x => x.StatementRuleID);
+      builder.Property(x => x.ResourceID).KeyColumn().IsRequired();
+      builder.Property(x => x.Key).HasMaxLength(StatementAlias.KeyMaxLength).IsUnicode(false).IsRequired();
+      builder.Property(x => x.Text).HasMaxLength(500).IsUnicode(false).IsRequired();
+      builder.Property(x => x.MinValue).HasColumnType(LegacyColumns.Money);
+      builder.Property(x => x.MaxValue).HasColumnType(LegacyColumns.Money);
+      builder.HasIndex(x => new { x.ResourceID, x.Type, x.Key });
    }
 }
 

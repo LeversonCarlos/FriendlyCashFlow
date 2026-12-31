@@ -1,7 +1,6 @@
-// The section fills the body of the settings screen: filters on top and the bar at the bottom
-// stay put, only the list between them scrolls.
+@use 'styles/rule';
+
 :host {
-  // A round: what was done takes the room; its id and the way back sit at the right.
   --outer: minmax(0, 1fr) 116px 128px;
   --inner: 16px 128px minmax(190px, 0.5fr) minmax(0, 1fr) 84px;
 
@@ -10,72 +9,11 @@
   min-height: 0;
 }
 
-.filters {
-  display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 8px var(--fcf-gutter);
-  border-bottom: 1px solid var(--fcf-line);
-  background: var(--fcf-surface);
-
-  select.bar-control {
-    appearance: auto;
-    padding-right: 6px;
-  }
-
-  .check {
-    font-weight: 400;
-
-    input {
-      width: 16px;
-      height: 16px;
-      margin: 0;
-      accent-color: var(--fcf-brand);
-    }
-  }
-
-  .words {
-    display: flex;
-    // Takes what is left of the line, so setting a filter does not push anything to a second one.
-    flex: 1 1 120px;
-    box-sizing: border-box;
-    min-width: 110px;
-    max-width: 220px;
-    align-items: center;
-    gap: 8px;
-    height: var(--fcf-control-height);
-    padding: 0 10px;
-    border: 1px solid var(--fcf-line-strong);
-    border-radius: var(--fcf-radius-control);
-    background: var(--fcf-surface);
-    color: var(--fcf-ink-faint);
-
-    &:focus-within {
-      border-color: var(--fcf-brand);
-    }
-
-    // Without a width of its own a text box asks for twenty characters and the strip wraps.
-    input {
-      flex: 1;
-      width: 0;
-      min-width: 0;
-      border: 0;
-      outline: 0;
-      background: none;
-      color: var(--fcf-ink);
-      font: inherit;
-    }
-  }
-}
-
 .body {
   flex: 1;
   min-height: 0;
   overflow: auto;
   scrollbar-gutter: stable;
-  background: var(--fcf-surface);
 }
 
 .head,
@@ -104,24 +42,30 @@
 }
 
 .head {
+  @include rule.inset(100%);
+
+  --rule: var(--fcf-line-strong);
+
   position: sticky;
   top: 0;
   z-index: 2;
   height: 32px;
-  border-bottom: 1px solid var(--fcf-line);
-  background: var(--fcf-surface);
+  background-color: var(--fcf-surface);
   color: var(--fcf-ink-soft);
   font-size: 0.8rem;
   font-weight: 500;
 }
 
 .round {
+  @include rule.inset(100%);
+
+  --rule: var(--fcf-line);
+
   min-height: 42px;
-  border-bottom: 1px solid var(--fcf-line);
 
   &:hover,
   &.open {
-    background: var(--fcf-surface-sunken);
+    background-color: var(--fcf-hover);
   }
 
   button.names {
@@ -131,7 +75,6 @@
     border: 0;
     background: none;
     color: inherit;
-    font: inherit;
     text-align: left;
     cursor: pointer;
 
@@ -156,7 +99,6 @@
     white-space: nowrap;
   }
 
-  // The name gives way before the tag that says it was a token.
   .who {
     display: flex;
     align-items: center;
@@ -205,10 +147,8 @@
   }
 }
 
-// The records of the open round hang from it, set in from the margin.
 .inside {
   margin-left: calc(var(--fcf-gutter) + 6px);
-  border-bottom: 1px solid var(--fcf-line-strong);
   border-left: 2px solid var(--fcf-line-strong);
 
   .cut {
@@ -232,12 +172,6 @@
     --inner: 16px minmax(0, 1fr);
   }
 
-  .filters {
-    padding-inline: 14px;
-  }
-
-  // On a phone the line says what was done; how many records and the code of the round stay
-  // one tap away, inside it.
   .head,
   .round .id,
   .round .end,
@@ -246,7 +180,7 @@
   }
 
   .round {
-    padding: 6px 14px;
+    padding: 6px var(--fcf-gutter);
 
     .who {
       grid-column: 2;
@@ -259,6 +193,6 @@
   }
 
   .inside {
-    margin-left: 14px;
+    margin-left: var(--fcf-gutter);
   }
 }

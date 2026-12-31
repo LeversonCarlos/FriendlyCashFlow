@@ -16,7 +16,6 @@ import { RowAction, RowActions } from '../../shared/row-actions';
 import { SEARCH_PATH, searchParams } from '../entries/search-link';
 import { CategoryDialog, CategoryDraft } from './category-dialog';
 
-/** The names expenses and income are filed under, in a tree: "Moradia" holds "Energia" and "Aluguel". */
 @Component({
   selector: 'fcf-categories-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -33,7 +32,7 @@ import { CategoryDialog, CategoryDraft } from './category-dialog';
     .columns {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 16px;
+      gap: 0 40px;
       align-items: start;
     }
     @include viewport.medium-down {
@@ -41,49 +40,36 @@ import { CategoryDialog, CategoryDraft } from './category-dialog';
         grid-template-columns: minmax(0, 1fr);
       }
     }
-    // Side by side, each list scrolls on its own and the page stays put: walking down the
-    // expenses does not take the income out of sight. Stacked, on a phone, the page scrolls.
     @media (min-width: 960px) and (min-height: 540px) {
       .screen-body {
         display: flex;
         flex-direction: column;
         overflow: hidden;
       }
-      .page {
-        display: flex;
-        flex: 1;
-        flex-direction: column;
-        min-height: 0;
-      }
       .columns {
         flex: 1;
         grid-template-rows: minmax(0, 1fr);
         min-height: 0;
       }
-      .panel {
+      .section {
         display: flex;
         flex-direction: column;
         max-height: 100%;
-        overflow: hidden;
+        margin-bottom: 0;
       }
-      .panel-head {
+      .section-head {
         flex: none;
-        padding-bottom: 8px;
-        border-bottom: 1px solid var(--fcf-line);
       }
       .list {
         flex: 1;
         min-height: 0;
         overflow-y: auto;
-        scrollbar-gutter: stable;
       }
     }
     .list > li {
-      min-height: 46px;
+      min-height: 44px;
       padding-block: 3px;
-      padding-right: 6px;
     }
-    // Each level steps in, with a rule down the side tying children to their parent.
     .name {
       padding-left: calc(var(--level) * 22px);
     }
@@ -150,8 +136,6 @@ export class CategoriesPage {
     else void this.remove(category);
   }
 
-  /** A click on the line. */
-  /** Every entry the category ever had. */
   protected entriesOf(category: Category): Params {
     return searchParams({ type: category.type, categoryId: category.id, period: 'everything' });
   }

@@ -1,20 +1,3 @@
-.panel {
-  margin-bottom: 16px;
-  padding: 20px 22px;
-}
-
-.intro ul {
-  margin: 8px 0 0;
-  padding-left: 18px;
-}
-
-h2 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-// What is in force, as pairs of name and value: the name narrow, the value where the eye lands.
 dl {
   display: grid;
   gap: 6px;
@@ -50,14 +33,11 @@ dl {
   margin-top: 16px;
 }
 
-// The steps are Material's; the panel gives them its own edges.
 .steps {
-  padding: 6px 0;
-
   mat-stepper {
+    margin-inline: -24px;
     background: none;
-    // The step in view is said by its number and its open content: the band Material lays
-    // across the whole panel on focus says it a third time, louder than the content.
+    // Material paints the whole header on focus.
     --mat-stepper-header-focus-state-layer-color: transparent;
   }
 
@@ -77,8 +57,6 @@ dl {
   }
 }
 
-// A provider is a choice with consequences: its name, what it costs, what it does with the text
-// and the page where it says so, read together before ticking.
 .providers {
   display: grid;
   gap: 4px;
@@ -121,8 +99,4 @@ dl {
     gap: 4px;
     overflow-wrap: anywhere;
   }
-}
-
-.uses .list > li {
-  padding-inline: 0;
 }

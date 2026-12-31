@@ -2,12 +2,6 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-/**
- * Walks an account that already has data and saves a picture of every screen, under the names
- * the guide (guide.pt-BR.json) refers to. Nothing is saved or changed in the account: forms are
- * opened, filled and cancelled, and the two flows that end in a recording (checking a card
- * statement, undoing a round) are taken only as far as their preview.
- */
 const email = process.env.FCF_EVIDENCE_EMAIL;
 const password = process.env.FCF_EVIDENCE_PASSWORD;
 const folder = join(__dirname, '..', 'evidence', 'screens');
@@ -18,7 +12,6 @@ let page: Page;
 
 async function settle() {
   await page.waitForLoadState('networkidle');
-  // Charts draw themselves in; the picture is taken once they stand still.
   await page.waitForTimeout(1200);
 }
 
@@ -49,11 +42,9 @@ async function signIn(tab: Page, button: string) {
   await tab.waitForURL((url) => !url.pathname.startsWith('/sign-in'));
 }
 
-/** Closes whatever is open on top of the screen without saving it. */
 async function dismiss() {
   const dialogs = page.getByRole('dialog');
   await page.keyboard.press('Escape');
-  // Esc closes a form unless a list inside it took the key; only then is the button needed.
   const closed = await expect(dialogs)
     .toHaveCount(0, { timeout: 2000 })
     .then(() => true)
@@ -85,7 +76,6 @@ test('every screen of the guide', async ({ browser }) => {
     await open('/');
     await shot('inicio');
 
-    // The menu folded to its icons, with the tip that names one of them.
     await page.getByRole('button', { name: 'Recolher o menu' }).click();
     await page.getByRole('button', { name: 'Nova receita' }).hover();
     await page
@@ -104,7 +94,6 @@ test('every screen of the guide', async ({ browser }) => {
     await shot('seletor-de-mes');
     await page.keyboard.press('Escape');
 
-    // The headings of description, category and account filter the lines, as in a spreadsheet.
     await page.getByRole('button', { name: /^Contas:/ }).click();
     await shot('filtro-de-contas');
     await page.keyboard.press('Escape');
@@ -129,7 +118,6 @@ test('every screen of the guide', async ({ browser }) => {
     await page.keyboard.press('Escape');
     await dismiss();
 
-    // Everything the form can show at once: paid, and repeating.
     await page.keyboard.press('d');
     const full = page.getByRole('dialog');
     await full.getByRole('combobox', { name: 'Descrição' }).fill('Seguro do carro');
@@ -156,7 +144,6 @@ test('every screen of the guide', async ({ browser }) => {
     await open('/search?text=Mercado');
     await shot('busca');
 
-    // The head of a column filters like a spreadsheet: what has a match, and how many.
     await page.getByRole('button', { name: /^Categorias:/ }).click();
     await shot('busca-filtro-de-coluna');
     await page.keyboard.press('Escape');
@@ -172,13 +159,14 @@ test('every screen of the guide', async ({ browser }) => {
   });
 
   await test.step('cards', async () => {
-    await open('/cards');
-    // The picture is of an invoice with something to pay: the latest one that has it.
     const pay = page.getByRole('button', { name: 'Pagar fatura' });
-    for (let back = 0; back < 6 && !(await pay.isEnabled().catch(() => false)); back++) {
-      await page.getByRole('button', { name: 'Mês anterior' }).click();
-      await page.waitForLoadState('networkidle');
-      await page.waitForTimeout(400);
+    const today = new Date();
+    for (let back = 0; back < 6; back++) {
+      const month = new Date(today.getFullYear(), today.getMonth() - back, 1);
+      await open(
+        `/cards?m=${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, '0')}`,
+      );
+      if (await pay.isEnabled().catch(() => false)) break;
     }
     await shot('cartoes');
 
@@ -188,30 +176,40 @@ test('every screen of the guide', async ({ browser }) => {
       await dismiss();
     }
 
+    const lines = await page.locator('.ledger .line').evaluateAll((rows) =>
+      rows.map((row) => ({
+        text: row.querySelector('.words')?.textContent?.trim() ?? '',
+        value: row.querySelector('.value')?.textContent?.match(/[\d.]+,\d\d/)?.[0] ?? '',
+        income: !!row.querySelector('.value.income'),
+      })),
+    );
+    const [year, month] = new URL(page.url()).searchParams.get('m')!.split('-');
+    const statement = lines
+      .slice(1)
+      .map(({ text, value, income }) => `03/${month}/${year} ${text} ${income ? '-' : ''}${value}`);
+    statement.push(`05/${month}/${year} POSTO EXEMPLO 180,00`);
+    const before = new Date(Number(year), Number(month) - 2, 20).toLocaleDateString('pt-BR');
+    statement.unshift(`Vencimento ${before}`);
+
     await page.getByRole('button', { name: 'Conferir fatura' }).click();
-    const check = page.getByRole('dialog');
+    const check = page.getByRole('dialog').first();
     await shot('conferir-fatura');
-    // A made-up statement: reading it only proposes, and the proposal is thrown away.
-    const now = new Date();
-    const day = (date: number) =>
-      `${String(date).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
     await check
       .getByRole('textbox', { name: 'Ou cole aqui o texto da fatura' })
-      .fill(
-        [
-          `${day(3)} SUPERMERCADO EXEMPLO 234,90`,
-          `${day(5)} POSTO EXEMPLO 180,00`,
-          `${day(8)} FARMACIA EXEMPLO 2/3 59,90`,
-          `${day(12)} PAGAMENTO RECEBIDO -500,00`,
-        ].join('\n'),
-      );
+      .fill(statement.join('\n'));
     await check.getByRole('button', { name: 'Ler fatura' }).click();
-    await check
-      .getByText('Total do extrato')
-      .waitFor({ timeout: 15_000 })
-      .catch(() => undefined);
+    await check.getByRole('button', { name: 'Conferir essa' }).waitFor({ timeout: 15_000 });
+    await shot('conferir-fatura-outra');
+    await check.getByRole('button', { name: 'É esta mesmo' }).click();
+    await check.getByRole('columnheader', { name: 'Vai ficar' }).waitFor({ timeout: 15_000 });
     await shot('conferir-fatura-revisao');
-    await check.getByRole('button', { name: /^(Cancelar|Fechar)$/ }).click();
+    await check.getByRole('button', { name: 'Editar POSTO EXEMPLO' }).click();
+    const line = page.getByRole('dialog').last();
+    await line.getByRole('button', { name: 'Adicionar regra' }).click();
+    await shot('conferir-fatura-regras');
+    await line.getByRole('button', { name: 'Cancelar' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(1);
+    await check.getByRole('button', { name: 'Cancelar' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
@@ -221,9 +219,9 @@ test('every screen of the guide', async ({ browser }) => {
     await open('/recurrences');
     await shot('recorrencias');
 
-    const review = page.getByRole('button', { name: 'Revisar' }).first();
-    if (await review.isVisible().catch(() => false)) {
-      await review.click();
+    const series = page.locator('li.opens').first();
+    if (await series.isVisible().catch(() => false)) {
+      await series.click();
       await shot('revisar-serie');
       await dismiss();
     }
@@ -237,11 +235,7 @@ test('every screen of the guide', async ({ browser }) => {
     await page.keyboard.press('Escape');
 
     for (const [report, name] of [
-      ['years', 'relatorio-ano-a-ano'],
       ['categories', 'relatorio-categorias'],
-      ['compare', 'relatorio-comparar'],
-      ['seasonality', 'relatorio-sazonalidade'],
-      ['recurring', 'relatorio-custos-fixos'],
       ['budget', 'relatorio-orcamento'],
       ['netWorth', 'relatorio-patrimonio'],
       ['commitments', 'relatorio-compromissos'],
@@ -250,9 +244,18 @@ test('every screen of the guide', async ({ browser }) => {
       await shot(name);
     }
 
-    await open('/reports?report=categories');
-    await page.getByRole('button', { name: 'Ano a ano', exact: true }).last().click();
-    await shot('relatorio-peso-na-renda');
+    for (const [report, name] of [
+      ['cashflow', 'relatorio-fluxo-por-ano'],
+      ['categories', 'relatorio-categorias-por-ano'],
+    ]) {
+      await open(`/reports?report=${report}`);
+      await page.getByRole('button', { name: 'Período' }).click();
+      await page.getByRole('button', { name: 'Últimos 3 anos' }).click();
+      await page.waitForLoadState('networkidle');
+      await page.getByRole('button', { name: 'Agrupar' }).click();
+      await page.getByRole('menuitemradio', { name: 'Por ano' }).click();
+      await shot(name);
+    }
   });
 
   await test.step('registers and import', async () => {
@@ -265,7 +268,6 @@ test('every screen of the guide', async ({ browser }) => {
   });
 
   await test.step('settings and the audit trail', async () => {
-    // The three steps that set the language model, up to where a key would be typed.
     await open('/settings?section=assistant');
     const setUp = page.getByRole('button', { name: 'Configurar' });
     if (await setUp.isVisible().catch(() => false)) {
@@ -319,7 +321,6 @@ test('every screen of the guide', async ({ browser }) => {
     await open('/entries');
     await shot('celular-lancamentos');
 
-    // The two menus of the bar at the bottom: what to record, and the rest of the screens.
     const bar = page.getByRole('navigation', { name: 'Navegação principal' }).last();
     await bar.getByRole('button', { name: 'Novo lançamento' }).click();
     await shot('celular-novo');
@@ -333,7 +334,6 @@ test('every screen of the guide', async ({ browser }) => {
   await inEnglish(browser);
 });
 
-/** The language follows the browser, so English is taken with a browser set to it. */
 async function inEnglish(browser: Browser) {
   const context = await browser.newContext({
     locale: 'en-US',

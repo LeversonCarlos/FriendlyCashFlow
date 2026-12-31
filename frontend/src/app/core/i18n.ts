@@ -26,10 +26,6 @@ class TranslationFiles implements TranslocoLoader {
   }
 }
 
-/**
- * Texts in pt-BR and en-US, switched at run time. The dictionary of the chosen language is
- * loaded before the first screen is drawn, so no key ever flashes on screen.
- */
 export function provideI18n(): EnvironmentProviders {
   return makeEnvironmentProviders([
     provideTransloco({

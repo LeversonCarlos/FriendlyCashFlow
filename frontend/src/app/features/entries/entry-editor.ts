@@ -8,24 +8,18 @@ import { suggestedDate } from './suggested-date';
 
 export type EntryKind = EntryType | 'transfer';
 
-/** What the screen in view is about: where an entry added from it starts. */
 export interface EntryContext {
-  /** The one account the screen is showing, when it is showing one. */
   accountId?: number | null;
-  /** The period the screen is showing. */
   range?: Pick<DateRange, 'from' | 'to'>;
 }
 
 export interface EntryDraft extends EntryContext {
   type: EntryType;
-  /** The entry being changed; absent for a new one. */
   entry?: Entry;
-  /** The day asked for; without it the form suggests one from the period and the account. */
   date?: IsoDate;
 }
 
 export interface TransferDraft {
-  /** The transfer being changed; absent for a new one. */
   transferId?: string | null;
   fromAccountId?: number | null;
   toAccountId?: number | null;
@@ -33,20 +27,12 @@ export interface TransferDraft {
   date?: IsoDate;
 }
 
-/**
- * Opens the form that fits what is being recorded, from anywhere in the application: one for
- * an expense or an income, another for money that only moves between two accounts.
- */
 @Injectable({ providedIn: 'root' })
 export class EntryEditor {
   private readonly dialog = inject(MatDialog);
   private readonly catalog = inject(Catalog);
   private context: (() => EntryContext) | null = null;
 
-  /**
-   * Called while a screen is being built. Whatever adds an entry while that screen is in view
-   * (its own buttons, the menu, the plus of a phone, a shortcut) starts from what it shows.
-   */
   startFrom(context: () => EntryContext): void {
     this.context = context;
     inject(DestroyRef).onDestroy(() => {
@@ -86,9 +72,7 @@ export class EntryEditor {
     );
   }
 
-  /** Resolves to true when something was saved or removed. Every screen is then told to refresh. */
   private async open<D>(
-    // Loaded on demand: the forms are not needed to draw the first screen.
     load: () => Promise<new (...args: never[]) => unknown>,
     data: D,
     width: string,

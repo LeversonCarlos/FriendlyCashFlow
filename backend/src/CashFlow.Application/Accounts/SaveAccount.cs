@@ -53,11 +53,6 @@ internal static class AccountRules
          throw Errors.Conflict("Já existe uma conta com este nome.");
    }
 
-   /// <summary>
-   /// An account taken out of use takes no new entry: what it has is read, changed where it is and
-   /// brought back by an import or an undo, and nothing else is written to it.
-   /// </summary>
-   /// <param name="field">The field of the request that named the account.</param>
    public static Account InUse(this Account? account, string field)
    {
       if (account is null) throw Errors.Validation(field, "Conta não encontrada.");

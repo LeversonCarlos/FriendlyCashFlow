@@ -1,65 +1,62 @@
 # Cash Flow - Installation
 [GoBack](../README.md)  
 
-## What you need
-Which tools depends on how you want to run it. With Docker, the first two are enough.
+## Requirements
 
-| Tool | Needed for | Where to get it | To check it is there |
+| Tool | Needed for | Download | Check |
 | --- | --- | --- | --- |
-| Git | getting the sources | https://git-scm.com/downloads | `git --version` |
-| Docker, with Compose | running with Docker | [Docker Desktop](https://docs.docker.com/get-started/get-docker/) on Windows and macOS (Compose comes with it); on Linux, [Docker Engine](https://docs.docker.com/engine/install/) and its Compose plugin | `docker compose version` |
+| Git | all | https://git-scm.com/downloads | `git --version` |
+| Docker, with Compose | Docker | [Docker Desktop](https://docs.docker.com/get-started/get-docker/) on Windows and macOS; [Docker Engine](https://docs.docker.com/engine/install/) and its Compose plugin on Linux | `docker compose version` |
 | .NET SDK 10 | running from the sources | https://dotnet.microsoft.com/download/dotnet/10.0 | `dotnet --version` |
 | Node.js 22 | running from the sources | https://nodejs.org/en/download | `node --version` |
-| SQL Server | running from the sources | [Express or Developer edition](https://www.microsoft.com/sql-server/sql-server-downloads), both free; LocalDB, which comes with Visual Studio, is enough | |
-
-Without Git, the sources can also be downloaded as a zip from the **Code** button of the repository on GitHub.
+| SQL Server | running from the sources | [Express or Developer edition](https://www.microsoft.com/sql-server/sql-server-downloads), or LocalDB | |
 
 ## With Docker
-The application and a SQL Server of its own (Express edition) come up together.
+Runs the application and a SQL Server Express.
 
 1. **Get the sources.**
    ``` shell
    git clone https://github.com/LeversonCarlos/FriendlyCashFlow.git
    cd FriendlyCashFlow/.docker
    ```
-2. **Make your settings file** from the example. On Windows PowerShell the command is `Copy-Item .env.example .env`.
+2. **Create the settings file** (`Copy-Item .env.example .env` on PowerShell).
    ``` shell
    cp .env.example .env
    ```
-3. **Choose the database password**: open `.env` in any editor and fill in `FCF_DB_PASSWORD`. SQL Server asks for at least 8 characters with upper case, lower case and digits; use letters and digits only. Nothing else in the file has to change.
-4. **Bring it up**, with Docker running. The first time takes a few minutes: the image is built and SQL Server is downloaded.
+3. **Set `FCF_DB_PASSWORD`** in `.env`: at least 8 characters, letters and digits only, with upper case, lower case and digits.
+4. **Start it.** The first run takes a few minutes.
    ``` shell
    docker compose up -d
    ```
-5. **Open http://localhost:8080 and create the first account**: **Create account** on the sign-in screen asks for a name, an e-mail and a password, and you are in.
+5. **Open http://localhost:8080** and choose **Create account**.
 
-There is no account that comes with the installation and no mail is sent (the e-mail is only the name you sign in with), so there is no mail server to set up; for the same reason a forgotten password cannot be recovered by mail yet. The workspace starts with a wallet and a checking account, in the currency of your language.
+No e-mail is ever sent, so a forgotten password cannot be recovered yet.
 
-Later on, from the same `.docker` folder:
+From the same `.docker` folder:
 
 | To | Run |
 | --- | --- |
-| stop it, keeping the data | `docker compose down` |
-| start it again | `docker compose up -d` |
-| update to the newest version | `git pull`, then `docker compose up -d --build` |
-| see what the application is saying | `docker compose logs -f` |
+| stop, keeping the data | `docker compose down` |
+| start again | `docker compose up -d` |
+| update | `git pull`, then `docker compose up -d --build` |
+| read the logs | `docker compose logs -f` |
 
-What `.env` holds:
+Settings in `.env`:
 
 | Variable | What it is |
 | --- | --- |
-| `FCF_DB_PASSWORD` | Password of the database, used only between the two containers. Required. |
-| `ACCEPT_EULA` | `Y` accepts the license of SQL Server, which the database container asks for. |
-| `FCF_PORT` | Port of the machine where the application answers. Default `8080`. |
-| `FCF_ALLOW_REGISTRATION` | `false` closes the creation of new accounts. Default `true`. |
-| `FCF_TIME_ZONE` | Where "today" is decided. Default `America/Sao_Paulo`. |
+| `FCF_DB_PASSWORD` | Database password. Required. |
+| `ACCEPT_EULA` | `Y` accepts the SQL Server license. |
+| `FCF_PORT` | Port of the application. Default `8080`. |
+| `FCF_ALLOW_REGISTRATION` | `false` blocks new accounts. Default `true`. |
+| `FCF_TIME_ZONE` | Time zone of the server. Default `America/Sao_Paulo`. |
 
-Two volumes keep what must survive: `db-data` (the database) and `app-data` (the key the application made for itself on the first start, which signs the sessions and protects the keys of AI providers it stores). Back up both.
+Back up both volumes: `db-data` (database) and `app-data` (the key that signs sessions and encrypts AI provider keys).
 
-The SQL Server image is built for x86-64 only. On an ARM machine, use a SQL Server you have somewhere else, as below.
+The SQL Server image is x86-64 only. On ARM, use an external SQL Server.
 
-### The image alone, with a SQL Server you already have
-From the root of the repository, because the image is made of `backend` and `frontend`:
+### With an existing SQL Server
+From the root of the repository:
 
 ``` shell
 docker build -f .docker/Dockerfile -t friendly-cash-flow .
@@ -69,102 +66,94 @@ docker run -d --name friendly-cash-flow -p 8080:8080 -v fcf-data:/data \
   friendly-cash-flow
 ```
 
-What stays out of the build is listed in `.docker/Dockerfile.dockerignore`, which BuildKit reads (the builder of Docker since version 23).
-
-The container speaks plain HTTP on 8080. To publish it, put it behind a proxy that terminates TLS and set `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`, so that the application knows the original request was HTTPS.
+The container serves plain HTTP on 8080. To publish it, use a proxy that terminates TLS and set `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`.
 
 ## From the sources
-You need the .NET SDK 10, Node.js 22 and a SQL Server from [the table above](#what-you-need).
-
-- **Clone this repo** to your local machine using 
+- **Clone the repository**
    ``` shell
    git clone https://github.com/LeversonCarlos/FriendlyCashFlow.git
    ```
-- **Run the API** on http://localhost:5080 with 
+- **Run the API** (http://localhost:5080)
    ``` shell
    cd backend
    dotnet run --project src/CashFlow.Api
    ```
-   In Development it creates the `FriendlyCashFlow` database on `(localdb)\MSSQLLocalDB` and signs sessions with a key it makes on the first start and keeps in the profile of whoever runs it (`FriendlyCashFlow/development.key` under the local application data folder).
-- **Run the frontend** on http://localhost:4200 with 
+   In Development it creates the `FriendlyCashFlow` database on `(localdb)\MSSQLLocalDB` and a signing key in the local application data folder (`FriendlyCashFlow/development.key`).
+- **Run the frontend** (http://localhost:4200)
    ``` shell
    cd frontend
    npm ci
    npm start
    ```
-   It forwards `/api`, `/docs` and `/openapi` to the API.
 
-Open http://localhost:4200, create an account (it is ready at once: nothing is mailed) and, if you have a history to bring, use **Importar** with a CSV in the layout that screen describes. The API reference is at http://localhost:4200/docs.
+The API reference is at http://localhost:4200/docs. Existing data can be imported from a CSV in **Settings → Import and export**.
 
-## Customize application settings
-The settings are in [`backend/src/CashFlow.Api/appsettings.json`](../backend/src/CashFlow.Api/appsettings.json). Outside Development, two of them are required and neither has a default:
+## Settings
+In [`backend/src/CashFlow.Api/appsettings.json`](../backend/src/CashFlow.Api/appsettings.json). Two are required outside Development:
 
 | Setting | Environment variable |
 | --- | --- |
 | Connection string | `ConnectionStrings__Default` |
-| Key that signs the sessions and protects what is stored encrypted (32 characters or more, random) | `Auth__JwtSecret`, or `Auth__JwtSecretFile` with the path of a file where the installation keeps a key it makes for itself (the Docker image sets it to `/data/session.key`) |
+| Signing and encryption key (random, 32 characters or more) | `Auth__JwtSecret`, or `Auth__JwtSecretFile` with the path of a file where the application creates one (`/data/session.key` in the Docker image) |
 
-Changing that key ends every session and makes the stored keys of AI providers unreadable: they have to be registered again.
+Changing the key ends every session, and AI provider keys have to be registered again.
 
-The others have defaults:
-- **Database**: whether the migrations run when the API starts
-- **Auth**: session and refresh lifetimes, password length, lockout after failed attempts, and `Auth__AllowRegistration`
-- **Assistant**: the language model that reads statements on request (see below)
-- **Audit**: for how many months the audit trail keeps what an undo needs, `Audit__RetentionMonths`, default `12`; `0` keeps it forever. Who did what and when is never removed. Once a day the before and after of what is older are deleted, and a longer limit set later does not bring them back
-- **Compatibility**: the password salt of version 6 (`LegacyPasswordSalt`), needed for accounts created there to sign in, and whether the old hash is kept in step
+Optional:
+- **Database**: run the migrations on startup
+- **Auth**: session lifetimes, password length, lockout and `Auth__AllowRegistration`
+- **Assistant**: language model for statements (see below)
+- **Audit**: `Audit__RetentionMonths`, how long changes can be undone. Default `12`, `0` for no limit. The record of who changed what is always kept
+- **Compatibility**: `LegacyPasswordSalt` of version 6, and whether the legacy hash is kept in step
 - **RateLimiting**: requests per minute, per user or token and on the sign-in routes
-- **Cors**: origins allowed to call the API from a browser, when the frontend is served from somewhere else
+- **Cors**: allowed origins, when the frontend is hosted elsewhere
 
-## Keeping an installation to yourself
-The sources are open and whoever hosts them has everything. A published installation does not have to be open to the world, though: with `Auth__AllowRegistration=false` nobody can create an account, the sign-in screen says so and points to this repository, and the people who already have an account keep signing in. Create your account first, then close the door. Inviting someone into a workspace still works for people who already have an account.
+## Closing the registration
+With `Auth__AllowRegistration=false` nobody can create an account. Existing users keep signing in and can still be invited to workspaces. Create your own account first.
 
-## A language model, optional
-The application reads card statements by rules. When the rules do not understand a bank's file, a language model can read it instead, and only when the person asks for it on the screen, which names the host the text is sent to.
+## Language model (optional)
+Statements are read by rules. When the rules do not understand a file, the user can ask a language model to read it, and the screen shows the host the text is sent to.
 
-Each workspace sets its own in **Settings → Artificial intelligence**: the owner chooses a provider (Google Gemini, DeepSeek, OpenAI or Anthropic), pastes a key created at that provider and picks a model. The key is checked with the provider before it is stored, kept encrypted in the database, and never returned by the API: the screen shows only the host, the model, the last characters of the key and the day it was registered.
+Each workspace configures its own in **Settings → Artificial intelligence**: provider (Google Gemini, DeepSeek, OpenAI or Anthropic), key and model. The key is validated, stored encrypted and never returned by the API.
 
-For the whole installation instead of per workspace:
+To configure it for the whole installation:
 
 | Setting | Environment variable |
 | --- | --- |
-| Base address of a service that speaks OpenAI's chat protocol | `Assistant__Endpoint` |
-| Its key | `Assistant__ApiKey` |
-| The model | `Assistant__Model` |
-| Let owners point their workspace at any address (a local model, for instance) | `Assistant__AllowCustomEndpoint`, default `false` |
+| Base address of an OpenAI-compatible service | `Assistant__Endpoint` |
+| Key | `Assistant__ApiKey` |
+| Model | `Assistant__Model` |
+| Allow workspaces to use any address, such as a local model | `Assistant__AllowCustomEndpoint`, default `false` |
 
-`AllowCustomEndpoint` makes the server call an address a person typed. Turn it on only where every owner is someone you trust, such as your own machine or home server.
+With `AllowCustomEndpoint` the server calls addresses typed by users. Enable it only if you trust every workspace owner.
 
-## Coming from version 6
-Point `ConnectionStrings__Default` at the database of version 6 and set `Compatibility__LegacyPasswordSalt` to the salt that version used. The `v6_*` tables are kept as they are and the new ones, which carry no prefix, are created beside them. Each user keeps their password; on the first sign-in their data becomes a workspace.
+## Upgrading from version 6
+Point `ConnectionStrings__Default` at the existing database and set `Compatibility__LegacyPasswordSalt` to the salt used by version 6. The `v6_*` tables are unchanged and the new ones are created beside them. Users keep their passwords, and their data becomes a workspace on the first sign-in.
 
-## Serving everything from one process
-Publish the API and copy the frontend build (`frontend/dist/friendly-cash-flow/browser`) into its `wwwroot`. The release workflow does exactly that for every version tag (`v7.0.0`) and attaches the package to a GitHub release.
+## Hosting without Docker
+Publish the API and copy the frontend build (`frontend/dist/friendly-cash-flow/browser`) into its `wwwroot`, or use the package attached to each GitHub release.
 
-## Checking it
+## Tests
 ``` shell
 cd backend  && dotnet test            # unit tests, and integration tests against SQL Server
 cd frontend && npm run lint:format && npm run i18n:check && npm test && npm run build
 cd e2e      && npm ci && npm test     # needs the API and the frontend running
 ```
 
-The integration tests create and drop their own `Tests_*` databases on LocalDB, or on the server given in `FCF_TEST_SQLSERVER`.
+Integration tests create and drop `Tests_*` databases on LocalDB, or on the server in `FCF_TEST_SQLSERVER`.
 
-`npm run showcase` in `e2e/` records a made-up household through the API, takes the pictures of the README, films a minute of use on a phone (`phone-tour.gif`, the animation at the top) and joins the pictures into `tour.gif`; the two animations need `ffmpeg` on the PATH. All of it goes to `.docs/images` and is committed: nothing in it is real.
+Other scripts in `e2e/`:
 
-`npm run icons` in `e2e/` draws every icon file (the favicon, the icons of the installed application and the one Apple devices use) from the one drawing, `frontend/public/icons/icon.svg`. Run it after changing that drawing, and keep `shared/logo.ts` equal to it: the script refuses to go on when they differ.
+| Script | What it does |
+| --- | --- |
+| `npm run showcase` | updates the pictures and animations of `.docs/images` (needs `ffmpeg`) |
+| `npm run icons` | generates the icon files from `frontend/public/icons/icon.svg`, which must match `shared/logo.ts` |
+| `npm run evidence` | builds the user guide in PDF under `e2e/evidence/` (not versioned), with the account set in `e2e/.env.local` (`FCF_EVIDENCE_EMAIL`, `FCF_EVIDENCE_PASSWORD`) |
 
-`npm run evidence` in `e2e/` signs in with the account written in `e2e/.env.local` (`FCF_EVIDENCE_EMAIL`, `FCF_EVIDENCE_PASSWORD`), takes a picture of every screen and builds the user guide as a PDF under `e2e/evidence/`. That folder is never committed: the pictures show the data of whoever ran the capture.
-
-## Automation
+## Workflows
 | Workflow | When | What |
 | --- | --- | --- |
-| `pull-request.yml` | every pull request | backend build and tests, frontend formatting, dictionaries, tests and build, the container built and started with its database |
-| `release.yml` | every push to the release branch (`releases/v7`) | numbers the version by the run (`v7.0.x`), packages the API with the frontend inside, attaches it to a GitHub release and publishes it to the web app on Azure with the `AZURE_*` secrets of the repository; once the web app answers, opens the pull request of the branch into `main`, which waits for a person to approve and merge it |
-| `codeql.yml` | pushes, pull requests, weekly | security analysis of the C# and TypeScript |
+| `pull-request.yml` | pull requests | backend and frontend build and tests, and a container started with its database |
+| `release.yml` | pushes to `releases/v7` | versions the build (`v7.0.x`), creates the GitHub release, deploys to Azure with the `AZURE_*` secrets and opens a pull request into `main` |
+| `codeql.yml` | pushes, pull requests, weekly | security analysis of C# and TypeScript |
 
-For the release to open that pull request, the repository has to let workflows create one:
-Settings → Actions → General → Workflow permissions → "Allow GitHub Actions to create and approve
-pull requests". The workflow only creates it; it never approves or merges. A pull request opened
-this way does not start `pull-request.yml` or `codeql.yml` by itself: closing and reopening it does.
-
-GitHub reads workflows only from `.github/workflows`, so they stay there; the files of the container live in `.docker`.
+Opening the pull request requires Settings → Actions → General → Workflow permissions → "Allow GitHub Actions to create and approve pull requests". Checks do not start by themselves on it: close and reopen it to run them.

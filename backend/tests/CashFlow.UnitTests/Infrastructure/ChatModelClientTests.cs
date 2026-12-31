@@ -10,7 +10,6 @@ using Microsoft.Extensions.Options;
 
 namespace CashFlow.UnitTests.Infrastructure;
 
-/// <summary>The client of a language model against a service that is never real: what is asked, and what is made of each answer.</summary>
 public class ChatModelClientTests
 {
    private static readonly AssistantConnection Connection = new("https://ia.example.com/v1", "modelo-de-teste", "chave-de-teste");
@@ -34,7 +33,6 @@ public class ChatModelClientTests
       return (new ChatModelClient(new HttpClient(service), NullLogger<ChatModelClient>.Instance), service);
    }
 
-   /// <summary>The envelope of a chat completion around what the model wrote.</summary>
    private static string Completion(string content) =>
       JsonSerializer.Serialize(new { choices = new[] { new { message = new { role = "assistant", content } } } });
 
@@ -51,7 +49,6 @@ public class ChatModelClientTests
 
       using var sent = JsonDocument.Parse(service.Sent!);
       var root = sent.RootElement;
-      // Only what the protocol needs; no temperature, which some models refuse.
       Assert.Equal(["model", "messages", "response_format"], root.EnumerateObject().Select(x => x.Name));
       Assert.Equal(("modelo-de-teste", "json_object"), (root.GetProperty("model").GetString(), root.GetProperty("response_format").GetProperty("type").GetString()));
       Assert.Equal(
@@ -80,7 +77,6 @@ public class ChatModelClientTests
    [InlineData(HttpStatusCode.PaymentRequired, "", AssistantFailure.RateLimited)]
    [InlineData(HttpStatusCode.BadGateway, "<html>gateway</html>", AssistantFailure.Unreachable)]
    [InlineData(HttpStatusCode.BadRequest, """{"error":"bad"}""", AssistantFailure.Unreadable)]
-   // Gemini answers a bad key with 400 where the others answer 401: the words are what tell it apart.
    [InlineData(HttpStatusCode.BadRequest, """[{"error":{"code":400,"message":"API key not valid. Please pass a valid API key.","status":"INVALID_ARGUMENT"}}]""", AssistantFailure.Unauthorized)]
    [InlineData(HttpStatusCode.OK, "<html>gateway</html>", AssistantFailure.Unreadable)]
    [InlineData(HttpStatusCode.OK, """{"choices":[]}""", AssistantFailure.Unreadable)]
@@ -92,7 +88,6 @@ public class ChatModelClientTests
       var error = await Assert.ThrowsAsync<AssistantException>(() => client.AskAsync(Connection, "i", "c", CancellationToken.None));
 
       Assert.Equal(expected, error.Failure);
-      // What the service wrote may echo what was sent: none of it travels in the error.
       Assert.DoesNotContain("invalid key", error.ToString());
    }
 
@@ -181,7 +176,6 @@ public class AesSecretProtectorTests
       Assert.DoesNotContain("chave", cipher);
       Assert.DoesNotContain("chave", Encoding.Latin1.GetString(Convert.FromBase64String(cipher)));
       Assert.Equal("sk-chave-de-teste-0123456789", protector.Unprotect(cipher));
-      // The same secret never looks the same twice.
       Assert.NotEqual(cipher, protector.Protect("sk-chave-de-teste-0123456789"));
       Assert.Equal("", protector.Unprotect(protector.Protect("")));
    }

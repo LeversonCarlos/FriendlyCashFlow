@@ -1,11 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
 
-/**
- * The actions the dictionary has words for, written with a dash where the API writes a dot
- * ("entry-create" for `entry.create`). An action that is not here is shown as the API names it,
- * so a new one on the server never leaves a blank on screen.
- */
 const KNOWN = new Set([
   'entry-create',
   'entry-batch-create',
@@ -22,6 +17,7 @@ const KNOWN = new Set([
   'transfer-delete',
   'invoice-pay',
   'statement-apply',
+  'statement-rules',
   'import-csv',
   'budget-set',
   'recurrence-end',
@@ -46,20 +42,21 @@ const KNOWN = new Set([
 
 const slug = (action: string) => action.replace(/\./g, '-');
 
-/** Says in the language of the person what the audit trail records with technical names. */
 @Injectable({ providedIn: 'root' })
 export class AuditWords {
   private readonly i18n = inject(TranslocoService);
 
-  /** "Lançamento criado" for `entry.create`. */
   action(action: string): string {
     const key = slug(action);
     return KNOWN.has(key) ? this.i18n.translate('audit.actions.' + key) : action;
   }
 
-  /** What a round did, shortest first to say: "12 lançamentos criados, 3 lançamentos pagos". */
   summary(actions: { action: string; count: number }[]): string {
     return actions.map(({ action, count }) => this.counted(action, count)).join(', ');
+  }
+
+  facts(line: string | undefined): string[] {
+    return line?.split(' · ') ?? [];
   }
 
   private counted(action: string, count: number): string {

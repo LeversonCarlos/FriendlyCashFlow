@@ -1,71 +1,23 @@
 @use 'styles/viewport';
 
-.panel {
-  margin-bottom: 16px;
-}
-
-.total {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 12px 32px;
-  padding: 20px 24px;
-
-  .bar {
-    display: grid;
-    gap: 6px;
-  }
-
-  .meter {
-    height: 12px;
-    border-radius: 6px;
-  }
-
-  // On a phone: what was spent of how much, in one line over its bar.
-  @include viewport.phone {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
-    padding: 14px var(--fcf-gutter);
-
-    .figure {
-      flex-flow: row wrap;
-      align-items: baseline;
-      gap: 0 8px;
-
-      .label {
-        display: none;
-      }
-    }
-
-    .meter {
-      height: 10px;
-    }
-  }
-}
-
-// One set of columns for the head, for the categories with a ceiling and for the ones without:
-// what was spent, the ceiling, and two places for actions, each always in the same place.
 .lines-head,
 .line {
   --ceiling-inset: 9px;
   display: grid;
-  // In pixels: the head is set in a smaller size than the lines, and a column in em would not match.
+  // In pixels: the header has a smaller font, so ems would not match.
   grid-template-columns: minmax(0, 1fr) 112px 112px 76px;
   align-items: center;
   gap: 4px 14px;
-  padding: 10px 18px;
+  padding: 10px 0;
 }
 
-// The ceiling is a button with a frame: its head steps in as much as the frame does, so the
-// word sits over the figures.
 .lines-head .over-ceiling {
   padding-right: var(--ceiling-inset);
 }
 
 .lines-head {
-  background: var(--fcf-surface-sunken);
-  border-bottom: 1px solid var(--fcf-line);
-  border-radius: var(--fcf-radius-panel) var(--fcf-radius-panel) 0 0;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--fcf-line-strong);
 }
 
 .end {
@@ -75,7 +27,8 @@
 .line {
   border-top: 1px solid var(--fcf-line);
 
-  &:first-of-type {
+  .lines-head + &,
+  .section-head + & {
     border-top: 0;
   }
 
@@ -102,21 +55,20 @@
 .ceiling {
   padding: 6px calc(var(--ceiling-inset) - 1px);
   border: 1px dashed transparent;
-  border-radius: 8px;
+  border-radius: var(--fcf-radius-control);
   background: none;
   font-weight: 500;
   cursor: pointer;
 
   &:hover:enabled {
     border-color: var(--fcf-line-strong);
-    background: var(--fcf-surface-sunken);
+    background: var(--fcf-hover);
   }
 
   &:disabled {
     cursor: default;
   }
 
-  // No ceiling yet: the cell is an invitation to set one.
   &.unset {
     border-color: var(--fcf-line-strong);
     color: var(--fcf-brand);
@@ -129,62 +81,43 @@
   width: 100%;
   padding: 6px 8px;
   border: 1px solid var(--fcf-brand);
-  border-radius: 8px;
+  border-radius: var(--fcf-radius-control);
   background: var(--fcf-surface);
   color: inherit;
-  font: inherit;
   text-align: right;
 }
 
-// The actions end the line at its right edge, however many a line has to offer.
 .row-actions {
   justify-content: flex-end;
+  margin-right: -8px;
 }
 
-.add {
-  padding: 18px;
-
-  .add-fields {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
-    margin: 12px 0 8px;
-  }
+.add-fields {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+  margin-top: 14px;
 }
 
-// A phone: the category, what was spent of how much and the menu of the line on one row, with
-// the bar across under them and one short line of what is left.
 @include viewport.phone {
   .lines-head {
     display: none;
   }
 
   .line {
-    grid-template-columns: minmax(0, 1fr) auto auto 36px;
-    gap: 2px 4px;
-    padding: 8px 2px 10px var(--fcf-gutter);
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 5px 4px;
 
     .what {
       display: contents;
     }
 
     .name {
-      grid-area: 1 / 1;
-    }
-
-    .spent {
-      grid-area: 1 / 2;
-    }
-
-    .ceiling,
-    .inline {
-      grid-area: 1 / 3;
-    }
-
-    .inline {
-      width: 11ch;
+      grid-area: 1 / 1 / 2 / 3;
+      white-space: normal;
     }
 
     .row-actions {
-      grid-area: 1 / 4;
+      grid-area: 1 / 3;
+      margin-block: -6px;
     }
 
     .meter {
@@ -192,19 +125,41 @@
     }
 
     .meta {
-      grid-area: 3 / 1 / 4 / 4;
+      grid-area: 3 / 1;
+      font-size: 0.8rem;
+      white-space: nowrap;
     }
 
-    // With a ceiling, what matters under the bar is how far from it; the average of other
-    // months is for choosing a ceiling, where there is none yet.
+    .spent {
+      grid-area: 3 / 2;
+      font-size: 0.86rem;
+    }
+
+    .spent:not(:has(~ .ceiling, ~ .inline)) {
+      grid-column: 2 / 4;
+    }
+
+    .ceiling,
+    .inline {
+      grid-area: 3 / 3;
+      font-size: 0.86rem;
+    }
+
+    .inline {
+      width: 11ch;
+    }
+
+    .ceiling.unset {
+      margin-left: 10px;
+    }
+
     &.planned .average {
       display: none;
     }
   }
 
-  // "650,00 / 640,00": the ceiling follows what was spent, set apart by a stroke.
   .ceiling:not(.unset) {
-    padding-inline: 0 4px;
+    padding: 0;
 
     &::before {
       margin-right: 4px;
@@ -214,11 +169,7 @@
     }
   }
 
-  .add {
-    padding: 14px var(--fcf-gutter);
-  }
-
-  .add .add-fields {
+  .add-fields {
     grid-template-columns: minmax(0, 1fr);
   }
 }

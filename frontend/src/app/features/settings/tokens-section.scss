@@ -1,24 +1,20 @@
-.panel {
-  margin-bottom: 16px;
-}
-
-.intro,
-.secret,
-.new {
-  display: grid;
-  gap: 10px;
-  padding: 20px 22px;
-
-  ul {
-    margin: 0;
-    padding-left: 20px;
-  }
+.docs {
+  margin: 14px 0 0;
 }
 
 .secret {
-  border-color: var(--fcf-accent);
-  border-width: 2px;
+  display: grid;
+  gap: 10px;
   justify-items: start;
+
+  .section-head {
+    justify-self: stretch;
+    margin-bottom: 4px;
+  }
+
+  p {
+    margin: 0;
+  }
 
   .value {
     display: flex;
@@ -43,6 +39,7 @@
 }
 
 .fields {
+  margin-top: 14px;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1.4fr) minmax(0, 1fr) auto;
 
   @media (max-width: 799px) {

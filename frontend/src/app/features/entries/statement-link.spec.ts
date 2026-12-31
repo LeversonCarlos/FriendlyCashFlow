@@ -3,7 +3,6 @@ import { NO_CATEGORY } from '../../core/api/models';
 import { customRange, presetRange } from '../../core/format/ranges';
 import { StatementAsk, readStatement, statementParams } from './statement-link';
 
-/** The address as the router hands it to the statement: what is null is not in it. */
 const arrive = (ask: StatementAsk) =>
   readStatement(
     convertToParamMap(

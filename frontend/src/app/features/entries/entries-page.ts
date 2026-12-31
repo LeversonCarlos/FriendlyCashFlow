@@ -41,15 +41,8 @@ import { EntryRows } from './entry-rows';
 import { SEARCH_PATH, searchParams } from './search-link';
 import { readStatement, statementParams } from './statement-link';
 
-/** How many lines go on screen at a time: a statement of years is read a stretch at a time. */
 const STRETCH = 300;
 
-/**
- * The statement of a period, a month unless another is chosen: what came in and went out, day
- * by day, with the balance each day ended on. The switch of a line says whether it was paid. The headings of description,
- * category and account filter the lines the way a spreadsheet does. Finding entries across
- * months and changing many at once is the job of the search screen.
- */
 @Component({
   selector: 'fcf-entries-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -82,9 +75,7 @@ export class EntriesPage {
   private readonly asked = readStatement(inject(ActivatedRoute).snapshot.queryParamMap);
 
   protected readonly range = signal<DateRange>(this.asked.range);
-  /** Set while the statement is of exactly one month: the words of the screen say "month" then. */
   protected readonly oneMonth = computed(() => singleMonth(this.range()) !== null);
-  /** How much of its date each day of the list has to say. */
   protected readonly days = computed(() => {
     const { from, to } = this.range();
     if (this.oneMonth()) return 'day';
@@ -92,10 +83,6 @@ export class EntriesPage {
   });
   protected readonly accountIds = signal<number[]>([...this.asked.accountIds]);
   protected readonly search = SEARCH_PATH;
-  /**
-   * What these accounts were left owing or owed before the statement: it weighs on every balance
-   * of it, so the foot says how much and leads to the entries themselves.
-   */
   protected readonly openBefore = computed(() =>
     searchParams({
       status: 'pending',
@@ -104,21 +91,13 @@ export class EntriesPage {
       to: addDays(this.range().from, -1),
     }),
   );
-  /** The one account the statement is of, when it is of one. */
   protected readonly onlyAccount = computed(() =>
     this.accountIds().length === 1 ? this.catalog.account(this.accountIds()[0]) : undefined,
   );
-  // Category, description and paid or open leave lines out of what the month has; they do not
-  // change the month.
   protected readonly categoryIds = signal<number[]>([...this.asked.categoryIds]);
   protected readonly texts = signal<string[]>([]);
   protected readonly status = signal<EntryState>('all');
   protected readonly flow = new Loadable<MonthFlow>();
-  /**
-   * How the lines of the month on screen are spread over accounts, categories and descriptions.
-   * The filters offer what the month has, whatever is active today: in a month of years ago the
-   * accounts in use were others.
-   */
   protected readonly facets = signal<EntryFacets | null>(null);
   private facetsAsked = 0;
 
@@ -126,7 +105,6 @@ export class EntriesPage {
   protected readonly narrowed = computed(
     () => this.categoryIds().length > 0 || this.texts().length > 0 || this.status() !== 'all',
   );
-  /** The lines the filters of the columns keep. */
   protected readonly shown = computed(() => {
     if (!this.narrowed()) return this.entries();
     const texts = new Set(this.texts());
@@ -139,9 +117,7 @@ export class EntriesPage {
         (categories.size === 0 || this.inCategories(entry, categories)),
     );
   });
-  /** How many lines are on screen; the rest comes a stretch at a time. */
   private readonly limit = signal(STRETCH);
-  /** The lines on screen: whole days, so that the balance of the last one is the one it ended on. */
   protected readonly listed = computed(() => {
     const shown = this.shown();
     let end = this.limit();
@@ -152,10 +128,6 @@ export class EntriesPage {
   protected readonly shownSum = computed(() =>
     roundCents(this.shown().reduce((sum, entry) => sum + entry.signedValue, 0)),
   );
-  /**
-   * With lines left out, the balance of a day is still the one the account ended it with: the
-   * balance after the last line of that day, listed or not.
-   */
   protected readonly dayBalances = computed(() => {
     if (!this.narrowed()) return null;
     const balances = new Map<string, number>();
@@ -169,7 +141,6 @@ export class EntriesPage {
   protected readonly openCount = computed(() => this.shown().filter((entry) => !entry.paid).length);
 
   constructor() {
-    // Kept in the memory of this window alone: another tab has its own account and period.
     this.editor.startFrom(() => ({ accountId: this.onlyAccount()?.id, range: this.range() }));
     effect(() => {
       this.catalog.ledgerRevision();
@@ -181,15 +152,12 @@ export class EntriesPage {
       });
     });
 
-    // Each list is counted with the other filters on and without its own, as in a spreadsheet.
     effect(() => {
       this.catalog.ledgerRevision();
       const filter = this.filter();
       untracked(() => void this.countFacets(filter));
     });
 
-    // Period, accounts and categories stay in the address, so a reload or a shared link lands in
-    // the same place.
     effect(() => {
       void this.router.navigate([], {
         replaceUrl: true,
@@ -202,7 +170,6 @@ export class EntriesPage {
     });
   }
 
-  /** What is on screen, in the terms of the search: the period and the filters of the columns. */
   private readonly filter = computed<EntryFilter>(() => ({
     from: this.range().from,
     to: this.range().to,
@@ -212,7 +179,6 @@ export class EntriesPage {
     paid: this.status() === 'all' ? undefined : this.status() === 'paid',
   }));
 
-  /** A category answers for its subcategories; "no category" is a thing to tick like the others. */
   private inCategories(entry: Entry, wanted: ReadonlySet<number>): boolean {
     if (!entry.categoryId) return wanted.has(NO_CATEGORY) && !entry.transferId;
     for (let id: number | null | undefined = entry.categoryId; id;) {
@@ -222,7 +188,6 @@ export class EntriesPage {
     return false;
   }
 
-  /** Without the counts the filters still work: they list every account and category. */
   private async countFacets(filter: EntryFilter): Promise<void> {
     const asked = ++this.facetsAsked;
     const facets = await this.api.facets(filter).catch(() => null);

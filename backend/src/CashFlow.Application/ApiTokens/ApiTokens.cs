@@ -8,24 +8,15 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CashFlow.Application.ApiTokens;
 
-/// <param name="Prefix">First characters of the secret, to tell tokens apart.</param>
 public sealed record ApiTokenDto(
    long Id, string Name, string Prefix, bool CanWrite, string OwnerName,
    DateTime CreatedAt, DateTime? ExpiresAt, DateTime? LastUsedAt, bool Active);
 
-/// <param name="Secret">The token itself. Shown only now: it cannot be recovered later.</param>
 public sealed record ApiTokenCreatedDto(ApiTokenDto Token, string Secret);
 
-/// <summary>
-/// Issues a personal access token for scripts, integrations and AI agents. The token works only on
-/// the current workspace, reads or reads and writes, and never manages people, tokens or passwords.
-/// </summary>
-/// <param name="CanWrite">Allows creating and changing data, limited by the role of who creates the token.</param>
-/// <param name="ExpiresInDays">Validity in days; without it the token is valid until revoked.</param>
 [InteractiveOnly]
 public sealed record CreateApiTokenCommand(string Name, bool CanWrite = false, int? ExpiresInDays = null) : ICommand<ApiTokenCreatedDto>;
 
-/// <summary>Tokens of the current workspace: your own, or everyone's when you are an owner.</summary>
 [InteractiveOnly]
 public sealed record ListApiTokensQuery : IQuery<IReadOnlyList<ApiTokenDto>>;
 
@@ -101,10 +92,8 @@ internal static class ApiTokenMapper
    private static DateTime? Utc(DateTime? value) => value.HasValue ? DateTime.SpecifyKind(value.Value, DateTimeKind.Utc) : null;
 }
 
-/// <summary>Who an API token acts as.</summary>
 public sealed record ApiTokenIdentity(long TokenId, string TokenName, string UserId, string UserName, string ResourceId, WorkspaceRole Role);
 
-/// <summary>Resolves the secret presented by a client into the identity it acts as. Used by the API on every token request.</summary>
 public sealed class ApiTokenAuthenticator(IAppDbContext db, DateConvention dates)
 {
    public async Task<ApiTokenIdentity?> AuthenticateAsync(string secret, CancellationToken ct = default)
@@ -116,7 +105,7 @@ public sealed class ApiTokenAuthenticator(IAppDbContext db, DateConvention dates
       var token = await db.ApiTokens.FirstOrDefaultAsync(x => x.TokenHash == hash, ct);
       if (token is null || !token.IsUsable(now)) return null;
 
-      // The token never outranks its creator: if they were demoted or left the workspace, so was the token.
+      // A token never outranks its creator.
       var owner = await db.WorkspaceMembers.AsNoTracking()
          .Where(x => x.ResourceID == token.ResourceID && x.UserID == token.UserID)
          .Join(db.Users, m => m.UserID, u => u.UserID, (m, u) => new { m.Role, u.Text, u.RowStatus })

@@ -1,5 +1,3 @@
-/** The contract of the REST API (`/api/v1`), as described by its OpenAPI document. Dates travel as `yyyy-MM-dd`. */
-
 export type AccountType = 'general' | 'bank' | 'creditCard' | 'investment' | 'service';
 export type EntryType = 'expense' | 'income';
 export type RecurrenceType =
@@ -13,11 +11,9 @@ export interface Workspace {
   name: string;
   role: WorkspaceRole;
   current: boolean;
-  /** ISO 4217 code of the money the workspace is kept in: BRL, USD. */
   currency: string;
 }
 
-/** The currencies offered when choosing one. A workspace may be kept in another, set through the API. */
 export const CURRENCIES = ['BRL', 'USD', 'EUR', 'GBP'] as const;
 
 export interface Me {
@@ -76,7 +72,6 @@ export interface Entry {
   id: number;
   type: EntryType;
   text: string;
-  /** The date the entry counts on: the pay date once paid, the due date until then. */
   date: IsoDate;
   dueDate: IsoDate;
   payDate?: IsoDate | null;
@@ -86,7 +81,6 @@ export interface Entry {
   overdue: boolean;
   accountId?: number | null;
   accountText?: string | null;
-  /** False when the account was taken out of use: the entry is listed and counted nowhere. */
   accountActive?: boolean;
   categoryId?: number | null;
   categoryText?: string | null;
@@ -100,9 +94,7 @@ export interface Entry {
 
 export interface RecurrenceInput {
   type: RecurrenceType;
-  /** Number of occurrences; 0 means "until I end it". */
   count: number;
-  /** When true, the value is the total of the purchase and is split among the occurrences. */
   splitTotal: boolean;
 }
 
@@ -137,7 +129,6 @@ export interface MonthFlow {
 
 export interface EntryFilter {
   text?: string;
-  /** Whole descriptions to keep, as ticked in the list of the column. */
   texts?: string[];
   accountIds?: number[];
   categoryIds?: number[];
@@ -153,7 +144,6 @@ export interface EntryFilter {
 
 export type EntrySort = '-date' | 'date' | 'value' | '-value' | 'text' | '-text';
 
-/** Stands among the ids of categories for "entries without a category". */
 export const NO_CATEGORY = 0;
 
 export interface FacetCount {
@@ -166,19 +156,15 @@ export interface TextCount {
   count: number;
 }
 
-/** How the entries a search finds are spread over accounts, categories and descriptions. */
 export interface EntryFacets {
   accounts: FacetCount[];
-  /** Each category with its own entries, not those of its subcategories. */
   categories: FacetCount[];
   uncategorized: number;
-  /** The descriptions with the most entries; a long history has more than the list holds. */
   texts: TextCount[];
   paid: number;
   pending: number;
 }
 
-/** How a line stands, as something to filter by. */
 export type EntryState = 'all' | 'paid' | 'pending';
 
 export interface EntrySearchResult {
@@ -237,7 +223,6 @@ export interface PatternSuggestion {
   categoryId: number;
   categoryText?: string | null;
   count: number;
-  /** The value its latest entries repeat; absent when they differ. */
   usualValue?: number | null;
   lastAccountId?: number | null;
 }
@@ -261,13 +246,11 @@ export interface Recurrence {
   lastDueDate: IsoDate;
 }
 
-/** A page of the series that are over, and how many there are in all. */
 export interface EndedRecurrences {
   total: number;
   items: Recurrence[];
 }
 
-/** A bill that came almost every month of the last year and is not a series without end. */
 export interface FixedBillSuggestion {
   patternId: number;
   text: string;
@@ -276,9 +259,7 @@ export interface FixedBillSuggestion {
   categoryText?: string | null;
   accountId: number;
   accountText?: string | null;
-  /** In how many of the last twelve months it came. */
   months: number;
-  /** What its latest entry is worth: the value the next ones are scheduled with. */
   value: number;
   lastDueDate: IsoDate;
   recurrenceId?: number | null;
@@ -305,7 +286,6 @@ export interface Budget {
   remaining: number;
   ratio: number;
   lines: BudgetLine[];
-  /** How many months the period has: every ceiling is a monthly one, counted once for each. */
   months: number;
 }
 
@@ -317,7 +297,6 @@ export interface MonthTotals {
   net: number;
 }
 
-/** An account on the home screen: what it has today and what it will have when the month ends. */
 export interface DashboardAccount {
   id: number;
   text: string;
@@ -326,7 +305,6 @@ export interface DashboardAccount {
   forecast: number;
 }
 
-/** A category that went past its ceiling in the month. */
 export interface BudgetOver {
   categoryId: number;
   text: string;
@@ -334,59 +312,44 @@ export interface BudgetOver {
   spent: number;
 }
 
-/** Today on one screen. */
 export interface Dashboard {
   year: number;
   month: number;
-  /** Everything of the month, settled or not; `pending*` is the part still open. */
   figures: { income: number; expense: number; pendingIncome: number; pendingExpense: number };
-  /** What the active accounts hold today, and what they will hold at the end of the month. */
   balance: number;
   forecast: number;
   accounts: DashboardAccount[];
-  /** Open entries that fell due before today, oldest first. */
   overdue: Entry[];
-  /** Open entries that fall due from today through the next thirty days, soonest first. */
   upcoming: Entry[];
-  /** The twelve months that end on this one. */
   history: MonthTotals[];
-  /**
-   * The balance of the active accounts day by day, from today through the next thirty days, if
-   * everything open is settled on the day it is due. What is overdue weighs on the first day.
-   */
   ahead: { date: IsoDate; balance: number }[];
-  /** The ceilings of the month against what was spent; absent while no ceiling is set. */
   budget?: { budget: number; spent: number; ratio: number; over: BudgetOver[] } | null;
 }
 
 export interface CashflowReport {
-  /** `accumulated` sums the results since the first month; `balance` adds what there was before it. */
   months: (MonthTotals & { accumulated: number; balance: number })[];
   income: number;
   expense: number;
   net: number;
   averageIncome: number;
   averageExpense: number;
-  /** What every account held together before the first month of the report. */
   openingBalance: number;
+  averageFrom: IsoDate;
+  averageTo: IsoDate;
 }
 
-/** A budgeted category against the months of a period. */
 export interface BudgetReportLine {
   categoryId: number;
   categoryText: string;
   level: number;
   budget: number;
-  /** What was spent in each month of the report, subcategories included. */
   monthly: number[];
   average: number;
   monthsOver: number;
   excess: number;
-  /** False for a ceiling inside another budgeted category: a detail of it, left out of the totals. */
   counted: boolean;
 }
 
-/** What was spent in an expense category that no ceiling covers; without `categoryId`, with no category. */
 export interface BudgetUnplanned {
   categoryId?: number | null;
   categoryText: string;
@@ -394,7 +357,6 @@ export interface BudgetUnplanned {
   total: number;
 }
 
-/** The ceilings against what was spent, month by month. Ceilings have no history: the current ones. */
 export interface BudgetReport {
   months: { year: number; month: number }[];
   budget: number;
@@ -403,17 +365,20 @@ export interface BudgetReport {
   monthsOver: number;
   excess: number;
   lines: BudgetReportLine[];
-  /** The expenses outside every ceiling, the largest first. */
   unplanned: BudgetUnplanned[];
 }
+
+export type CategoryReportLine = 'category' | 'description';
 
 export interface CategoryReportItem {
   categoryId?: number | null;
   text: string;
+  categoryText?: string | null;
   hasChildren: boolean;
   total: number;
   share: number;
   cumulativeShare: number;
+  previous: number;
   monthlyAverage: number;
   monthly: number[];
 }
@@ -423,6 +388,12 @@ export interface CategoryReport {
   parentId?: number | null;
   parentText?: string | null;
   total: number;
+  previousTotal: number;
+  previousFrom: IsoDate;
+  previousTo: IsoDate;
+  folded: number;
+  averageFrom: IsoDate;
+  averageTo: IsoDate;
   months: { year: number; month: number }[];
   items: CategoryReportItem[];
 }
@@ -434,11 +405,27 @@ export interface NetWorthReport {
     balance: number;
     projected: number;
     byType: { type: AccountType; balance: number }[];
-    /** What came in and what went out in the month, settled, transfers left out. */
-    income: number;
-    expense: number;
   }[];
+  opening: number;
   change: number;
+  accounts: {
+    accountId: number;
+    text: string;
+    type: AccountType;
+    opening: number;
+    balance: number;
+  }[];
+}
+
+export interface YieldReport {
+  accounts: { id: number; text: string }[];
+  years: {
+    year: number;
+    months: number;
+    yield: number;
+    averageBalance: number;
+    rate?: number;
+  }[];
 }
 
 export interface Commitments {
@@ -446,14 +433,11 @@ export interface Commitments {
     year: number;
     month: number;
     income: number;
-    installments: number;
-    fixed: number;
-    oneOff: number;
+    expense: number;
     net: number;
   }[];
   income: number;
   expense: number;
-  installmentsRemaining: number;
 }
 
 export interface ImportResult {

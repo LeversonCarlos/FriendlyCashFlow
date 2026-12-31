@@ -1,6 +1,5 @@
 namespace CashFlow.Api.Hosting;
 
-/// <summary>Something the installation does on its own once a day, the first time shortly after it comes up.</summary>
 internal abstract class DailyService : BackgroundService
 {
    private static readonly TimeSpan StartupDelay = TimeSpan.FromSeconds(30);
@@ -19,10 +18,9 @@ internal abstract class DailyService : BackgroundService
       }
       catch (OperationCanceledException)
       {
-         // The host is shutting down.
+         // Shutting down.
       }
    }
 
-   /// <summary>One run. A failure is logged here and never thrown: the next day tries again.</summary>
    protected abstract Task RunAsync(CancellationToken ct);
 }

@@ -15,5 +15,5 @@ await app.InitializeDatabaseAsync();
 app.UseApi();
 app.Run();
 
-/// <summary>Entry point, exposed so the integration tests can host the API in memory.</summary>
+/// <summary>Exposed to the integration tests.</summary>
 public partial class Program;

@@ -21,7 +21,6 @@ import { Logo } from '../../shared/logo';
 
 const MIN_PASSWORD = 8;
 
-/** Signing in and signing up share one screen: the same fields, plus the name for who is new. */
 @Component({
   selector: 'fcf-sign-in',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -43,7 +42,6 @@ export class SignIn {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
-  /** Comes from the route: `sign-in` or `sign-up`. */
   readonly mode = input<'sign-in' | 'sign-up'>('sign-in');
   protected readonly registering = computed(() => this.mode() === 'sign-up');
 
@@ -57,20 +55,15 @@ export class SignIn {
   protected readonly showPassword = signal(false);
   protected readonly minPassword = MIN_PASSWORD;
   protected readonly project = PROJECT;
-  /**
-   * Whether this installation takes new accounts. Unknown until the server says: the offer to
-   * create one only shows once it is known to be open, so it never appears and then vanishes.
-   */
   protected readonly open = signal<boolean | null>(null);
 
   constructor() {
     void this.session
       .options()
       .then((options) => this.open.set(options.allowRegistration))
-      // A server that cannot say is treated as open: it is the one that refuses in the end.
+      // The server still refuses when registration is closed.
       .catch(() => this.open.set(true));
 
-    // The address of signing up leads nowhere on an installation that is closed.
     effect(() => {
       if (this.registering() && this.open() === false) void this.router.navigateByUrl('/sign-in');
     });

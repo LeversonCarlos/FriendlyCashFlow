@@ -8,8 +8,7 @@ using Microsoft.Extensions.Options;
 
 namespace CashFlow.Application.Identity;
 
-/// <summary>Signs a user in with e-mail and password.</summary>
-/// <remarks>Runs outside the unit of work because a failed attempt must still be counted.</remarks>
+/// <summary>Outside the unit of work: a failed attempt must still be counted.</summary>
 [Anonymous, WithoutTransaction]
 public sealed record LoginCommand(string Email, string Password) : ICommand<AuthResult>;
 
@@ -23,7 +22,6 @@ internal sealed class LoginHandler(
       var user = await FindUserAsync(request.Email, ct);
       if (user is null)
       {
-         // Same work and same answer as a wrong password, so the response does not reveal which e-mails exist.
          hasher.Hash(request.Password ?? string.Empty);
          throw InvalidCredentials();
       }
@@ -66,10 +64,7 @@ internal sealed class LoginHandler(
       }
    }
 
-   /// <summary>
-   /// Checks the password. A user of the previous version has only the legacy hash: when it matches,
-   /// the password is re-hashed with the current algorithm and the legacy hash is never consulted again.
-   /// </summary>
+   /// <summary>Users of version 6 only have the old hash, replaced on the first sign-in.</summary>
    private bool Matches(User user, UserCredential credential, string password)
    {
       if (credential.HasPassword) return hasher.Verify(credential.PasswordHash, password);

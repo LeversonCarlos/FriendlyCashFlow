@@ -6,7 +6,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CashFlow.Application.Entries;
 
-/// <summary>Removes many entries at once, atomically. Selecting one leg of a transfer removes the transfer.</summary>
 [RequireRole(WorkspaceRole.Editor)]
 public sealed record BulkDeleteEntriesCommand(IReadOnlyList<long> Ids) : ICommand<BulkResult>;
 

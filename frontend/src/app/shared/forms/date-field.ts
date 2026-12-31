@@ -12,15 +12,9 @@ import { fromIso, toIso } from '../../core/format/dates';
 import { Icon } from '../icon';
 import { SignalControl } from './signal-control';
 
-/**
- * A date, typed or picked from the calendar. The form receives it as `yyyy-MM-dd`, the format
- * the API speaks, whatever way it was written on screen.
- */
 @Component({
   selector: 'fcf-date-field',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  // The pieces of the calendar one by one, not its module: the module brings its own English
-  // labels with it, over the translated ones the application provides.
   imports: [
     MatDatepicker,
     MatDatepickerInput,
@@ -34,8 +28,6 @@ import { SignalControl } from './signal-control';
     :host {
       display: block;
     }
-    // The calendar opens from the front of the field, beside the date it changes: at the far
-    // end, a wide field left a gap between the two.
     mat-datepicker-toggle {
       --mat-icon-button-state-layer-size: 36px;
       margin: 0 2px 0 4px;
