@@ -70,6 +70,8 @@ export interface ParsedStatement {
   /** Lines of the file that did not look like a movement. */
   skipped: number;
   warnings: string[];
+  /** The due date the invoice prints, when it does. */
+  dueDate?: IsoDate;
 }
 
 export interface ReconcileRequest {
@@ -77,6 +79,10 @@ export interface ReconcileRequest {
   year: number;
   month: number;
   lines: StatementLine[];
+  /** The one the invoice prints: what says best which month it is of. */
+  dueDate?: IsoDate;
+  /** The person said it is the statement of this invoice: it is not asked again. */
+  confirmed?: boolean;
 }
 
 export type DecisionAction = 'create' | 'settle' | 'update' | 'remove' | 'ignore';
@@ -96,6 +102,8 @@ export interface StatementDecision {
   date?: IsoDate;
   /** Whether the entry ends up paid; left out, it does. */
   paid?: boolean;
+  /** The digits of the card on the statement: remembered, so the next one is known to be of this card. */
+  card?: string;
 }
 
 /** What a description of the statement means, for some values and days of the week. */
@@ -114,7 +122,7 @@ export interface StatementRule {
 export interface ReconciledLine {
   index: number;
   line: StatementLine;
-  status: 'matched' | 'new' | 'ambiguous' | 'ignored';
+  status: 'matched' | 'new' | 'ambiguous' | 'elsewhere' | 'ignored';
   reason?: 'payment';
   entry?: Entry;
   similarity?: number;
@@ -139,7 +147,21 @@ export interface ReconciledLine {
   };
   /** For an ambiguous line: the entries it could be. */
   candidates?: { entry: Entry; similarity: number }[];
+  /** For a line of another card that comes in the same invoice: that card. Its entry, if any, is there. */
+  owner?: { accountId: number; accountText: string };
   decision: StatementDecision;
+}
+
+/** Why the statement may not be the one of the invoice it was sent for. */
+export interface StatementDoubt {
+  /** It seems to be the invoice given here; or it has too little of what this one has recorded. */
+  reason: 'otherInvoice' | 'fewFound';
+  accountId: number;
+  accountText: string;
+  year: number;
+  month: number;
+  recorded: number;
+  found: number;
 }
 
 /** The statement set against the invoice. A proposal: nothing is recorded by asking for it. */
@@ -157,10 +179,12 @@ export interface StatementReconciliation {
     new: number;
     ambiguous: number;
     ignored: number;
+    elsewhere: number;
     statementTotal: number;
     invoiceTotal: number;
     difference: number;
   };
+  doubt?: StatementDoubt;
 }
 
 export interface ApplyRequest {

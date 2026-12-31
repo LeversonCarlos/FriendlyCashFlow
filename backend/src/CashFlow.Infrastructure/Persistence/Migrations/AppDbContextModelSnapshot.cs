@@ -957,6 +957,26 @@ namespace CashFlow.Infrastructure.Persistence.Migrations
                     b.ToTable("StatementAliases", (string)null);
                 });
 
+            modelBuilder.Entity("CashFlow.Domain.Statements.StatementCard", b =>
+                {
+                    b.Property<string>("ResourceID")
+                        .HasMaxLength(128)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(128)");
+
+                    b.Property<string>("Ending")
+                        .HasMaxLength(4)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(4)");
+
+                    b.Property<long>("AccountID")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("ResourceID", "Ending");
+
+                    b.ToTable("StatementCards", (string)null);
+                });
+
             modelBuilder.Entity("CashFlow.Domain.Statements.StatementRule", b =>
                 {
                     b.Property<long>("StatementRuleID")

@@ -5,7 +5,7 @@ namespace CashFlow.Application.Statements;
 /// <summary>An entry of the ledger that a statement line may correspond to.</summary>
 public sealed record LedgerCandidate(long Id, EntryType Type, decimal Value, string Text);
 
-/// <param name="Status"><c>matched</c>, <c>new</c>, <c>ambiguous</c> or <c>ignored</c>.</param>
+/// <param name="Status"><c>matched</c>, <c>new</c>, <c>ambiguous</c>, <c>elsewhere</c> or <c>ignored</c>.</param>
 /// <param name="ValueDiffers">Matched by description; the statement has another amount.</param>
 public sealed record LineMatch(
    int Index, string Status, long? EntryId = null, decimal Similarity = 0, bool ValueDiffers = false,
@@ -14,6 +14,7 @@ public sealed record LineMatch(
    public const string Matched = "matched";
    public const string New = "new";
    public const string Ambiguous = "ambiguous";
+   public const string Elsewhere = "elsewhere";
    public const string Ignored = "ignored";
 }
 
@@ -31,8 +32,10 @@ public static class StatementMatcher
    public const decimal SameThingOtherAmount = 0.6m;
 
    /// <param name="likeness">How much an entry of the given text is what the line is about, going by what the workspace knows.</param>
+   /// <param name="elsewhere">By position, the lines that are of another account: they only count here when they are clearly recorded here.</param>
    public static IReadOnlyList<LineMatch> Match(
-      IReadOnlyList<StatementLine> lines, IReadOnlyList<LedgerCandidate> entries, Func<StatementLine, string, decimal?>? likeness = null)
+      IReadOnlyList<StatementLine> lines, IReadOnlyList<LedgerCandidate> entries, Func<StatementLine, string, decimal?>? likeness = null,
+      Func<int, bool>? elsewhere = null)
    {
       var result = new LineMatch?[lines.Count];
       var tokensOfLine = lines.Select(x => StatementText.Tokens(x.Description)).ToArray();
@@ -62,6 +65,7 @@ public static class StatementMatcher
          if (result[line] is not null || !free.Remove(entry.Id)) continue;
          result[line] = new LineMatch(line, LineMatch.Matched, entry.Id, score);
       }
+      foreach (var line in open.Where(x => result[x] is null && elsewhere?.Invoke(x) == true)) result[line] = new LineMatch(line, LineMatch.Elsewhere);
 
       // 2. Same amount, descriptions that say nothing: with as many lines as entries (or more) any pairing gives
       //    the same ledger; with more entries than lines somebody has to choose.

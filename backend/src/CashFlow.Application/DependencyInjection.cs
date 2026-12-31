@@ -57,6 +57,7 @@ public static class DependencyInjection
       services.AddScoped<InvoiceReader>();
       services.AddScoped<StatementPeriod>();
       services.AddScoped<DescriptionMemory>();
+      services.AddScoped<StatementCards>();
 
       services.AddScoped<Sessions>();
       services.AddScoped<WorkspaceDirectory>();

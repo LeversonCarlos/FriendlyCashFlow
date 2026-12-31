@@ -345,6 +345,106 @@ public class InvoiceAndStatementTests(ApiFactory api)
    }
 
    [Fact]
+   public async Task A_statement_of_another_month_or_card_is_said_to_be_and_the_person_has_the_last_word()
+   {
+      var ana = await api.RegisterAsync();
+      var (green, blue) = (await Card(ana, "Cartão verde"), await Card(ana, "Cartão azul"));
+      foreach (var month in new[] { 5, 6 })
+      {
+         foreach (var (text, value) in new[] { ("Padaria", 20m), ("Farmácia", 35m), ("Livraria", 60m), ("Mercado", 210m) })
+            await ana.Expense(green.Id, value + month, new DateOnly(2026, month, 10), text);
+         await ana.Expense(blue.Id, 15m + month, new DateOnly(2026, month, 10), "Estacionamento");
+         await ana.Expense(blue.Id, 25m + month, new DateOnly(2026, month, 10), "Lanchonete");
+         await ana.Expense(blue.Id, 45m + month, new DateOnly(2026, month, 10), "Floricultura");
+      }
+      StatementLine[] mayOfGreen =
+      [
+         new(new DateOnly(2026, 4, 6), "PADARIA", 25m, "purchase", null, "1111"), new(new DateOnly(2026, 4, 11), "FARMACIA", 40m, "purchase", null, "1111"),
+         new(new DateOnly(2026, 4, 18), "LIVRARIA", 65m, "purchase", null, "1111"), new(new DateOnly(2026, 4, 22), "MERCADO", 215m, "purchase", null, "1111")
+      ];
+      Task<ReconciliationDto> Reconcile(AccountDto card, int month, bool confirmed = false, DateOnly? printed = null) =>
+         ana.Post<ReconciliationDto>("statements/reconcile", new ReconcileStatementRequest(card.Id, 2026, month, mayOfGreen, printed, confirmed));
+
+      Assert.Null((await Reconcile(green, 5)).Doubt);
+      Assert.Equal(new StatementDoubtDto("otherInvoice", green.Id, "Cartão verde", 2026, 5, 4, 4), (await Reconcile(green, 6)).Doubt);
+      Assert.Equal(new StatementDoubtDto("otherInvoice", green.Id, "Cartão verde", 2026, 5, 3, 0), (await Reconcile(blue, 5)).Doubt);
+      Assert.Equal((green.Id, 5), (await Reconcile(blue, 6)).Doubt is { } both ? (both.AccountId, both.Month) : default);
+      // What the invoice prints is worth more than the days of its purchases.
+      Assert.Equal((green.Id, 7), (await Reconcile(green, 5, printed: new DateOnly(2026, 7, 9))).Doubt is { } dated ? (dated.AccountId, dated.Month) : default);
+
+      // "It is this one": nothing is put in doubt again, and its lines are of the card it was sent for.
+      var insisted = await Reconcile(blue, 5, confirmed: true);
+      Assert.Null(insisted.Doubt);
+      Assert.All(insisted.Lines, x => Assert.Equal("new", x.Status));
+
+      // Recording it teaches whose digits those are, even for a month in which nothing is recorded yet.
+      await ana.Post<StatementApplyResult>("statements/apply", new ApplyStatementRequest(green.Id, 2026, 5, [.. (await Reconcile(green, 5)).Lines.Select(x => x.Decision)]));
+      StatementLine[] august = [new(new DateOnly(2026, 7, 6), "PAPELARIA", 12m, "purchase", null, "1111"), new(new DateOnly(2026, 7, 9), "SORVETERIA", 18m, "purchase", null, "1111"),
+         new(new DateOnly(2026, 7, 12), "CINEMA", 44m, "purchase", null, "1111")];
+      var unseen = await ana.Post<ReconciliationDto>("statements/reconcile", new ReconcileStatementRequest(blue.Id, 2026, 8, august));
+      Assert.Equal((green.Id, 8), (unseen.Doubt!.AccountId, unseen.Doubt.Month));
+      Assert.Null((await ana.Post<ReconciliationDto>("statements/reconcile", new ReconcileStatementRequest(green.Id, 2026, 8, august))).Doubt);
+   }
+
+   [Fact]
+   public async Task A_statement_with_little_of_what_the_invoice_has_is_asked_about()
+   {
+      var ana = await api.RegisterAsync();
+      var card = await Card(ana);
+      foreach (var (text, value) in new[] { ("Padaria", 20m), ("Farmácia", 35m), ("Livraria", 60m), ("Mercado", 210m) })
+         await ana.Expense(card.Id, value, new DateOnly(2026, 5, 10), text);
+      StatementLine[] lines = [new(new DateOnly(2026, 4, 6), "PADARIA", 20m, "purchase"), new(new DateOnly(2026, 4, 8), "POSTO", 150m, "purchase")];
+
+      var asked = await ana.Post<ReconciliationDto>("statements/reconcile", new ReconcileStatementRequest(card.Id, 2026, 5, lines));
+      Assert.Equal(new StatementDoubtDto("fewFound", card.Id, card.Text, 2026, 5, 4, 1), asked.Doubt);
+      var confirmed = await ana.Post<ReconciliationDto>("statements/reconcile", new ReconcileStatementRequest(card.Id, 2026, 5, lines, Confirmed: true));
+      Assert.Null(confirmed.Doubt);
+      Assert.Equal(["matched", "new"], confirmed.Lines.Select(x => x.Status));
+   }
+
+   [Fact]
+   public async Task The_purchases_of_another_card_in_the_same_invoice_are_not_recorded_twice()
+   {
+      var ana = await api.RegisterAsync();
+      var (green, blue) = (await Card(ana, "Cartão verde"), await Card(ana, "Cartão azul"));
+      var due = new DateOnly(2026, 5, 10);
+      await ana.Expense(green.Id, 20m, due, "Padaria");
+      await ana.Expense(green.Id, 35m, due, "Farmácia");
+      var music = await ana.Expense(blue.Id, 22m, due, "Música");
+      await ana.Expense(blue.Id, 40m, due, "Filmes");
+      await ana.Expense(blue.Id, 99m, due, "Academia");
+      StatementLine Line(int day, string text, decimal amount, string? ending) => new(new DateOnly(2026, 4, day), text, amount, "purchase", null, ending);
+      StatementLine[] invoice =
+      [
+         Line(3, "PADARIA", 20m, "1111"), Line(4, "FARMACIA", 35m, "1111"), Line(5, "PAPELARIA", 12m, "1111"),
+         Line(6, "MUSICA", 22m, "2222"), Line(7, "FILMES", 40m, "2222"), Line(8, "ACADEMIA", 99m, "2222"), Line(9, "JOGOS", 30m, "2222")
+      ];
+      Task<ReconciliationDto> Reconcile(AccountDto card, params StatementLine[] lines) =>
+         ana.Post<ReconciliationDto>("statements/reconcile", new ReconcileStatementRequest(card.Id, 2026, 5, lines));
+
+      // The purchase nobody recorded goes with the others of its digits.
+      var ofGreen = await Reconcile(green, invoice);
+      Assert.Null(ofGreen.Doubt);
+      Assert.Equal(["matched", "matched", "new", "elsewhere", "elsewhere", "elsewhere", "elsewhere"], ofGreen.Lines.Select(x => x.Status));
+      Assert.Equal((music.Id, new StatementOwnerDto(blue.Id, "Cartão azul"), "ignore"), (ofGreen.Lines[3].Entry!.Id, ofGreen.Lines[3].Owner, ofGreen.Lines[3].Decision.Action));
+      Assert.Null(ofGreen.Lines[6].Entry);
+      Assert.Equal((4, 67m, 55m), (ofGreen.Summary.Elsewhere, ofGreen.Summary.StatementTotal, ofGreen.Summary.InvoiceTotal));
+      Assert.Equal(["elsewhere", "elsewhere", "elsewhere", "matched", "matched", "matched", "new"], (await Reconcile(blue, invoice)).Lines.Select(x => x.Status));
+
+      // Without digits, as in a file of the bank, what is recorded there still says it.
+      var plain = await Reconcile(green, [.. invoice.Select(x => x with { Card = null })]);
+      Assert.Equal(["matched", "matched", "new", "elsewhere", "elsewhere", "elsewhere", "new"], plain.Lines.Select(x => x.Status));
+
+      // One purchase alike in both cards is a coincidence.
+      Assert.Equal(["matched", "new"], (await Reconcile(green, Line(3, "PADARIA", 20m, null), Line(6, "MUSICA", 22m, null))).Lines.Select(x => x.Status));
+
+      // Only the digits of what was recorded here are learned here.
+      await ana.Post<StatementApplyResult>("statements/apply", new ApplyStatementRequest(green.Id, 2026, 5, [.. ofGreen.Lines.Select(x => x.Decision)]));
+      Assert.Equal(["elsewhere", "new"], (await ana.Post<ReconciliationDto>("statements/reconcile",
+         new ReconcileStatementRequest(blue.Id, 2026, 6, [new(new DateOnly(2026, 5, 5), "PAPELARIA", 12m, "purchase", null, "1111"), new(new DateOnly(2026, 5, 6), "JOGOS", 30m, "purchase", null, "2222")]))).Lines.Select(x => x.Status));
+   }
+
+   [Fact]
    public async Task What_the_statement_does_not_have_can_be_removed_and_a_line_recorded_as_still_open()
    {
       var ana = await api.RegisterAsync();

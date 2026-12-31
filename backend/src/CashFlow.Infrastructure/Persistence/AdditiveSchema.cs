@@ -160,6 +160,17 @@ internal sealed class StatementAliasMap : IEntityTypeConfiguration<StatementAlia
    }
 }
 
+internal sealed class StatementCardMap : IEntityTypeConfiguration<StatementCard>
+{
+   public void Configure(EntityTypeBuilder<StatementCard> builder)
+   {
+      builder.ToTable("StatementCards");
+      builder.HasKey(x => new { x.ResourceID, x.Ending });
+      builder.Property(x => x.ResourceID).KeyColumn();
+      builder.Property(x => x.Ending).HasMaxLength(StatementCard.EndingLength).IsUnicode(false);
+   }
+}
+
 internal sealed class StatementRuleMap : IEntityTypeConfiguration<StatementRule>
 {
    public void Configure(EntityTypeBuilder<StatementRule> builder)

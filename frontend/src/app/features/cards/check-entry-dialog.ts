@@ -37,6 +37,7 @@ const ASIDE = {
   new: 'cards.check.skip',
   removed: 'cards.check.stay',
   same: null,
+  elsewhere: null,
 } as const;
 
 /** Stands for "none of these entries" in the list of a doubtful line. */

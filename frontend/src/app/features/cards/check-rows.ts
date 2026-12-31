@@ -28,9 +28,11 @@ export interface CheckRow {
   suggested: Standing | null;
   /** For a line that could be several entries: all of them. */
   candidates: Entry[];
+  /** For a line of another card that comes in the same invoice: which one, and whether it is recorded there. */
+  owner: { card: string; recorded: boolean } | null;
 }
 
-export const SECTIONS = ['changed', 'new', 'removed', 'same'] as const;
+export const SECTIONS = ['changed', 'new', 'removed', 'same', 'elsewhere'] as const;
 export type Section = (typeof SECTIONS)[number];
 export type StandingField = keyof Standing;
 
@@ -50,7 +52,7 @@ export function changesOf({ entry, after }: CheckRow): ReadonlySet<StandingField
 }
 
 export function sectionOf(row: CheckRow): Section {
-  if (!row.entry) return row.after ? 'new' : 'same';
+  if (!row.entry) return row.after ? 'new' : row.owner ? 'elsewhere' : 'same';
   if (!row.after) return 'removed';
   return changesOf(row).size > 0 ? 'changed' : 'same';
 }
@@ -75,9 +77,11 @@ export function rowsOf(reconciliation: StatementReconciliation): CheckRow[] {
 }
 
 function rowOf(item: ReconciledLine, taken: Set<number>): CheckRow {
-  const { line, changes, proposal } = item;
+  const { line, changes, proposal, owner } = item;
   const candidates = (item.candidates ?? []).map((candidate) => candidate.entry);
-  const entry = item.entry ?? candidates.find((candidate) => !taken.has(candidate.id)) ?? null;
+  // The entry of another card is not one of this invoice.
+  const own = owner ? undefined : item.entry;
+  const entry = own ?? candidates.find((candidate) => !taken.has(candidate.id)) ?? null;
   if (entry) taken.add(entry.id);
 
   const suggested: Standing = {
@@ -101,9 +105,10 @@ function rowOf(item: ReconciledLine, taken: Set<number>): CheckRow {
     type: line.amount < 0 ? 'income' : 'expense',
     line,
     entry,
-    after,
+    after: owner ? null : after,
     suggested,
     candidates,
+    owner: owner ? { card: owner.accountText, recorded: !!item.entry } : null,
   };
 }
 
@@ -116,6 +121,7 @@ const unlisted = (entry: Entry): CheckRow => ({
   after: null,
   suggested: null,
   candidates: [],
+  owner: null,
 });
 
 /** The entries a doubtful line can still be: its own and the ones no other line took. */
@@ -146,9 +152,11 @@ export function decided(
 export function decisionOf(row: CheckRow): StatementDecision | null {
   const { line, entry, after, type } = row;
   // What the description of the statement turned out to be is remembered even when nothing changes.
-  const said = line ? { statementText: line.description, statementDate: line.date } : {};
+  const card = line?.card ? { card: line.card } : {};
+  const said = line ? { statementText: line.description, statementDate: line.date, ...card } : {};
   if (!entry) {
-    if (!after) return null;
+    // The digits of a line left out count too: they are of this card only when most of theirs is.
+    if (!after) return line?.card ? { action: 'ignore', ...card } : null;
     return {
       action: 'create',
       ...said,

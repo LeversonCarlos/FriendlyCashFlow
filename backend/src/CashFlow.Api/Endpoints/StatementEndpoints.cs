@@ -11,7 +11,8 @@ namespace CashFlow.Api.Endpoints;
 
 public sealed record PayInvoiceRequest(long FromAccountId, decimal? Amount = null, DateOnly? Date = null);
 public sealed record ParseStatementRequest(string? Text, int? Year = null, int? Month = null, bool Assisted = false);
-public sealed record ReconcileStatementRequest(long AccountId, int Year, int Month, IReadOnlyList<StatementLine> Lines);
+public sealed record ReconcileStatementRequest(
+   long AccountId, int Year, int Month, IReadOnlyList<StatementLine> Lines, DateOnly? DueDate = null, bool Confirmed = false);
 public sealed record StatementRulesRequest(string Text, IReadOnlyList<StatementRuleDto> Rules, EntryType Type = EntryType.Expense);
 public sealed record ApplyStatementRequest(long AccountId, int Year, int Month, IReadOnlyList<StatementDecision> Decisions);
 
@@ -52,9 +53,9 @@ internal static class StatementEndpoints
          .WithDescription("Send JSON `{ text, year?, month? }` with the text copied from the statement, `multipart/form-data` with a `file` (CSV, OFX, TXT or PDF) and optional `year`/`month`, or the file itself as the body with `?year=&month=`. Nothing is stored. `assisted=true` (JSON property, form field or query string) hands the text to the language model of `GET /assistant` in place of the rules; it is refused when none is configured.");
 
       statements.MapPost("/reconcile", (ReconcileStatementRequest body, IDispatcher dispatcher, CancellationToken ct) =>
-            dispatcher.Send(new ReconcileStatementQuery(body.AccountId, body.Year, body.Month, body.Lines), ct))
+            dispatcher.Send(new ReconcileStatementQuery(body.AccountId, body.Year, body.Month, body.Lines, body.DueDate, body.Confirmed), ct))
          .WithSummary("Compare statement lines with the entries of an invoice and propose what to do with each one")
-         .WithDescription("Nothing is written. Each line comes back as `matched`, `new`, `ambiguous` or `ignored`, with a suggested decision for `apply`.");
+         .WithDescription("Nothing is written. Each line comes back as `matched`, `new`, `ambiguous`, `elsewhere` (of another card, named in `owner`) or `ignored`, with a suggested decision for `apply`. `doubt` comes when the statement does not seem to be the one of this invoice: ask the person, then send `confirmed: true`, or the account and month it gives. `dueDate` is the one `parse` read from the statement.");
 
       statements.MapPost("/apply", (ApplyStatementRequest body, IDispatcher dispatcher, CancellationToken ct) =>
             dispatcher.Send(new ApplyStatementCommand(body.AccountId, body.Year, body.Month, body.Decisions), ct))

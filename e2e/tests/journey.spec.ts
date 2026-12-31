@@ -262,6 +262,19 @@ test('the bank statement of a card is read, reviewed, recorded and undone as one
   await page.goto(`/cards?m=${invoiceMonth()}`);
   await page.getByRole('button', { name: 'Conferir fatura' }).click();
   const check = page.getByRole('dialog');
+
+  // The invoice of another month is said to be before anything is compared.
+  await check
+    .getByRole('textbox', { name: 'Ou cole aqui o texto da fatura' })
+    .fill('Vencimento 28/03/2025\n02/03 LIVRARIA 80,00');
+  await check.getByRole('button', { name: 'Ler fatura' }).click();
+  await expect(check.getByText('Esta fatura parece ser de março de 2025')).toBeVisible();
+  await check.getByRole('button', { name: 'Conferir essa' }).click();
+  await expect(check.getByRole('heading', { name: /fatura de março de 2025/ })).toBeVisible();
+  await check.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(check).toBeHidden();
+
+  await page.getByRole('button', { name: 'Conferir fatura' }).click();
   await check
     .getByRole('textbox', { name: 'Ou cole aqui o texto da fatura' })
     .fill(`${day} LIVRARIA 80,00\n${day} POSTO DA ESQUINA 150,00`);

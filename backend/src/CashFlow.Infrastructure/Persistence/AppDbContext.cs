@@ -47,6 +47,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
    public DbSet<AuditChange> AuditChanges => Set<AuditChange>();
    public DbSet<StatementAlias> StatementAliases => Set<StatementAlias>();
    public DbSet<StatementRule> StatementRules => Set<StatementRule>();
+   public DbSet<StatementCard> StatementCards => Set<StatementCard>();
    public DbSet<AssistantSetting> AssistantSettings => Set<AssistantSetting>();
 
    protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -65,6 +66,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
       modelBuilder.Entity<AuditChange>().HasQueryFilter(x => x.ResourceID == TenantId);
       modelBuilder.Entity<StatementAlias>().HasQueryFilter(x => x.ResourceID == TenantId);
       modelBuilder.Entity<StatementRule>().HasQueryFilter(x => x.ResourceID == TenantId);
+      modelBuilder.Entity<StatementCard>().HasQueryFilter(x => x.ResourceID == TenantId);
       modelBuilder.Entity<AssistantSetting>().HasQueryFilter(x => x.ResourceID == TenantId);
    }
 

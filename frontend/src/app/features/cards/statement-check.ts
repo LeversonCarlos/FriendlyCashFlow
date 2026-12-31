@@ -14,7 +14,7 @@ import { firstValueFrom } from 'rxjs';
 import { ApiError } from '../../core/api/api-error';
 import { Assistant, AssistantApi } from '../../core/api/assistant.api';
 import { Session } from '../../core/auth/session';
-import { ApplyResult, CardsApi, ParsedStatement } from '../../core/api/cards.api';
+import { ApplyResult, CardsApi, ParsedStatement, StatementDoubt } from '../../core/api/cards.api';
 import { Formatter } from '../../core/format/formatter';
 import { Catalog } from '../../core/ledger/catalog';
 import { Notifier } from '../../core/notifier';
@@ -41,7 +41,7 @@ export interface StatementCheckData {
   month: number;
 }
 
-type Step = 'source' | 'review' | 'done';
+type Step = 'source' | 'doubt' | 'review' | 'done';
 
 /** The limits the API enforces, checked here so the person hears it before waiting for an upload. */
 const FILE_LIMIT = 5 * 1024 * 1024;
@@ -52,7 +52,8 @@ const NOTE_LIMIT = 200;
  * Checks the invoice against the statement the bank issued. The file (or its text) is read
  * and set against what is already recorded; the person sees what changes, what is new, what
  * leaves and what stays, and may change any of it; and only then is everything recorded, as
- * one round that can be undone whole.
+ * one round that can be undone whole. A statement that seems to be of another invoice is asked
+ * about before that. It closes with the invoice that was checked, or with nothing.
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -69,7 +70,7 @@ const NOTE_LIMIT = 200;
   styleUrl: './statement-check.scss',
 })
 export class StatementCheck {
-  private readonly reference = inject(MatDialogRef<StatementCheck, boolean>);
+  private readonly reference = inject(MatDialogRef<StatementCheck, StatementCheckData>);
   private readonly api = inject(CardsApi);
   private readonly assistants = inject(AssistantApi);
   protected readonly session = inject(Session);
@@ -78,10 +79,12 @@ export class StatementCheck {
   private readonly dialog = inject(MatDialog);
   private readonly catalog = inject(Catalog);
   private readonly i18n = inject(TranslocoService);
-  protected readonly data = inject<StatementCheckData>(MAT_DIALOG_DATA);
+  private readonly preferences = inject(Preferences);
   protected readonly fmt = inject(Formatter);
 
-  protected readonly month = invoiceMonth(inject(Preferences).language(), this.data);
+  /** Where the person was, and the invoice being checked: the same, unless the statement is of another. */
+  private readonly opened = inject<StatementCheckData>(MAT_DIALOG_DATA);
+  protected readonly invoice = signal(this.opened);
   protected readonly step = signal<Step>('source');
 
   protected readonly file = signal<File | null>(null);
@@ -95,6 +98,7 @@ export class StatementCheck {
   protected readonly assistant = signal<Assistant | null>(null);
 
   protected readonly parsed = signal<ParsedStatement | null>(null);
+  protected readonly doubt = signal<StatementDoubt | null>(null);
   private readonly rows = signal<CheckRow[]>([]);
   protected readonly result = signal<ApplyResult | null>(null);
 
@@ -107,7 +111,7 @@ export class StatementCheck {
     })).filter((section) => section.rows.length > 0);
   });
   protected readonly changeCount = computed(
-    () => this.rows().filter((row) => sectionOf(row) !== 'same').length,
+    () => this.rows().filter((row) => !['same', 'elsewhere'].includes(sectionOf(row))).length,
   );
   /** Something of the file was not read, and entries are about to leave for not being in it. */
   protected readonly unread = computed(() => {
@@ -149,7 +153,7 @@ export class StatementCheck {
 
   /** Leaves the check to go and set the language model. */
   protected setUpAssistant(): void {
-    this.reference.close(false);
+    this.reference.close();
     void this.router.navigate(['/settings'], { queryParams: { section: 'assistant' } });
   }
 
@@ -170,7 +174,7 @@ export class StatementCheck {
     this.busy.set(true);
     this.failure.set(null);
     try {
-      const { accountId, year, month } = this.data;
+      const { year, month } = this.invoice();
       const parsed = file
         ? await this.api.parseFile(file, year, month, assisted)
         : await this.api.parseText(text, year, month, assisted);
@@ -185,17 +189,8 @@ export class StatementCheck {
         return;
       }
 
-      const reconciliation = await this.api.reconcile({
-        accountId,
-        year,
-        month,
-        lines: parsed.lines,
-      });
       this.parsed.set(parsed);
-      this.rows.set(rowsOf(reconciliation));
-      this.step.set('review');
-      // A click outside must not throw the review away; from here on only the buttons close it.
-      this.reference.disableClose = true;
+      await this.compare(parsed);
     } catch (error) {
       // A reading the model could not make is said here, next to the button that asked for it.
       const refused = error instanceof ApiError ? error.field('assisted') : null;
@@ -206,10 +201,55 @@ export class StatementCheck {
     }
   }
 
+  /** Sets what was read against the invoice; when it seems to be of another one, that is asked first. */
+  private async compare(parsed: ParsedStatement, confirmed = false): Promise<void> {
+    const { accountId, year, month } = this.invoice();
+    const { lines, dueDate } = parsed;
+    const compared = await this.api.reconcile({
+      accountId,
+      year,
+      month,
+      lines,
+      dueDate,
+      confirmed,
+    });
+    this.doubt.set(compared.doubt ?? null);
+    if (compared.doubt) {
+      this.step.set('doubt');
+      return;
+    }
+    this.rows.set(rowsOf(compared));
+    this.step.set('review');
+    // A click outside must not throw the review away; from here on only the buttons close it.
+    this.reference.disableClose = true;
+  }
+
+  /** The answer to the doubt: the invoice it seems to be, or the one it was sent for after all. */
+  protected async settle(doubt: StatementDoubt, other: boolean): Promise<void> {
+    const parsed = this.parsed();
+    if (!parsed) return;
+    if (other) this.invoice.set(doubt);
+    this.busy.set(true);
+    try {
+      await this.compare(parsed, !other);
+    } catch (error) {
+      this.notifier.failed(error);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  /** Back to the start, for another file. */
+  protected restart(): void {
+    this.file.set(null);
+    this.pasted.set('');
+    this.step.set('source');
+  }
+
   protected async apply(): Promise<void> {
     this.busy.set(true);
     try {
-      const { accountId, accountText, year, month } = this.data;
+      const { accountId, accountText, year, month } = this.invoice();
       const note = this.i18n
         .translate('cards.check.note', {
           card: accountText,
@@ -249,6 +289,10 @@ export class StatementCheck {
     if (result) this.rows.update((rows) => decided(rows, row, result.entry, result.after));
   }
 
+  protected monthOf(invoice: { year: number; month: number }): string {
+    return invoiceMonth(this.preferences.language(), invoice);
+  }
+
   protected categoryName(id: number | null | undefined): string {
     return this.catalog.category(id)?.hierarchyText ?? '';
   }
@@ -256,11 +300,11 @@ export class StatementCheck {
   /** Takes the person to the round in the audit trail, where it can be undone whole. */
   protected undo(): void {
     const operation = this.result()?.operationId;
-    this.close();
+    this.reference.close(this.opened);
     void this.router.navigate(['/settings'], { queryParams: { section: 'audit', operation } });
   }
 
   protected close(): void {
-    this.reference.close(this.result() !== null);
+    this.reference.close(this.result() ? this.invoice() : undefined);
   }
 }

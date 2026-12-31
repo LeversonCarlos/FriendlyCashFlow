@@ -104,6 +104,36 @@ describe('rows of an invoice check', () => {
     ]);
   });
 
+  it('sets apart the lines of another card, which are only recorded here when the person says so', () => {
+    const lineOf = (index: number, description: string, amount: number) => {
+      const item = line(index, description, amount);
+      return { ...item, line: { ...item.line, card: '2222' } };
+    };
+    const owner = { accountId: 5, accountText: 'Cartão azul' };
+    const rows = check([
+      {
+        ...lineOf(0, 'MUSICA', 22),
+        status: 'elsewhere',
+        owner,
+        entry: entry(8, 'Música', 22),
+      },
+      { ...lineOf(1, 'JOGOS', 30), status: 'elsewhere', owner },
+    ]);
+
+    expect(rows.map((row) => [sectionOf(row), row.entry, row.owner?.recorded])).toEqual([
+      ['elsewhere', null, true],
+      ['elsewhere', null, false],
+    ]);
+    expect(rows.map(decisionOf)).toEqual([
+      { action: 'ignore', card: '2222' },
+      { action: 'ignore', card: '2222' },
+    ]);
+
+    const [, games] = decided(rows, rows[1], null, rows[1].suggested);
+    expect(sectionOf(games)).toBe('new');
+    expect(decisionOf(games)).toMatchObject({ action: 'create', text: 'JOGOS', card: '2222' });
+  });
+
   it('takes the category away with a zero and says when the entry is still open', () => {
     const [row] = check([
       { ...line(0, 'PADARIA', 20), status: 'matched', entry: entry(1, 'Padaria', 20) },

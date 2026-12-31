@@ -1,5 +1,6 @@
 <ng-container *transloco="let t">
-  @let title = t('cards.check.title', { month: month, card: data.accountText });
+  @let shown = invoice();
+  @let title = t('cards.check.title', { month: monthOf(shown), card: shown.accountText });
   <h2 mat-dialog-title>{{ title }}</h2>
 
   <mat-dialog-content>
@@ -76,6 +77,25 @@
         }
       }
 
+      @case ('doubt') {
+        @if (doubt(); as asked) {
+          <div class="finished asked">
+            <fcf-icon name="alert" [size]="30" />
+            <h3>
+              @if (asked.reason === 'otherInvoice') {
+                {{
+                  t('cards.check.seemsOther', { month: monthOf(asked), card: asked.accountText })
+                }}
+              } @else if (asked.found === 0) {
+                {{ t('cards.check.noneFound', { count: asked.recorded }) }}
+              } @else {
+                {{ t('cards.check.fewFound', { found: asked.found, count: asked.recorded }) }}
+              }
+            </h3>
+          </div>
+        }
+      }
+
       @case ('review') {
         @if (parsed(); as statement) {
           @if (unread() > 0 || statement.warnings.length > 0) {
@@ -134,12 +154,18 @@
                       <ng-container
                         *ngTemplateOutlet="standing; context: { $implicit: entry, row: row }"
                       />
+                    } @else if (row.owner; as owner) {
+                      <span class="muted small">{{
+                        t(owner.recorded ? 'cards.check.inCard' : 'cards.check.notInCard', {
+                          card: owner.card,
+                        })
+                      }}</span>
                     } @else {
                       <span class="muted small">{{ t('cards.check.absent') }}</span>
                     }
                   </td>
                   <td class="after" [attr.data-label]="t('cards.check.after')">
-                    @if (section.name === 'same') {
+                    @if (section.name === 'same' || section.name === 'elsewhere') {
                       <span class="muted small">{{ t('cards.check.equal') }}</span>
                     } @else if (row.after) {
                       <ng-container
@@ -211,7 +237,7 @@
     }
   </mat-dialog-content>
 
-  <mat-dialog-actions>
+  <mat-dialog-actions [class.answers]="step() === 'doubt'">
     @switch (step()) {
       @case ('source') {
         @if (assistant()?.available) {
@@ -234,6 +260,29 @@
         >
           {{ t('cards.check.read') }}
         </button>
+      }
+      @case ('doubt') {
+        @if (doubt(); as asked) {
+          <span class="spacer"></span>
+          <button matButton type="button" (click)="close()">{{ t('common.cancel') }}</button>
+          <button matButton type="button" [disabled]="busy()" (click)="settle(asked, false)">
+            {{ t('cards.check.itIsThis') }}
+          </button>
+          @if (asked.reason === 'otherInvoice') {
+            <button
+              matButton="filled"
+              type="button"
+              [disabled]="busy()"
+              (click)="settle(asked, true)"
+            >
+              {{ t('cards.check.checkThat') }}
+            </button>
+          } @else {
+            <button matButton="filled" type="button" [disabled]="busy()" (click)="restart()">
+              {{ t('cards.check.another') }}
+            </button>
+          }
+        }
       }
       @case ('review') {
         <span class="spacer"></span>

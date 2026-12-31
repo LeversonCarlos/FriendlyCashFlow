@@ -309,6 +309,7 @@ mat-progress-bar {
 
     .new .today,
     .same .after,
+    .elsewhere .after,
     .removed .said,
     .removed .after {
       display: none;
@@ -330,6 +331,18 @@ mat-progress-bar {
   }
 }
 
+// Three answers do not fit in one line of a phone: each takes a line, the likeliest on top.
+.answers {
+  @include viewport.phone {
+    flex-direction: column-reverse;
+    align-items: stretch;
+
+    .spacer {
+      display: none;
+    }
+  }
+}
+
 .finished {
   display: grid;
   justify-items: center;
@@ -339,6 +352,14 @@ mat-progress-bar {
 
   > fcf-icon {
     color: var(--fcf-income-ink);
+  }
+
+  &.asked > fcf-icon {
+    color: var(--fcf-warning-ink);
+  }
+
+  h3 {
+    text-wrap: balance;
   }
 
   .meta {
