@@ -9,10 +9,6 @@ export interface Choice<T> {
   text: string;
 }
 
-/**
- * Turns pairs of value and translation key into the options of a choice. Called inside a
- * `computed`, it runs again when the words arrive or the language changes.
- */
 export function injectChoices(): <T>(pairs: readonly (readonly [T, string])[]) => Choice<T>[] {
   const i18n = inject(TranslocoService);
   const language = toSignal(i18n.langChanges$);
@@ -24,11 +20,6 @@ export function injectChoices(): <T>(pairs: readonly (readonly [T, string])[]) =
   };
 }
 
-/**
- * A filter on the bar of a screen that takes one option out of a few: closed, it says which;
- * open, it is Material's menu. The first option is the one that filters nothing, so the control
- * is marked whenever another is chosen.
- */
 @Component({
   selector: 'fcf-choice',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -80,9 +71,7 @@ export function injectChoices(): <T>(pairs: readonly (readonly [T, string])[]) =
 export class ChoiceFilter<T> {
   readonly options = input.required<Choice<T>[]>();
   readonly value = model.required<T>();
-  /** What is being chosen, for assistive technology: "Tipo". */
   readonly label = input.required<string>();
-  /** False where the options are ways of looking at the same thing, none of which hides anything. */
   readonly filters = input(true);
 
   protected readonly current = computed(

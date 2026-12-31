@@ -25,11 +25,6 @@ import { PickerOption } from './option';
 import { OptionFilter } from './option-filter';
 import { OptionPicker } from './option-picker';
 
-/**
- * The accounts and categories of the workspace as options, written once for the fields of the
- * forms and for the filters of the bars. Inactive accounts are left out; one that is already
- * chosen (an old entry being opened) stays, so that opening never changes what was recorded.
- */
 function accountOptions(
   accounts: Account[],
   keep: readonly number[],
@@ -55,7 +50,6 @@ function accountOptions(
 const categoryOptions = (categories: Category[]): PickerOption[] =>
   categories.map((category) => ({ id: category.id, text: category.hierarchyText }));
 
-/** The field of a form that picks one account. */
 @Component({
   selector: 'fcf-account-picker',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -80,12 +74,9 @@ export class AccountPicker extends SignalControl<number> {
   private readonly i18n = inject(TranslocoService);
   private readonly fmt = inject(Formatter);
 
-  /** On the bar of a screen: no label above, the height of the controls beside it. */
   readonly compact = input(false, { transform: booleanAttribute });
 
-  /** An account that cannot be picked here, e.g. the other side of a transfer. */
   readonly except = input<number | null>(null);
-  /** Only accounts of these types, e.g. the ones an invoice can be paid from. */
   readonly types = input<AccountType[] | null>(null);
 
   protected readonly options = computed(() => {
@@ -104,7 +95,6 @@ export class AccountPicker extends SignalControl<number> {
   });
 }
 
-/** The field of a form that picks one category of income or of expense. */
 @Component({
   selector: 'fcf-category-picker',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -129,9 +119,7 @@ export class CategoryPicker extends SignalControl<number> {
   private readonly catalog = inject(Catalog);
 
   readonly type = input.required<EntryType>();
-  /** In a row of a table: no label above, the height of the controls beside it. */
   readonly compact = input(false, { transform: booleanAttribute });
-  /** When given, only these can be picked: the ones still without a ceiling, the possible parents. */
   readonly only = input<readonly number[] | null>(null);
 
   protected readonly options = computed(() => {
@@ -143,7 +131,6 @@ export class CategoryPicker extends SignalControl<number> {
   });
 }
 
-/** The filter of a bar that takes any number of accounts. */
 @Component({
   selector: 'fcf-account-filter',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -167,9 +154,7 @@ export class AccountFilter {
   protected readonly i18n = inject(TranslocoService);
 
   readonly value = model<number[]>([]);
-  /** When given, the filter is the heading of a column of a list, with this as its name. */
   readonly column = input<string | null>(null);
-  /** How the lines being filtered are spread; with it, only the accounts that have lines are listed. */
   readonly facets = input<EntryFacets | null>(null);
 
   protected readonly counts = computed(() => {
@@ -179,7 +164,6 @@ export class AccountFilter {
   protected readonly options = computed(() =>
     accountOptions(
       this.catalog.accounts(),
-      // An account closed long ago still has its lines: with the counts at hand, it is listed.
       this.facets() ? this.catalog.accounts().map((account) => account.id) : this.value(),
       (type) => this.i18n.translate(`accountTypes.${type}`),
       (amount) => this.fmt.money(amount),
@@ -189,10 +173,6 @@ export class AccountFilter {
     this.i18n.translate('pickers.accountsCount', { count });
 }
 
-/**
- * The filter of the description column: the descriptions the lines have, to tick. People write
- * the same thing every month ("Mercado", "Aluguel"), so the list is short where it matters.
- */
 @Component({
   selector: 'fcf-description-filter',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -220,7 +200,6 @@ export class DescriptionFilter {
   readonly nameless = input(false, { transform: booleanAttribute });
   readonly facets = input<EntryFacets | null>(null);
 
-  /** What the lines have, in alphabetical order, and what is ticked even if no line has it now. */
   private readonly texts = computed(() => {
     const listed = this.facets()?.texts ?? [];
     const known = new Set(listed.map((item) => item.text));
@@ -229,7 +208,6 @@ export class DescriptionFilter {
       a.text.localeCompare(b.text),
     );
   });
-  // The list of options works with numbers: here a description is its place on the list.
   protected readonly options = computed<PickerOption[]>(() =>
     this.texts().map((item, index) => ({ id: index + 1, text: item.text })),
   );
@@ -251,10 +229,6 @@ export class DescriptionFilter {
 const PAID = 1;
 const PENDING = 2;
 
-/**
- * The filter of the column that says how a line stands: paid, open, or both. It is the heading
- * of a column too narrow for a name, so it is the funnel alone.
- */
 @Component({
   selector: 'fcf-state-filter',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -300,13 +274,11 @@ export class StateFilter {
   });
   protected readonly many = () => this.i18n.translate('search.anyStatus');
 
-  /** Both ticked is the same as neither: every line. */
   protected pick(ids: number[]): void {
     this.value.set(ids.length === 1 ? (ids[0] === PAID ? 'paid' : 'pending') : 'all');
   }
 }
 
-/** The filter of a bar that takes any number of categories. */
 @Component({
   selector: 'fcf-category-filter',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -329,17 +301,10 @@ export class CategoryFilter {
   protected readonly i18n = inject(TranslocoService);
 
   readonly value = model<number[]>([]);
-  /** Leave empty to offer the categories of income and of expense together. */
   readonly type = input<EntryType | null>(null);
-  /** When given, the filter is the heading of a column of a list, with this as its name. */
   readonly column = input<string | null>(null);
-  /**
-   * How the lines being filtered are spread. With it, only the categories that have lines are
-   * listed, and "no category" joins them as one more thing to tick.
-   */
   readonly facets = input<EntryFacets | null>(null);
 
-  /** A category answers for its subcategories too, as it does when it filters. */
   protected readonly counts = computed(() => {
     const facets = this.facets();
     if (!facets) return null;

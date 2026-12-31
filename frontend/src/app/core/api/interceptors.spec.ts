@@ -20,7 +20,6 @@ describe('API interceptors', () => {
   let router: { url: string; navigate: ReturnType<typeof vi.fn> };
   let countInactive: boolean;
 
-  /** Lets the promise of the renewal settle before the retried call is looked for. */
   const settle = () => new Promise((resolve) => setTimeout(resolve));
 
   beforeEach(() => {

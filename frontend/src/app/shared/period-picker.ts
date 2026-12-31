@@ -32,16 +32,6 @@ import { Icon } from './icon';
 
 const pad = (value: number) => String(value).padStart(2, '0');
 
-/**
- * The period a screen is about: the same control, with the same panel, on every screen that
- * has one. It is one element that says what is on screen ("Dezembro de 2026", "Últimos 12
- * meses", "03/2016 até 02/2026"). A click opens the arrows that walk to the period before or
- * after, of the same length, the periods used the most, and two dates for any other one.
- *
- * What changes from screen to screen is only what the screen can show: one about what is still
- * to come says `ahead` and its ready-made periods start today; one that works by whole months
- * says `months` and gets the months its dates touch.
- */
 @Component({
   selector: 'fcf-period-picker',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -51,7 +41,6 @@ const pad = (value: number) => String(value).padStart(2, '0');
     '(keydown.arrowRight)': 'step(1)',
   },
   styles: `
-    // As wide as its two dates ask for; in the sheet of a phone, as wide as the screen.
     .wide {
       width: 380px;
     }
@@ -100,7 +89,6 @@ const pad = (value: number) => String(value).padStart(2, '0');
     }
     .custom {
       display: grid;
-      // A date field does not shrink below what a full date and its calendar button need.
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 10px;
       padding: 14px;
@@ -191,11 +179,8 @@ export class PeriodPicker {
   protected readonly viewport = inject(Viewport);
 
   readonly range = model<DateRange>(presetRange('thisMonth'));
-  /** For a screen about what is still to come: the ready-made periods start today. */
   readonly ahead = input(false, { transform: booleanAttribute });
-  /** For a screen that can also look at the whole history, with no limit of dates. */
   readonly everything = input(false, { transform: booleanAttribute });
-  /** For a screen that works by whole months: a period becomes the months its dates touch. */
   readonly months = input(false, { transform: booleanAttribute });
 
   protected readonly from = signal<IsoDate | null>(null);
@@ -206,10 +191,6 @@ export class PeriodPicker {
     return this.everything() ? [...RANGE_PRESETS, 'everything'] : RANGE_PRESETS;
   });
 
-  /**
-   * The ready-made period on screen. The current month and the current year are recognised by
-   * their dates too: walking back to them, or arriving by an address, is choosing them.
-   */
   protected readonly chosen = computed<RangePreset | null>(() => {
     const { from, to, preset } = this.range();
     if (preset) return preset;
@@ -218,10 +199,8 @@ export class PeriodPicker {
     return same(presetRange('thisYear')) ? 'thisYear' : null;
   });
 
-  /** A period with no limits has no neighbour to walk to. */
   protected readonly walks = computed(() => this.range().preset !== 'everything');
 
-  /** The dates of the period, said the shortest way they can be: a month, a year, two ends. */
   private readonly span = computed(() => {
     const { from, to } = this.range();
     const start = monthOf(from);
@@ -240,10 +219,6 @@ export class PeriodPicker {
     return this.translator.text('ranges.span', { from: ends[0], to: ends[1] });
   });
 
-  /**
-   * What the control says, on its button and between its arrows: the name of a period that
-   * moves with today ("Últimos 12 meses"), or the dates of any other.
-   */
   protected readonly name = computed(() => {
     const preset = this.range().preset;
     const named = preset !== null && preset !== 'thisMonth' && preset !== 'thisYear';
@@ -256,7 +231,6 @@ export class PeriodPicker {
     drop.toggle();
   }
 
-  /** The panel stays open while the arrows walk: one click after the other. */
   protected step(direction: 1 | -1): void {
     if (this.walks()) this.write(shiftRange(this.range(), direction));
   }

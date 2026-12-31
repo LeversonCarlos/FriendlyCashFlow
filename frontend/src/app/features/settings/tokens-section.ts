@@ -18,10 +18,6 @@ import { LoadState } from '../../shared/load-state';
 
 const EXPIRIES: (number | null)[] = [30, 90, 365, null];
 
-/**
- * Access tokens for programs and AI agents. A token reaches this workspace only, reads or also
- * writes according to its scope, and never manages people, passwords or other tokens.
- */
 @Component({
   selector: 'fcf-tokens-section',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -52,7 +48,6 @@ export class TokensSection {
   protected readonly canWrite = signal(false);
   protected readonly expiresInDays = signal<number | null>(90);
   protected readonly busy = signal(false);
-  /** The token just created. Its secret is shown this once and cannot be fetched again. */
   protected readonly created = signal<ApiTokenCreated | null>(null);
 
   protected readonly origin = this.document.location.origin;

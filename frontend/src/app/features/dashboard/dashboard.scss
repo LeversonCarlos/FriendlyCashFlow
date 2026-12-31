@@ -1,9 +1,6 @@
 @use 'styles/rule';
 @use 'styles/viewport';
 
-// Two panes fill what is left of the window under the figures: what is open, day by day, and
-// where the money is. Each one scrolls on its own when it has more than fits, under its heading;
-// the page never does.
 .board {
   display: grid;
   flex: 1;
@@ -35,7 +32,6 @@
   }
 }
 
-// The month the figures are about, where the month selector used to be: this screen is always now.
 .today:not(.day-number) {
   font-size: 0.95rem;
   font-weight: 650;
@@ -46,8 +42,6 @@
   color: var(--fcf-ink-soft);
 }
 
-// The day, the mark of how it stands, what it is, where, how much and the balance the day ends
-// on. What heads the lines keeps to the same columns.
 .part,
 .due {
   display: grid;
@@ -79,7 +73,6 @@
   }
 }
 
-// "See all" under the first lines of a part, on a phone.
 .rest {
   display: flex;
   align-items: center;
@@ -126,7 +119,6 @@
     font-size: 0.88rem;
   }
 
-  // A long name takes a second line and is read whole.
   .what {
     padding: 5px 0;
     border: 0;
@@ -152,12 +144,10 @@
   }
 }
 
-// The rule of the heading is right above the first day under it.
 .part + .day-head + .due {
   --rule: transparent;
 }
 
-// The invoice of a card among what is open: the same line, and it leads to the card.
 a.due.invoice {
   color: inherit;
   text-decoration: none;
@@ -167,7 +157,6 @@ a.due.invoice {
   display: none;
 }
 
-// Accounts: name, what it has now, what it will have when the month ends.
 .accounts {
   .columns,
   .type,
@@ -190,7 +179,6 @@ a.due.invoice {
     text-align: left;
   }
 
-  // The icon and the name are one box, which has no line of text to stand the figures on.
   .type {
     align-items: center;
   }
@@ -220,7 +208,6 @@ a.due.invoice {
     }
   }
 
-  // The sum of the accounts closes the pane: it stays in sight while the list above it scrolls.
   .total {
     @include rule.inset;
 
@@ -241,8 +228,6 @@ a.due.invoice {
   justify-content: center;
 }
 
-// Two panes on a window of a small laptop: the account of what is open gives its room to what it
-// is. One pane under the other, on a tablet standing up, has room for both.
 @media (min-width: 960px) and (max-width: 1439.98px) {
   .part,
   .due {
@@ -258,7 +243,6 @@ a.due.invoice {
   }
 }
 
-// A tablet standing up has no width for two panes: one goes under the other and they scroll as one.
 @include viewport.medium-down {
   .board {
     display: block;
@@ -276,7 +260,6 @@ a.due.invoice {
   }
 }
 
-// On a phone, or in a low window, the figures go up with them.
 @include viewport.flowing {
   .board {
     display: block;
@@ -294,8 +277,6 @@ a.due.invoice {
   }
 }
 
-// A phone: the day heads its lines, with the balance it ends on, and a line is what it is and how
-// much.
 @include viewport.phone {
   .part {
     grid-template-columns: minmax(0, 1fr) auto;

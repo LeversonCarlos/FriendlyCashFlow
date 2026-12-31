@@ -40,15 +40,12 @@ import { AuditWords } from './audit-words';
 type View = 'rounds' | 'records';
 
 const PAGE_SIZE = 50;
-/** A round opened in place shows this many records; a longer one is read in the records view. */
 const ROUND_PREVIEW = 200;
 const TYPING_PAUSE = 300;
 const NOTHING: ReadonlySet<number> = new Set();
 const DIALOG = { width: '760px' };
 
-/** The first one, empty, stands for "anyone". */
 const ACTORS: ('' | AuditActorFilter)[] = ['', 'person', 'token', 'system'];
-/** The kinds of record the trail can be narrowed to, as the API names them. */
 const ENTITIES = [
   'entry',
   'transfer',
@@ -65,11 +62,6 @@ const ENTITIES = [
   'audit',
 ];
 
-/**
- * Who changed what, people and agents alike, and the way back. The trail is read by round
- * (everything one sitting of a person or one run of an agent did) or record by record; a
- * round, or the records ticked, can be undone after seeing what the undo would do. Owners only.
- */
 @Component({
   selector: 'fcf-audit-section',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -96,7 +88,6 @@ export class AuditSection {
   protected readonly fmt = inject(Formatter);
   protected readonly words = inject(AuditWords);
 
-  /** A link can point at one round: `?section=audit&operation=<id>`. */
   private readonly linked = inject(ActivatedRoute).snapshot.queryParamMap.get('operation') ?? '';
 
   private readonly choices = injectChoices();
@@ -112,17 +103,14 @@ export class AuditSection {
   protected readonly short = shortRound;
 
   protected readonly view = signal<View>(this.linked ? 'records' : 'rounds');
-  // A linked round may be older than the default period, so nothing is left out by date.
   protected readonly range = signal<DateRange>(presetRange(this.linked ? 'everything' : 'last6'));
   protected readonly actor = signal<'' | AuditActorFilter>('');
   protected readonly entity = signal('');
   protected readonly undoableOnly = signal(false);
   protected readonly typedRound = signal(this.linked);
   private readonly round = signal(this.linked);
-  /** Bumped to fetch again after an undo. */
   private readonly revision = signal(0);
 
-  /** What every list is narrowed by. Kind of record and round only exist record by record. */
   private readonly filter = computed<AuditFilter>(() => {
     const { from, to, preset } = this.range();
     const byRecord = this.view() === 'records';
@@ -143,7 +131,6 @@ export class AuditSection {
       ),
   );
 
-  /** Some filter behind the button of a narrow window is on, and the button says so. */
   protected readonly narrowed = computed(() => {
     const { actor, undoable, entity, operationId } = this.filter();
     const period = this.viewport.phone() && this.range().preset !== 'last6';
@@ -156,7 +143,6 @@ export class AuditSection {
   protected readonly foundRecords = signal<AuditRecord[]>([]);
   protected readonly loadingMore = signal(false);
 
-  /** The round opened in place, and its records. */
   protected readonly expanded = signal<string | null>(null);
   protected readonly roundRecords = new Loadable<Paged<AuditRecord>>();
 
@@ -199,14 +185,12 @@ export class AuditSection {
     this.revision.update((value) => value + 1);
   }
 
-  /** The list follows what is typed, after a pause. */
   protected typeRound(text: string): void {
     this.typedRound.set(text);
     clearTimeout(this.typingTimer);
     this.typingTimer = setTimeout(() => this.round.set(text), TYPING_PAUSE);
   }
 
-  /** Shows, record by record, everything one round did. */
   protected filterByRound(operationId: string): void {
     clearTimeout(this.typingTimer);
     this.typedRound.set(operationId);
@@ -243,7 +227,6 @@ export class AuditSection {
     }
   }
 
-  /** Opens a round in place, or closes the one that is open. */
   protected toggle(round: AuditOperation): void {
     const opening = this.expanded() !== round.operationId;
     this.expanded.set(opening ? round.operationId : null);
@@ -284,14 +267,12 @@ export class AuditSection {
     return this.undo({ ids: [...this.selection()] });
   }
 
-  /** The dialog rehearses the undo and only writes on confirmation; true means it was done. */
   protected async undo(target: UndoTarget): Promise<void> {
     const done = await firstValueFrom(
       this.dialog
         .open<AuditUndoDialog, UndoTarget, boolean>(AuditUndoDialog, { ...DIALOG, data: target })
         .afterClosed(),
     );
-    // The dialog already told the other screens that the ledger changed; this one reads again.
     if (done) this.reload();
   }
 }

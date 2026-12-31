@@ -12,12 +12,6 @@ import { Viewport } from '../core/viewport';
 import { Drop } from './drop';
 import { Icon } from './icon';
 
-/**
- * The filters of a screen, always on one line. What is used the most is the content and stays
- * in sight; the other filters come in a template and follow on the line where there is room
- * for them. On a tablet standing up or on a phone there is not: they wait behind the button at
- * the end of the line.
- */
 @Component({
   selector: 'fcf-filter-line',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -58,9 +52,7 @@ import { Icon } from './icon';
 export class FilterLine {
   protected readonly viewport = inject(Viewport);
 
-  /** What the button that holds the other filters is called. */
   readonly label = input.required<string>();
-  /** Whether one of the filters behind the button is narrowing the list. */
   readonly narrowed = input(false, { transform: booleanAttribute });
 
   protected readonly rest = contentChild.required(TemplateRef);

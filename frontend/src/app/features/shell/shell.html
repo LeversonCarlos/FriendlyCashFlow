@@ -8,9 +8,6 @@
     </a>
 
     @if (session.canEdit()) {
-      <!-- Three things can be recorded and each has its own form: each has its own button too,
-           in sight. They are tiles in a row, so that nothing here reads as one more destination
-           of the menu below; the key that does the same is in the tooltip. -->
       <div class="record" role="group" aria-labelledby="record-caption">
         <span id="record-caption" class="caption label">{{ t('shell.newEntry') }}</span>
         @for (kind of kinds; track kind.type) {
@@ -51,8 +48,6 @@
       }
     </nav>
 
-    <!-- The foot of the menu is about the menu and about who is in: the account (workspaces,
-         settings, leaving) and, beside it, the button that folds the menu into a strip. -->
     <div class="foot">
       <button
         class="who"
@@ -125,8 +120,6 @@
     </button>
   </nav>
 
-  <!-- On a phone one button adds everything: what the screen in view has to add comes first,
-       then the three kinds of entry, which are there on every screen. -->
   <mat-menu #newMenu="matMenu" class="new-menu">
     @for (action of screenActions.actions(); track action.label) {
       <button mat-menu-item type="button" (click)="action.run()">
@@ -145,13 +138,10 @@
       </button>
     }
     @if (hasCards()) {
-      <!-- Paying a card is a transfer underneath, but nobody thinks of it as one. -->
       <a mat-menu-item routerLink="/cards"><fcf-icon name="card" />{{ t('cards.pay') }}</a>
     }
   </mat-menu>
 
-  <!-- What does not fit the bar, in the same groups the side menu has on a wide window, and
-       at its foot who is in: the same account menu the side menu ends with. -->
   <mat-menu #moreMenu="matMenu" class="more-menu">
     @for (group of more; track $index) {
       @if (!$first) {

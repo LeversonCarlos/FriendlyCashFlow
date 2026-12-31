@@ -9,7 +9,6 @@ import { Notifier } from '../../core/notifier';
 import { Icon } from '../../shared/icon';
 import { AuditWords } from './audit-words';
 
-/** What to undo: the ticked audit records, or everything a round did. */
 export interface UndoTarget {
   ids?: number[];
   operationId?: string;
@@ -17,10 +16,6 @@ export interface UndoTarget {
 
 const OUTCOMES: UndoItem['outcome'][] = ['undone', 'conflict', 'notUndoable'];
 
-/**
- * Undoing starts with a rehearsal: the server is asked what would happen and the answer is
- * shown before anything is written. Only then does the button do it for real.
- */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MatButtonModule, MatDialogModule, MatProgressBarModule, TranslocoDirective, Icon],
@@ -143,7 +138,6 @@ export class AuditUndoDialog {
   protected readonly words = inject(AuditWords);
   protected readonly target = inject<UndoTarget>(MAT_DIALOG_DATA);
 
-  /** What the server says would happen; nothing was written to get it. */
   protected readonly preview = signal<UndoResult | null>(null);
   protected readonly busy = signal(false);
   protected readonly groups = computed(() => {
@@ -174,7 +168,6 @@ export class AuditUndoDialog {
     }
   }
 
-  /** A refusal (an API token, someone who is not the owner) closes the dialog with the reason. */
   private async rehearse(): Promise<void> {
     try {
       this.preview.set(await this.api.undo({ ...this.target, dryRun: true }));

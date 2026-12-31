@@ -1,7 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { YearMonth } from '../format/dates';
 import {
   Account,
   AccountInput,
@@ -30,7 +29,6 @@ import {
 
 export const API = '/api/v1';
 
-/** Builds a query string, leaving out what was not informed. Arrays repeat the parameter. */
 export function query(values: object): HttpParams {
   let params = new HttpParams();
   for (const [key, value] of Object.entries(values)) {
@@ -89,8 +87,6 @@ export class CategoriesApi {
 export class EntriesApi {
   private readonly http = inject(HttpClient);
 
-  /** The statement of a month. With no accounts given it is the one of all of them together. */
-  /** The statement of the days from one date to another, both included. */
   period(from: IsoDate, to: IsoDate, accountIds: number[] = []): Promise<MonthFlow> {
     return firstValueFrom(
       this.http.get<MonthFlow>(`${API}/entries/period`, {
@@ -112,14 +108,12 @@ export class EntriesApi {
     );
   }
 
-  /** For the same filters as the search: how many matches each account and category has. */
   facets(filter: EntryFilter): Promise<EntryFacets> {
     return firstValueFrom(
       this.http.get<EntryFacets>(`${API}/entries/facets`, { params: query(filter) }),
     );
   }
 
-  /** The matching entries as a CSV file, in the layout the import understands. */
   export(filter: EntryFilter): Promise<Blob> {
     return firstValueFrom(
       this.http.get(`${API}/entries/export`, { params: query(filter), responseType: 'blob' }),
@@ -192,7 +186,6 @@ export class RecurrencesApi {
     );
   }
 
-  /** The series that are over, the latest to end first. */
   ended(skip: number, take: number, text = ''): Promise<EndedRecurrences> {
     return firstValueFrom(
       this.http.get<EndedRecurrences>(`${API}/recurrences/ended`, {
@@ -201,12 +194,10 @@ export class RecurrencesApi {
     );
   }
 
-  /** Bills that come every month without being a series without end. */
   suggestions(): Promise<FixedBillSuggestion[]> {
     return firstValueFrom(this.http.get<FixedBillSuggestion[]>(`${API}/recurrences/suggestions`));
   }
 
-  /** Makes one of them go on by itself, from its latest entry. */
   makeFixed(patternId: number): Promise<void> {
     return firstValueFrom(
       this.http.post<void>(`${API}/recurrences/suggestions/${patternId}`, null),
@@ -217,10 +208,6 @@ export class RecurrencesApi {
     return firstValueFrom(this.http.post<void>(`${API}/recurrences/${id}/end`, null));
   }
 
-  /**
-   * Reviews a series. `count` is its total of occurrences, settled ones included, and 0 makes
-   * it open-ended; `value` reaches the occurrences still open. What was settled is never touched.
-   */
   change(
     id: number,
     change: {
@@ -240,14 +227,12 @@ export class RecurrencesApi {
 export class BudgetsApi {
   private readonly http = inject(HttpClient);
 
-  /** The budget of the whole months between two dates. */
   period(from: IsoDate, to: IsoDate): Promise<Budget> {
     return firstValueFrom(
       this.http.get<Budget>(`${API}/budgets/period`, { params: query({ from, to }) }),
     );
   }
 
-  /** Sets the monthly ceiling of a category; `null` removes it. */
   set(categoryId: number, value: number | null): Promise<void> {
     return firstValueFrom(this.http.put<void>(`${API}/budgets/${categoryId}`, { value }));
   }

@@ -20,10 +20,6 @@ type DateChange = 'set' | 'shift';
 type TextChange = 'replace' | 'set';
 type Settlement = 'paid' | 'pending';
 
-/**
- * Changes many entries at once. Each block is one kind of change and only the ticked blocks are
- * applied, so the same form serves "move these to another account" and "raise these by 5%".
- */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
@@ -76,7 +72,6 @@ export class BulkEditDialog {
   protected readonly busy = signal(false);
   protected readonly failure = signal<string | null>(null);
 
-  /** The type the ticked entries share; none when income and expenses are mixed. */
   protected readonly commonType = this.typeInCommon();
   protected readonly hasTransfers = this.data.sample.some((entry) => entry.transferId);
 
@@ -110,7 +105,6 @@ export class BulkEditDialog {
     return Object.keys(changes).length > 0 ? changes : null;
   });
 
-  /** What the first ticked entry will look like, so the effect of the form is seen before applying. */
   protected readonly preview = computed(() => {
     const entry = this.data.sample[0];
     const changes = this.changes();
@@ -145,7 +139,7 @@ export class BulkEditDialog {
     return types.size === 1 ? [...types][0] : null;
   }
 
-  /** Every occurrence, whatever the case: the same rule the API applies. */
+  /** Same rule as the API. */
   private replaceIn(text: string, find: string, replacement: string): string {
     const pattern = new RegExp(find.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
     return text.replace(pattern, () => replacement);

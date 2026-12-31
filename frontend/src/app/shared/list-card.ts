@@ -3,11 +3,6 @@ import { MatButtonModule } from '@angular/material/button';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Icon } from './icon';
 
-/**
- * A list as a section of its own: what it is and how many it holds at the head, a field to find
- * a line in it, and a button to close it. The list scrolls inside the section, so that a long one
- * does not push the sections after it out of the screen.
- */
 @Component({
   selector: 'fcf-list-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -23,7 +18,6 @@ import { Icon } from './icon';
     .section-head {
       gap: 4px 12px;
     }
-    // What the list is called is never cut: the field beside it is what gives way.
     h2 {
       flex: 1 0 auto;
       white-space: nowrap;
@@ -61,7 +55,6 @@ import { Icon } from './icon';
         color: var(--fcf-ink);
       }
     }
-    // A narrow list has no room for the three in a line: the field takes the next one.
     @container (max-width: 480px) {
       .section-head {
         flex-wrap: wrap;
@@ -123,9 +116,7 @@ import { Icon } from './icon';
 })
 export class ListCard {
   readonly title = input.required<string>();
-  /** How many lines it holds, already counting what was typed in the field. */
   readonly count = input.required<number>();
-  /** A list short enough to be seen whole needs no field to find a line in it. */
   readonly searchable = input(true);
   readonly open = model(true);
   readonly search = model('');

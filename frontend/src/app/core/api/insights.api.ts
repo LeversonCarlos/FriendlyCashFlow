@@ -19,7 +19,6 @@ import {
 export class InsightsApi {
   private readonly http = inject(HttpClient);
 
-  /** The home screen is always about now: the current month, and the thirty days ahead. */
   dashboard(): Promise<Dashboard> {
     return firstValueFrom(this.http.get<Dashboard>(`${API}/dashboard`));
   }

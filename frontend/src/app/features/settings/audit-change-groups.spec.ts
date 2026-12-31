@@ -66,7 +66,6 @@ describe('groupChanges', () => {
     const [group] = groupChanges([paid(1, 'Pães', 'R$ 10,00'), paid(2, 'Feira', 'R$ 20,00')]);
 
     expect(group.columns).toEqual(['text', 'value']);
-    // Every line was paid the same way: said once, with what it replaced.
     expect(group.shared).toEqual([
       { field: 'paid', before: 'Não', value: 'Sim', changed: true },
       { field: 'payDate', before: '', value: '21/11/2026', changed: true },
@@ -79,7 +78,6 @@ describe('groupChanges', () => {
 
     const [group] = groupChanges([paid(1, 'Pães', 'R$ 10,00'), renamed]);
 
-    // The date of payment ends the same on both lines, and only the first one got it now.
     expect(group.columns).toEqual(['text', 'paid', 'payDate', 'value']);
     expect(group.lines[1].cells[0]).toMatchObject({ before: 'Lanche', value: 'Feira' });
     expect(group.lines[1].cells[1]).toMatchObject({ before: '', value: 'Sim', changed: false });

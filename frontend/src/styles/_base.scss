@@ -13,7 +13,6 @@ body {
 
 body {
   margin: 0;
-  // The window never scrolls: each screen decides which of its parts does.
   overflow: hidden;
   background: var(--fcf-surface);
   color: var(--fcf-ink);
@@ -48,7 +47,6 @@ a {
   text-underline-offset: 3px;
 }
 
-// A figure that leads to the entries it counts: it reads as the figure it is, and says it opens.
 a.to-entries {
   color: var(--fcf-ink-soft);
   text-decoration: underline;
@@ -70,8 +68,6 @@ button {
   color: inherit;
 }
 
-// Ticked is a filled square, in every list and filter. How an entry stands (paid, still open) is
-// a quiet round mark, so that one is never taken for the other.
 input[type='checkbox'] {
   display: inline-grid;
   flex: none;
@@ -123,7 +119,6 @@ input[type='checkbox'] {
   color: var(--fcf-on-brand);
 }
 
-// Figures line up in columns everywhere money is shown.
 .num {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;

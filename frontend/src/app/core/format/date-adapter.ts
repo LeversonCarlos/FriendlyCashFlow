@@ -22,11 +22,6 @@ const FORMATS: MatDateFormats = {
   },
 };
 
-/**
- * Reads a date the way it is typed in the language in use: day first in pt-BR, month first in
- * en-US. The separator may be `/`, `-`, `.` or nothing ("05122026"), the year may have two
- * digits or be left out (this year), and the month too (this month): "5" is the 5th.
- */
 export function parseTypedDate(text: string, dayFirst: boolean, today = new Date()): Date | null {
   const cleaned = text.trim();
   if (!cleaned) return null;
@@ -57,22 +52,18 @@ class TypedDateAdapter extends NativeDateAdapter {
 
   override parse(value: unknown): Date | null {
     if (typeof value !== 'string') return super.parse(value);
-    // An invalid date, not null, is what tells the field that something unreadable was typed.
     return value.trim() ? (parseTypedDate(value, this.dayFirst) ?? this.invalid()) : null;
   }
 
-  /** Portuguese abbreviates months with a full stop ("dez."), which a grid of twelve does not need. */
   override getMonthNames(style: 'long' | 'short' | 'narrow'): string[] {
     return super.getMonthNames(style).map((name) => name.replace('.', ''));
   }
 
-  /** The calendar starts on Sunday in both languages the application speaks. */
   override getFirstDayOfWeek(): number {
     return 0;
   }
 }
 
-/** What the calendar says of its own buttons, to a screen reader and on hover, and where the words are. */
 const CALENDAR_WORDS = {
   calendarLabel: 'datepicker.label',
   openCalendarLabel: 'datepicker.open',
@@ -87,7 +78,6 @@ const CALENDAR_WORDS = {
   switchToMultiYearViewLabel: 'datepicker.pickMonthAndYear',
 } as const;
 
-/** Material's calendar speaking the language in use; the words arrive after the dictionary loads. */
 @Injectable()
 class CalendarWords extends MatDatepickerIntl {
   constructor() {
@@ -102,7 +92,6 @@ class CalendarWords extends MatDatepickerIntl {
   }
 }
 
-/** Calendars and date fields in the language the application is running in. */
 export function provideDates(): Provider[] {
   return [
     { provide: MAT_DATE_LOCALE, useFactory: () => inject(Preferences).language() },

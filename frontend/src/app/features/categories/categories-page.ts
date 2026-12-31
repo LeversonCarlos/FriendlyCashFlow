@@ -16,7 +16,6 @@ import { RowAction, RowActions } from '../../shared/row-actions';
 import { SEARCH_PATH, searchParams } from '../entries/search-link';
 import { CategoryDialog, CategoryDraft } from './category-dialog';
 
-/** The names expenses and income are filed under, in a tree: "Moradia" holds "Energia" and "Aluguel". */
 @Component({
   selector: 'fcf-categories-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -41,8 +40,6 @@ import { CategoryDialog, CategoryDraft } from './category-dialog';
         grid-template-columns: minmax(0, 1fr);
       }
     }
-    // Side by side, each list scrolls on its own and the page stays put: walking down the
-    // expenses does not take the income out of sight. Stacked, on a phone, the page scrolls.
     @media (min-width: 960px) and (min-height: 540px) {
       .screen-body {
         display: flex;
@@ -73,7 +70,6 @@ import { CategoryDialog, CategoryDraft } from './category-dialog';
       min-height: 44px;
       padding-block: 3px;
     }
-    // Each level steps in, with a rule down the side tying children to their parent.
     .name {
       padding-left: calc(var(--level) * 22px);
     }
@@ -140,8 +136,6 @@ export class CategoriesPage {
     else void this.remove(category);
   }
 
-  /** A click on the line. */
-  /** Every entry the category ever had. */
   protected entriesOf(category: Category): Params {
     return searchParams({ type: category.type, categoryId: category.id, period: 'everything' });
   }

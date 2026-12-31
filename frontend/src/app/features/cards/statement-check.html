@@ -12,8 +12,6 @@
       @case ('source') {
         <p class="muted">{{ t('cards.check.sourceNote') }}</p>
 
-        <!-- Two ways in, side by side: each has its name above and its box below, so the two
-             boxes start and end on the same lines. -->
         <div class="source">
           <div class="way">
             <span class="muted" id="statement-file">{{ t('cards.check.file') }}</span>
@@ -195,7 +193,6 @@
           }
         </table>
 
-        <!-- An entry as the lists show it: how it stands, what it is and how much, over its category. -->
         <ng-template #standing let-entry let-row="row" let-changes="changes">
           <div class="cell stands">
             <fcf-entry-state

@@ -14,9 +14,7 @@ import { CategoryPicker } from '../../shared/pickers/ledger-pickers';
 
 export interface CategoryDraft {
   type: EntryType;
-  /** The category being changed; absent for a new one. */
   category?: Category;
-  /** Where a new category starts under. */
   parentId?: number;
 }
 
@@ -75,7 +73,6 @@ export class CategoryDialog {
   protected readonly busy = signal(false);
   protected readonly failure = signal<ApiError | null>(null);
 
-  /** A category cannot go under itself or under one of its own descendants. */
   protected readonly parents = computed(() => {
     const own = this.draft.category?.hierarchyText;
     return this.catalog

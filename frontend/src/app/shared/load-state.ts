@@ -6,7 +6,6 @@ import { ApiError } from '../core/api/api-error';
 import { Loadable } from '../core/loadable';
 import { Icon } from './icon';
 
-/** What a screen shows while its data is on the way, and when it could not be fetched. */
 @Component({
   selector: 'fcf-load-state',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -16,7 +15,6 @@ import { Icon } from './icon';
       display: block;
       position: relative;
     }
-    // On the way it takes no room: what is under it does not move when the data arrives.
     mat-progress-bar {
       position: absolute;
       z-index: 2;

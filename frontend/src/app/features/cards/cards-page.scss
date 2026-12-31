@@ -1,12 +1,10 @@
 @use 'styles/rule';
 @use 'styles/viewport';
 
-// The field that chooses the card, on the bar: as wide as the name of a card asks for.
 .card {
   width: 240px;
 }
 
-// An invoice of the list of a longer period: its month, how it stands and how much.
 .invoice {
   @include rule.inset(100%);
 
@@ -50,7 +48,6 @@
   }
 }
 
-// What was already paid of the invoice, after its purchases: one line per payment, dated as they are.
 .payments {
   padding: 6px 0 24px;
 
@@ -61,7 +58,6 @@
 
 .payment {
   display: grid;
-  // The same columns as the purchases above: the day, the mark, what it is and how much.
   grid-template-columns: 96px 32px minmax(0, 1fr) auto;
   align-items: center;
   column-gap: 12px;

@@ -1,4 +1,3 @@
-<!-- The way in is the field of every screen with one sheet on it. -->
 <main class="way-in" *transloco="let t">
   <section class="sheet">
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
@@ -78,7 +77,6 @@
     </form>
   </section>
 
-  <!-- On the field, under the sheet: where the application comes from. -->
   <footer class="imprint">
     <span>{{ t('auth.openSource') }}</span>
     <a [href]="project.repository" target="_blank" rel="noopener">

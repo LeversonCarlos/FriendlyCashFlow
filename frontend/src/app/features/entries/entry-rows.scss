@@ -1,14 +1,10 @@
 @use 'styles/rule';
 @use 'styles/viewport';
 
-// One line per entry, the same columns on every line. The columns are set once, here, so the
-// head and every line agree.
 :host {
-  // How a line stands has a column of its own, right before what the line is.
   --state: 32px;
   --columns: 30px 92px var(--state) minmax(180px, 1fr) minmax(120px, 0.6fr) minmax(120px, 0.5fr)
     118px;
-  // The column of the day in a statement: its number and, beside it, the day of the week or the month.
   --day: 96px;
 
   display: block;
@@ -24,7 +20,6 @@
     118px 128px;
 }
 
-// A screen about one account has its name on its bar: the lines do not repeat it.
 @include viewport.beyond-phone {
   :host(.statement.one-account) {
     --columns: var(--day) var(--state) minmax(120px, 1fr) minmax(110px, 0.6fr) 118px;
@@ -55,7 +50,6 @@
   --rule: var(--fcf-line-strong);
 
   position: sticky;
-  // Where the screen scrolls whole, its bar is on top of the list and the head stops under it.
   top: var(--fcf-sticky-top, 0px);
   z-index: 1;
   height: 32px;
@@ -65,7 +59,6 @@
   font-weight: 500;
 }
 
-// The description sorts by its name and filters by the funnel beside it.
 .head .text {
   display: flex;
   align-items: center;
@@ -73,18 +66,14 @@
   min-width: 0;
 }
 
-// The funnel of the state stands over the marks of its column: the button of a heading starts
-// a little before its column, and here that is undone.
 .head .state {
   padding-left: 6px;
 }
 
-// A heading that sorts is Material's: it takes the type of the head and keeps its arrow close.
 .head .mat-sort-header {
   --mat-sort-arrow-color: var(--fcf-brand);
 
-  // With the arrow before the words, Material lays the heading out in reverse: its start is
-  // the right edge, where the figures of the column end.
+  // Material reverses the header when the arrow comes first.
   &.value ::ng-deep .mat-sort-header-container {
     justify-content: flex-start;
   }
@@ -102,8 +91,6 @@
     box-shadow: inset 3px 0 0 var(--fcf-brand);
   }
 
-  // A statement reads by day: the number of the day opens its lines, under a rule. The first one
-  // has the rule of the head right above it.
   &.new-day {
     --rule: var(--fcf-line-strong);
 
@@ -164,7 +151,6 @@
     align-self: center;
   }
 
-  // The marks of a line (which instalment, late, still open) follow its words.
   .marks {
     display: contents;
   }
@@ -191,18 +177,15 @@
   }
 }
 
-// On the screen of one account the mark would repeat on every line.
 :host(.one-account) .out-of-use {
   display: none;
 }
 
-// In the head the same cell is plain words.
 .head .text {
   height: auto;
   cursor: default;
 }
 
-// What is still to happen is written lighter than what already did.
 .line.open .words,
 .line.open .value:not(.income) {
   color: var(--fcf-ink-soft);
@@ -245,8 +228,6 @@
     color: var(--fcf-income-ink);
   }
 
-  // Money that only changed accounts: neither a gain nor a loss, so no sign and no colour.
-  // The same goes for an account out of use: it is listed and counted nowhere.
   &.moved {
     color: var(--fcf-ink-soft);
     font-weight: 400;
@@ -270,8 +251,6 @@
   display: none;
 }
 
-// A small laptop, or a tablet lying down: the name of a category is as long as a description, and
-// the two share what the figures leave.
 @media (min-width: 960px) and (max-width: 1439.98px) {
   :host {
     --what: minmax(110px, 1fr) minmax(130px, 0.95fr) minmax(112px, 0.6fr);
@@ -287,8 +266,6 @@
   }
 }
 
-// A tablet standing up: the account leaves the table (the bar of the screen filters by it) and
-// so does the balance of each day.
 @include viewport.medium-down {
   :host {
     --day: 80px;
@@ -312,7 +289,6 @@
   }
 }
 
-// Short of a wide window, a long name takes a second line and is read whole.
 @media (min-width: 600px) and (max-width: 1439.98px) {
   .line,
   .line.new-day {
@@ -332,8 +308,6 @@
   }
 }
 
-// A phone: no table. A line is what it was and how much, with the category under the
-// description; the day is a heading over its lines.
 @include viewport.phone {
   :host {
     --state: 18px;
@@ -390,7 +364,6 @@
 
   .text {
     display: grid;
-    // The marks follow the category; when the two do not fit, the category is the one cut.
     grid-template-columns: fit-content(100%) minmax(max-content, 1fr);
     grid-template-areas:
       'words words'
@@ -399,8 +372,6 @@
     gap: 1px 10px;
     padding: 6px 0;
 
-    // The description fills the line it is given and asks for none of it: a long one must
-    // not widen the columns of the line under it.
     .words {
       grid-area: words;
       align-self: auto;

@@ -21,7 +21,6 @@ import { LoadState } from '../../shared/load-state';
 import { ReportCharts } from './report-charts';
 import { ReportFigures } from './report-figures';
 
-/** What is already scheduled for the months ahead: what comes in, what goes out and what is left. */
 @Component({
   selector: 'fcf-commitments-report',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -80,7 +79,6 @@ export class CommitmentsReport {
   private readonly charts = inject(ReportCharts);
   protected readonly fmt = inject(Formatter);
 
-  /** The months to look at: those the period touches. */
   readonly range = input.required<DateRange>();
   protected readonly data = new Loadable<Commitments>();
 

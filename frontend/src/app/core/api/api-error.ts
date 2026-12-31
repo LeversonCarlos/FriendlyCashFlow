@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 
-/** A failure answered by the API as RFC 9457 problem details, or a network failure when `status` is 0. */
+/** Status 0 is a network failure. */
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -19,7 +19,6 @@ export class ApiError extends Error {
     return this.status === 400 && Object.keys(this.fields).length > 0;
   }
 
-  /** The first message reported for a field, if any. */
   field(name: string): string | null {
     return this.fields[name]?.[0] ?? null;
   }

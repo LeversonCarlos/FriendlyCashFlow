@@ -78,8 +78,6 @@
     }
   }
 
-  // What can be recorded: three tiles in a row, icon over name. The menu below is a column of
-  // lines; a different shape is what keeps an action from reading as a place to go.
   .record {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -151,7 +149,6 @@
       color: var(--fcf-ink);
     }
 
-    // Where you are is in full ink, and heavier than the rest.
     &.current {
       color: var(--fcf-ink);
       font-weight: 750;
@@ -159,8 +156,6 @@
   }
 }
 
-// The menu as a strip of icons: the words leave and come back as the tip of each icon. What
-// each line is stays the same, so the eye finds it in the same place either way.
 .shell.compact {
   --fcf-rail-width: 60px;
 
@@ -176,13 +171,11 @@
       padding: 0;
     }
 
-    // The strip has one column: the button that opens it back sits above the account.
     .foot {
       flex-direction: column-reverse;
       gap: 6px;
     }
 
-    // In the strip the tiles pile up as plain icons.
     .record {
       grid-template-columns: minmax(0, 1fr);
 
@@ -203,8 +196,6 @@
   }
 }
 
-// On a short window (a laptop with the browser's own bars) every line of the rail gives up a
-// few pixels, so that the whole menu is in sight without scrolling it.
 @media (max-height: 720px) {
   .rail {
     gap: 10px;
@@ -289,7 +280,6 @@
   display: none;
 }
 
-// Nothing scrolls here: the screen inside takes the whole height and decides what does.
 main {
   display: flex;
   flex-direction: column;
@@ -315,14 +305,11 @@ main {
   color: var(--fcf-ink-soft);
   font-size: 0.82rem;
 
-  // The last line of a menu, under what can be clicked.
   &.foot {
     padding: 4px 16px 6px;
   }
 }
 
-// What closes a line of a menu (the role in a workspace, the key of a shortcut) goes to its
-// end, so that down the menu they form a column.
 .name {
   padding-right: 14px;
 }
@@ -358,7 +345,6 @@ kbd {
   font: 500 0.75rem var(--fcf-font);
 }
 
-// What each kind of entry does with money, in the colours it has in the charts.
 .expense {
   color: var(--fcf-flow-out);
 }
@@ -367,7 +353,6 @@ kbd {
   color: var(--fcf-flow-in);
 }
 
-// The line of the menu of a phone that says who is in and opens the account.
 .who-line {
   .initial {
     display: grid;
@@ -399,8 +384,6 @@ kbd {
   }
 }
 
-// A phone has no side: the menu is a bar at the bottom, within reach of the thumb, and the
-// screen above it has the whole width and its own bar at the top.
 @include viewport.phone {
   .shell {
     grid-template-columns: minmax(0, 1fr);
@@ -453,7 +436,6 @@ kbd {
   }
 }
 
-// A phone has no keyboard to press them on.
 @include viewport.phone {
   kbd {
     display: none;

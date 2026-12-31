@@ -37,7 +37,6 @@ interface AccountGroup {
   accounts: DashboardAccount[];
 }
 
-/** The purchases of one card that fall due on the same day. */
 interface Invoice {
   accountId: number;
   card: string;
@@ -46,7 +45,6 @@ interface Invoice {
   total: number;
 }
 
-/** What is open, as it is paid: an entry, or the invoice of a card. */
 interface OpenItem {
   key: string;
   date: IsoDate;
@@ -54,23 +52,12 @@ interface OpenItem {
   invoice?: Invoice;
 }
 
-/**
- * A line of what is open. The first one of each day carries the day, and the last one the balance
- * of the accounts once all that falls due until then is settled; what is late has none.
- */
 interface OpenLine extends OpenItem {
   day: { number: string; beside: string; today: boolean; balance: number | null } | null;
   closing: number | null;
 }
 
-/** How many lines of each part of what is open a phone lists. */
 const PHONE_LINES = 5;
-
-/**
- * Today on one screen, without scrolling the page: what came in and went out this month, what is
- * late or falls due in the next thirty days (a click opens it to be settled) with the balance each
- * day ends on, and where the money is, account by account.
- */
 
 @Component({
   selector: 'fcf-dashboard',
@@ -102,10 +89,8 @@ export class DashboardPage {
   protected readonly data = new Loadable<Dashboard>();
   protected readonly icons = ACCOUNT_ICON;
   protected readonly search = SEARCH_PATH;
-  /** Everything still to pay or receive, whenever it falls due. */
   protected readonly pendingEver = searchParams({ status: 'pending', period: 'everything' });
 
-  /** A workspace that has never had an entry gets an invitation, not a wall of zeros. */
   protected readonly brandNew = computed(() => {
     const data = this.data.value();
     return (
@@ -129,7 +114,6 @@ export class DashboardPage {
     }).filter((group) => group.accounts.length > 0);
   });
 
-  /** The last line of the accounts: the sum of the lines above it, column by column. */
   protected readonly total = computed(() => {
     const groups = this.groups();
     return {
@@ -138,10 +122,6 @@ export class DashboardPage {
     };
   });
 
-  /**
-   * A phone shows the first lines of each part of what is open, so that the accounts under them
-   * are a short scroll away; a wider window has a pane for each.
-   */
   protected listed<T>(items: T[]): T[] {
     return this.viewport.phone() ? items.slice(0, PHONE_LINES) : items;
   }
@@ -167,7 +147,6 @@ export class DashboardPage {
     });
   }
 
-  /** Something late may be of any year; what is to come is always within thirty days. */
   private beside(date: IsoDate): string {
     const now = today();
     if (date.slice(0, 7) === now.slice(0, 7)) return this.fmt.besideDay(date, 'day');
@@ -175,10 +154,6 @@ export class DashboardPage {
     return this.fmt.besideDay(date, late ? 'year' : 'month');
   }
 
-  /**
-   * The purchases of a card that fall due on the same day are one payment, the invoice, so they
-   * are one line with their sum; the rest is a line each.
-   */
   private items(entries: Entry[]): OpenItem[] {
     const cards = new Map(
       this.catalog
@@ -229,7 +204,6 @@ export class DashboardPage {
     if (this.session.canEdit()) void this.editor.edit(entry);
   }
 
-  /** A card opens on its invoice, which is how it is looked at; any other account, on its statement. */
   protected statementOf(account: DashboardAccount): void {
     const m = monthKey(this.month);
     if (account.type === 'creditCard') {

@@ -10,7 +10,6 @@ const THEMES: { id: Theme; icon: IconName }[] = [
   { id: 'dark', icon: 'theme-dark' },
 ];
 
-/** How this device shows the application: its appearance, and which accounts the figures count. */
 @Component({
   selector: 'fcf-preferences-section',
   changeDetection: ChangeDetectionStrategy.OnPush,

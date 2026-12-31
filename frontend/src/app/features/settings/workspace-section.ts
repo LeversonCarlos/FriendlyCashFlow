@@ -21,7 +21,6 @@ import { WorkspaceNameDialog } from '../shell/workspace-name-dialog';
 
 const ROLES: WorkspaceRole[] = ['viewer', 'editor', 'owner'];
 
-/** The workspace in use and the people who share it, each with what they are allowed to do. */
 @Component({
   selector: 'fcf-workspace-section',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -187,7 +186,6 @@ export class WorkspaceSection {
   protected readonly session = inject(Session);
   protected readonly fmt = inject(Formatter);
   protected readonly roles = ROLES;
-  /** The ones on offer, and the one in use when it was set through the API to something else. */
   protected readonly currencies = computed(() => {
     const current = this.session.workspace()?.currency;
     return current && !CURRENCIES.some((code) => code === current)

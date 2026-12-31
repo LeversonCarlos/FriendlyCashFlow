@@ -1,6 +1,5 @@
 import { signal } from '@angular/core';
 
-/** Something fetched from the API: its value, whether it is on its way and whether it failed. */
 export class Loadable<T> {
   private latest = 0;
 
@@ -8,7 +7,6 @@ export class Loadable<T> {
   readonly loading = signal(false);
   readonly error = signal<unknown>(null);
 
-  /** Fetches again. When calls overlap, only the answer to the last one is kept. */
   async load(fetch: () => Promise<T>): Promise<void> {
     const ticket = ++this.latest;
     this.loading.set(true);

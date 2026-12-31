@@ -22,7 +22,6 @@ import { LoadState } from '../../shared/load-state';
 import { ReportCharts } from './report-charts';
 import { ReportFigures } from './report-figures';
 
-/** What there is: the balance over time, in which accounts it is, and what the invested part paid. */
 @Component({
   selector: 'fcf-net-worth-report',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -160,7 +159,6 @@ export class NetWorthReport {
 
   protected readonly latest = computed(() => this.data.value()?.months.at(-1) ?? null);
 
-  /** The accounts under their type, as on the home screen, each type with its total. */
   protected readonly groups = computed(() => {
     const accounts = this.data.value()?.accounts ?? [];
     const sum = (list: typeof accounts, of: 'opening' | 'balance') =>

@@ -1,6 +1,5 @@
 import { IsoDate } from '../api/models';
 
-/** A calendar month, the unit the whole application navigates by. */
 export interface YearMonth {
   year: number;
   month: number;
@@ -11,7 +10,7 @@ const pad = (value: number) => String(value).padStart(2, '0');
 export const toIso = (date: Date): IsoDate =>
   `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 
-/** Parses `yyyy-MM-dd` as a local date, so that it never slides to the previous day by time zone. */
+/** Local date: `new Date(iso)` is UTC and may fall on the previous day. */
 export const fromIso = (iso: IsoDate): Date => {
   const [year, month, day] = iso.slice(0, 10).split('-').map(Number);
   return new Date(year, month - 1, day);

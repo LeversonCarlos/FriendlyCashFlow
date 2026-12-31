@@ -1,6 +1,3 @@
-// The rule of a line that goes from edge to edge of the screen, and is lit from edge to edge under
-// the pointer: it starts and ends where the text does. It is drawn in `--rule`, transparent until a
-// line sets it, so that which lines have a rule is said by the list and not by the drawing.
 @mixin inset($at: 0) {
   --rule: transparent;
 

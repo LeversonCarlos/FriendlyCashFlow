@@ -69,10 +69,9 @@
     } @else {
       <section class="section steps">
         <mat-stepper #stepper orientation="vertical" linear>
-          <!-- Material draws a finished step with its icon font, which this application does not load. -->
+          <!-- Material uses its icon font here, which is not loaded. -->
           <ng-template matStepperIcon="edit"><fcf-icon name="check" [size]="14" /></ng-template>
           <ng-template matStepperIcon="done"><fcf-icon name="check" [size]="14" /></ng-template>
-          <!-- 1. Which provider: what it costs and what it does with the text, each with its own page. -->
           <mat-step [completed]="!!provider()" [label]="t('assistant.steps.provider')">
             <mat-radio-group
               class="providers"
@@ -110,7 +109,6 @@
             </div>
           </mat-step>
 
-          <!-- 2. The key: where to create it, then pasted here and tried with the provider. -->
           <mat-step [label]="t('assistant.steps.key')">
             <ng-template matStepContent>
               <form (ngSubmit)="check(stepper)" novalidate>
@@ -198,7 +196,6 @@
             </ng-template>
           </mat-step>
 
-          <!-- 3. The model: one of those the key opens. Saving calls it once, so it is known to work. -->
           <mat-step [label]="t('assistant.steps.model')">
             <ng-template matStepContent>
               <form (ngSubmit)="save()" novalidate>

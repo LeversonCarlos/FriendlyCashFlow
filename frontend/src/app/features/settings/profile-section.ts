@@ -9,7 +9,6 @@ import { ProfileApi } from '../../core/api/workspace.api';
 import { Session } from '../../core/auth/session';
 import { Notifier } from '../../core/notifier';
 
-/** The person's name and password. */
 @Component({
   selector: 'fcf-profile-section',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -114,7 +113,6 @@ export class ProfileSection {
     this.failure.set(null);
     try {
       await this.api.changePassword(this.currentPassword(), this.newPassword());
-      // Changing the password ends every session; this one starts again with the new password.
       await this.session.signIn(this.session.user()!.email, this.newPassword());
       this.currentPassword.set('');
       this.newPassword.set('');

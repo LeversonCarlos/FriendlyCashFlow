@@ -11,10 +11,6 @@ import { Formatter } from '../core/format/formatter';
 import { roundCents } from '../core/format/money';
 import { Translator } from '../core/translator';
 
-/**
- * What came in, what went out and what is left of a month or of a longer period: the strip
- * under the bar of every screen that shows one, so that it reads the same on all of them.
- */
 @Component({
   selector: 'fcf-flow-figures',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -53,10 +49,8 @@ export class FlowFigures {
 
   readonly income = input.required<number>();
   readonly expense = input.required<number>();
-  /** What of the income is still to be received, and of the expense still to be paid. */
   readonly pendingIncome = input(0);
   readonly pendingExpense = input(0);
-  /** More than one month: the sums drop their cents where room is short. */
   readonly period = input(false, { transform: booleanAttribute });
 
   protected readonly result = computed(() => roundCents(this.income() - this.expense()));
@@ -75,7 +69,6 @@ export class FlowFigures {
     }),
   );
 
-  /** How much is still open. When it is all of it, the amount is already written above. */
   private note(
     total: number,
     pending: number,

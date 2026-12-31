@@ -31,7 +31,6 @@ export class ProfileApi {
 export class WorkspaceApi {
   private readonly http = inject(HttpClient);
 
-  /** Creates a workspace and moves the session into it. */
   create(name: string): Promise<SessionResponse> {
     return firstValueFrom(
       this.http.post<SessionResponse>(`${API}/workspace`, { name }, { withCredentials: true }),
@@ -46,7 +45,6 @@ export class WorkspaceApi {
     );
   }
 
-  /** Renames the workspace in use and, when a currency is given, changes the one it is kept in. */
   change(name: string, currency?: string): Promise<void> {
     return firstValueFrom(this.http.put<void>(`${API}/workspace`, { name, currency }));
   }
@@ -95,10 +93,6 @@ export class ApiTokensApi {
 export class ImportApi {
   private readonly http = inject(HttpClient);
 
-  /**
-   * Sends a CSV file as it is on disk. With `dryRun` nothing is saved: the answer tells what
-   * would be created.
-   */
   entries(file: Blob, dryRun: boolean): Promise<ImportResult> {
     return firstValueFrom(
       this.http.post<ImportResult>(`${API}/import/entries`, file, {

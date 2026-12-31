@@ -52,7 +52,6 @@
                 }
                 <div class="sub meta">
                   @if (account.entryCount > 0) {
-                    <!-- The one place of the line that does not open its form. -->
                     <a
                       class="to-entries beyond-phone"
                       [routerLink]="search"
@@ -110,7 +109,6 @@
       }
     }
 
-    <!-- Where the list ends: the way to the accounts out of use. -->
     @if (hasInactive()) {
       <button matButton type="button" class="others" (click)="showInactive.set(!showInactive())">
         {{ t(showInactive() ? 'accounts.hideInactive' : 'accounts.showInactive') }}

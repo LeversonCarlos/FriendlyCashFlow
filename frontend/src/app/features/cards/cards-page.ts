@@ -39,11 +39,6 @@ import { EntryRows } from '../entries/entry-rows';
 import { PayInvoiceDialog } from './pay-invoice-dialog';
 import { StatementCheck, StatementCheckData } from './statement-check';
 
-/**
- * Credit cards, seen the way the bank presents them: the invoice of a month, what was already
- * paid of it and what is still open. Paying it and checking it against the statement of the
- * bank start here; underneath, a payment is a transfer from an account into the card.
- */
 @Component({
   selector: 'fcf-cards-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -73,9 +68,7 @@ export class CardsPage {
 
   private readonly params = inject(ActivatedRoute).snapshot.queryParamMap;
 
-  /** The months the invoices fall due in: one, unless a longer period is chosen. */
   protected readonly range = signal<DateRange>(toWholeMonths(rangeFromParams(this.params)));
-  /** The month on screen, while the period is one: its invoice is then shown whole. */
   protected readonly month = computed(() => singleMonth(this.range()));
   protected readonly chosen = signal<number | null>(Number(this.params.get('card')) || null);
   protected readonly cardTypes: AccountType[] = ['creditCard'];
@@ -83,7 +76,6 @@ export class CardsPage {
   protected readonly cards = computed(() =>
     this.catalog.activeAccounts().filter((account) => account.type === 'creditCard'),
   );
-  /** The card picked, or the first one until the person picks. */
   protected readonly cardId = computed(() => {
     const chosen = this.chosen();
     const isCard = chosen !== null && this.catalog.account(chosen)?.type === 'creditCard';
@@ -91,7 +83,6 @@ export class CardsPage {
   });
 
   protected readonly invoice = new Loadable<InvoiceDetail>();
-  /** The invoice on screen, once it is the one of the card and month in the bar. */
   protected readonly shown = computed(() => {
     const invoice = this.invoice.value();
     const wanted = this.month();
@@ -103,7 +94,6 @@ export class CardsPage {
     return current ? invoice : null;
   });
 
-  /** Over a longer period: the invoices that fall due in it, one line each, the oldest first. */
   protected readonly invoices = new Loadable<Invoice[]>();
   protected readonly listed = computed(() =>
     this.month() === null
@@ -124,14 +114,12 @@ export class CardsPage {
     return invoice?.overdue ? 'overdue' : (invoice?.status ?? 'empty');
   });
 
-  /** Paid in part: what is left of the invoice is then what its figure says. */
   protected readonly partial = computed(() => {
     const invoice = this.shown();
     return !!invoice && invoice.paid > 0 && invoice.open > 0;
   });
 
   constructor() {
-    // A purchase added from here goes to the card and to the invoice in view.
     this.editor.startFrom(() => ({ accountId: this.cardId(), range: this.range() }));
     effect(() => {
       this.catalog.ledgerRevision();
@@ -148,7 +136,6 @@ export class CardsPage {
       });
     });
 
-    // Card and month stay in the address, so a reload or a shared link lands in the same place.
     effect(() => {
       void this.router.navigate([], {
         replaceUrl: true,
@@ -161,7 +148,6 @@ export class CardsPage {
     this.range.update((range) => ({ ...range }));
   }
 
-  /** The invoices of a card that fall due between two months, asked for a year at a time. */
   private async invoicesOf(cardId: number, { from, to }: DateRange): Promise<Invoice[]> {
     const first = monthOf(from);
     const last = monthOf(to);
@@ -177,7 +163,6 @@ export class CardsPage {
       .sort((a, b) => key(a.year, a.month) - key(b.year, b.month));
   }
 
-  /** A line of the list of invoices opens that invoice: the period becomes its month. */
   protected openInvoice(invoice: Invoice): void {
     this.range.set(monthRange({ year: invoice.year, month: invoice.month }));
   }
@@ -218,7 +203,6 @@ export class CardsPage {
         .afterClosed(),
     );
     if (!checked) return;
-    // The statement may have turned out to be of another invoice: that is the one to see.
     if (checked.accountId !== invoice.accountId) this.chosen.set(checked.accountId);
     if (checked.year !== invoice.year || checked.month !== invoice.month) {
       this.range.set(monthRange(checked));

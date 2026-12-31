@@ -1,9 +1,6 @@
 @use 'styles/rule';
 
-// The section fills the body of the settings screen: filters on top and the bar at the bottom
-// stay put, only the list between them scrolls.
 :host {
-  // A round: what was done takes the room; its id and the way back sit at the right.
   --outer: minmax(0, 1fr) 116px 128px;
   --inner: 16px 128px minmax(190px, 0.5fr) minmax(0, 1fr) 84px;
 
@@ -102,7 +99,6 @@
     white-space: nowrap;
   }
 
-  // The name gives way before the tag that says it was a token.
   .who {
     display: flex;
     align-items: center;
@@ -151,7 +147,6 @@
   }
 }
 
-// The records of the open round hang from it, set in from the margin.
 .inside {
   margin-left: calc(var(--fcf-gutter) + 6px);
   border-left: 2px solid var(--fcf-line-strong);
@@ -177,8 +172,6 @@
     --inner: 16px minmax(0, 1fr);
   }
 
-  // On a phone the line says what was done; how many records and the code of the round stay
-  // one tap away, inside it.
   .head,
   .round .id,
   .round .end,

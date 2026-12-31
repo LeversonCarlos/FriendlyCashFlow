@@ -18,14 +18,9 @@ import { AuditWords } from './audit-words';
 const NOTHING: ReadonlySet<number> = new Set();
 const ICONS: Record<AuditActor, IconName> = { user: 'user', apiToken: 'key', system: 'settings' };
 
-/** The first characters of a round id are enough to tell rounds apart on screen. */
 export const shortRound = (operationId: string) =>
   operationId.length > 10 ? `${operationId.slice(0, 8)}…` : operationId;
 
-/**
- * Audit records as lines: when, who, what. A record that can still be undone has a box to
- * tick (Shift takes the ones in between); clicking the line opens what it changed.
- */
 @Component({
   selector: 'fcf-audit-records',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -146,7 +141,6 @@ export const shortRound = (operationId: string) =>
       font-size: 0.82rem;
       white-space: nowrap;
     }
-    // What was already undone is history of the history: written lighter.
     .line.undone .action {
       color: var(--fcf-ink-soft);
       text-decoration: line-through;
@@ -232,7 +226,6 @@ export const shortRound = (operationId: string) =>
             </span>
           </button>
           @if (showRound()) {
-            <!-- Records written before rounds existed carry no round. -->
             <span role="cell">
               @if (record.operationId) {
                 <button
@@ -265,9 +258,7 @@ export class AuditRecords {
   protected readonly words = inject(AuditWords);
 
   readonly records = input.required<AuditRecord[]>();
-  /** Ids of the ticked records. One set serves every list on screen. */
   readonly selection = model<ReadonlySet<number>>(NOTHING);
-  /** Shows the round of each record; pointless inside a round that is already open. */
   readonly showRound = input(false, { transform: booleanAttribute });
 
   readonly opened = output<AuditRecord>();
@@ -309,7 +300,6 @@ export class AuditRecords {
     this.selection.set(selection);
   }
 
-  /** Only the records of this list: the ones ticked in another list stay as they are. */
   protected tickAll(): void {
     const selection = new Set(this.selection());
     const ticking = !this.allTicked();

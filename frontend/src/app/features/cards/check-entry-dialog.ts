@@ -21,17 +21,14 @@ import { StatementRules } from './statement-rules';
 
 export interface CheckEntryData {
   row: CheckRow;
-  /** For a doubtful line, the entries it can be. */
   choices: Entry[];
 }
 
-/** Which entry the line is and how it ends up; no standing takes it out of the invoice, or leaves it out. */
 export interface CheckEntryResult {
   entry: Entry | null;
   after: Standing | null;
 }
 
-/** What the button at the left does, and what it is called, in each part of the check. */
 const ASIDE = {
   changed: 'cards.check.keep',
   new: 'cards.check.skip',
@@ -40,14 +37,8 @@ const ASIDE = {
   elsewhere: null,
 } as const;
 
-/** Stands for "none of these entries" in the list of a doubtful line. */
 const NONE = 0;
 
-/**
- * One line of the invoice check, opened to be changed: the entry as it will be recorded, in the
- * form of an entry, and the rules of the description the statement gave it. The rules are saved
- * right here and are for the next statements; the entry waits for the whole check.
- */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
@@ -82,7 +73,6 @@ export class CheckEntryDialog {
   protected readonly income = this.row.type === 'income';
   protected readonly none = NONE;
   protected readonly section = sectionOf(this.row);
-  /** An entry kept although the statement does not have it can still go. */
   protected readonly aside =
     this.section === 'same' && !this.line ? 'cards.check.remove' : ASIDE[this.section];
 
@@ -98,7 +88,6 @@ export class CheckEntryDialog {
   protected readonly categoryId = signal(this.initial.categoryId);
   protected readonly paid = signal(this.initial.paid);
 
-  /** Absent until they arrive, and for an entry the statement says nothing about. */
   protected readonly rules = signal<StatementRule[] | null>(null);
   private recorded = '';
   protected readonly start = computed(() => ({
@@ -108,7 +97,6 @@ export class CheckEntryDialog {
 
   protected readonly busy = signal(false);
   protected readonly failure = signal<ApiError | null>(null);
-  /** The API points at a rule or at one of its fields; either way it is said under the rule. */
   protected readonly ruleError = computed(() => {
     const failure = this.failure();
     return (index: number) => {
@@ -129,7 +117,6 @@ export class CheckEntryDialog {
       .catch((error: unknown) => this.notifier.failed(error));
   }
 
-  /** The line is said to be another entry: the form starts again from that one. */
   protected pick(id: number): void {
     this.entryId.set(id);
     const { text, value, categoryId } = this.standing(this.entry());
@@ -164,7 +151,6 @@ export class CheckEntryDialog {
     });
   }
 
-  /** Turns the suggestion down: what is there stays there, and what is not there is not recorded. */
   protected setAside(): void {
     const { entry } = this.row;
     const leaves = this.section === 'same';
@@ -179,10 +165,8 @@ export class CheckEntryDialog {
     return this.failure()?.field(name) ?? null;
   }
 
-  /** @returns False when there is something to fix, said under the rule it is about. */
   private async saveRules(): Promise<boolean> {
     const rules = this.rules();
-    // Untouched, they stay as they were: rules that were only learned go on learning.
     if (!this.line || !rules || JSON.stringify(rules) === this.recorded) return true;
 
     this.busy.set(true);
@@ -199,7 +183,6 @@ export class CheckEntryDialog {
     }
   }
 
-  /** Where the form starts for an entry: how the row leaves it, how it is, or what was suggested. */
   private standing(entry: Entry | null): Standing {
     const { after, suggested } = this.row;
     if (entry?.id === this.row.entry?.id && after) return after;

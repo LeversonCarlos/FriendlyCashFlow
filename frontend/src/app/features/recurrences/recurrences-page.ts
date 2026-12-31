@@ -25,9 +25,7 @@ import { LoadState } from '../../shared/load-state';
 import { fold } from '../../shared/pickers/option';
 import { SeriesDialog } from './series-dialog';
 
-/** How many of the series that are over come at a time. */
 const PAGE = 20;
-/** How long the typing has to stop before the series that are over are asked for again. */
 const TYPING_PAUSE = 250;
 
 interface Findable {
@@ -36,7 +34,6 @@ interface Findable {
   accountText?: string | null;
 }
 
-/** The lines that have every word typed, in the description, the category or the account. */
 function found<T extends Findable>(items: T[], typed: string): T[] {
   const words = fold(typed).split(' ').filter(Boolean);
   if (words.length === 0) return items;
@@ -46,11 +43,6 @@ function found<T extends Findable>(items: T[], typed: string): T[] {
   });
 }
 
-/**
- * What repeats, a list for each kind: fixed bills with no end and the bills that could be one
- * on one side, purchases paid in installments and the series that are over on the other. Every
- * list has the same head and scrolls by itself. A line opens its series.
- */
 @Component({
   selector: 'fcf-recurrences-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -59,7 +51,6 @@ function found<T extends Findable>(items: T[], typed: string): T[] {
   styles: `
     @use 'styles/viewport';
 
-    // Two columns of lists where the window has room for them.
     .board,
     .column {
       display: grid;
@@ -81,7 +72,6 @@ function found<T extends Findable>(items: T[], typed: string): T[] {
     .name .title {
       min-width: 0;
     }
-    // A phone has no room for a long name in one line: it takes two, and is read whole.
     @include viewport.phone {
       .name {
         flex-wrap: wrap;
@@ -103,13 +93,11 @@ function found<T extends Findable>(items: T[], typed: string): T[] {
       align-items: flex-end;
       line-height: 1.3;
     }
-    // The value and what to do with the bill: side by side, or one under the other on a phone.
     .amounts.offer {
       flex-direction: row;
       align-items: center;
       gap: 8px;
 
-      // The words of the button end where the list does.
       button {
         margin-right: -12px;
       }
@@ -137,7 +125,6 @@ export class RecurrencesPage {
   protected readonly fmt = inject(Formatter);
 
   protected readonly today = today();
-  /** A list that fits in the card without scrolling needs no field to find a line in it. */
   protected readonly searchFrom = 6;
   protected readonly series = new Loadable<Recurrence[]>();
 
@@ -152,14 +139,12 @@ export class RecurrencesPage {
   protected readonly suggestionsShown = computed(() =>
     found(this.suggestions(), this.suggestionsSearch()),
   );
-  /** The bill being made fixed, while the server schedules it. */
   protected readonly making = signal<number | null>(null);
 
   protected readonly ended = signal<Recurrence[]>([]);
   protected readonly endedTotal = signal(0);
   protected readonly endedOpen = signal(false);
   protected readonly endedSearch = signal('');
-  /** Whether any series is over, whatever is typed in the field of that card. */
   protected readonly hasEnded = signal(false);
   protected readonly loadingMore = signal(false);
   private endedAsked = '';
@@ -205,7 +190,6 @@ export class RecurrencesPage {
       this.catalog.ledgerRevision();
       untracked(() => this.reload());
     });
-    // The series that are over are found by the server, once the typing stops.
     effect((onCleanup) => {
       if (this.endedSearch() === this.endedAsked) return;
       const timer = setTimeout(
@@ -218,7 +202,6 @@ export class RecurrencesPage {
 
   protected reload(): void {
     void this.series.load(() => this.api.list());
-    // What was already brought stays on screen after a change, up to what one request brings.
     this.loadEnded(0, Math.max(PAGE, this.ended().length)).catch(() => undefined);
     if (this.session.canEdit()) {
       this.api.suggestions().then(
@@ -244,17 +227,12 @@ export class RecurrencesPage {
     const request = ++this.endedRequest;
     this.endedAsked = this.endedSearch();
     const page = await this.api.ended(skip, take, text);
-    // An answer that comes after a newer question was asked is about what is no longer typed.
     if (request !== this.endedRequest) return;
     this.endedTotal.set(page.total);
     this.ended.set(skip > 0 ? [...this.ended(), ...page.items] : page.items);
     if (!text || page.total > 0) this.hasEnded.set(page.total > 0);
   }
 
-  /**
-   * A click on the line: the series opens to be changed. Its value, how long it goes on, an end
-   * right now; also for one that is already over, which can go on again.
-   */
   protected open(item: Recurrence): void {
     if (!this.session.canEdit()) return;
     this.dialog
@@ -263,7 +241,6 @@ export class RecurrencesPage {
       .subscribe((saved) => saved && this.catalog.ledgerChanged());
   }
 
-  /** The bill goes on by itself from its latest entry, and moves to the card of the fixed ones. */
   protected async makeFixed(bill: FixedBillSuggestion): Promise<void> {
     this.making.set(bill.patternId);
     try {

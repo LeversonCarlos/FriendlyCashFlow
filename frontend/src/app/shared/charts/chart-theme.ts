@@ -7,19 +7,14 @@ export interface ChartColors {
   ink: string;
   inkSoft: string;
   line: string;
-  /** Categorical colours, in the fixed order validated for colour-vision deficiency. */
   series: string[];
-  /** Money that comes in and money that goes out: the same colours the lists and the bars use. */
   flowIn: string;
   flowOut: string;
 }
 
 const SERIES_COUNT = 8;
 
-/**
- * Hands the design tokens to the charts as plain colours. Charts are drawn outside CSS, so the
- * tokens are resolved here for the appearance in use, and again whenever it changes.
- */
+/** ECharts draws outside CSS, so the tokens are resolved here. */
 @Injectable({ providedIn: 'root' })
 export class ChartTheme {
   private readonly document = inject(DOCUMENT);

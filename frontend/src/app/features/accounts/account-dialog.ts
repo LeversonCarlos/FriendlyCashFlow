@@ -13,7 +13,6 @@ import { Account, AccountInput, AccountType } from '../../core/api/models';
 import { Notifier } from '../../core/notifier';
 import { ACCOUNT_TYPES } from '../../shared/account-types';
 
-/** The account to change, or the kind a new one starts as. */
 export interface AccountDialogData {
   account?: Account;
   type?: AccountType;

@@ -1,20 +1,16 @@
 @use 'styles/viewport';
 
-// One set of columns for the head, for the categories with a ceiling and for the ones without:
-// what was spent, the ceiling, and two places for actions, each always in the same place.
 .lines-head,
 .line {
   --ceiling-inset: 9px;
   display: grid;
-  // In pixels: the head is set in a smaller size than the lines, and a column in em would not match.
+  // In pixels: the header has a smaller font, so ems would not match.
   grid-template-columns: minmax(0, 1fr) 112px 112px 76px;
   align-items: center;
   gap: 4px 14px;
   padding: 10px 0;
 }
 
-// The ceiling is a button with a frame: its head steps in as much as the frame does, so the
-// word sits over the figures.
 .lines-head .over-ceiling {
   padding-right: var(--ceiling-inset);
 }
@@ -31,7 +27,6 @@
 .line {
   border-top: 1px solid var(--fcf-line);
 
-  // The rule of the heading is right above the first one.
   .lines-head + &,
   .section-head + & {
     border-top: 0;
@@ -74,7 +69,6 @@
     cursor: default;
   }
 
-  // No ceiling yet: the cell is an invitation to set one.
   &.unset {
     border-color: var(--fcf-line-strong);
     color: var(--fcf-brand);
@@ -93,7 +87,6 @@
   text-align: right;
 }
 
-// The actions end the line at its right edge, however many a line has to offer.
 .row-actions {
   justify-content: flex-end;
   margin-right: -8px;
@@ -104,8 +97,6 @@
   margin-top: 14px;
 }
 
-// A phone: the category and the menu of the line on one row, the name whole on as many lines as
-// it takes; the bar across under them; then what is left, what was spent and the ceiling.
 @include viewport.phone {
   .lines-head {
     display: none;
@@ -144,7 +135,6 @@
       font-size: 0.86rem;
     }
 
-    // Over a period of many months there is no ceiling to set, and what was spent ends the line.
     .spent:not(:has(~ .ceiling, ~ .inline)) {
       grid-column: 2 / 4;
     }
@@ -163,14 +153,11 @@
       margin-left: 10px;
     }
 
-    // With a ceiling, what matters under the bar is how far from it; the average of other
-    // months is for choosing a ceiling, where there is none yet.
     &.planned .average {
       display: none;
     }
   }
 
-  // "650,00 / 640,00": the ceiling follows what was spent, set apart by a stroke.
   .ceiling:not(.unset) {
     padding: 0;
 

@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
-/** The mark: the lines of a ledger page on the yellow of an ipê, the last one rising like a balance. */
 @Component({
   selector: 'fcf-logo',
   changeDetection: ChangeDetectionStrategy.OnPush,

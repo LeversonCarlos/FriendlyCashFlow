@@ -25,38 +25,25 @@ import { LoadState } from '../../shared/load-state';
 import { SEARCH_PATH, searchParams } from '../entries/search-link';
 import { ReportFigures } from './report-figures';
 
-/** The bars are drawn up to this many times the ceiling; the line of the ceiling sits at 1. */
 const SCALE = 1.5;
-/** Within this distance of the ceiling a month counts as on it. */
 const ON_CEILING = 0.04;
-/** How far from the ceiling the colour of a month stops getting stronger. */
 const FAR = 0.4;
-/** The largest expenses without a ceiling get a line each; the rest are added up. */
 const UNPLANNED_SHOWN = 8;
 
 interface Row {
   line: BudgetReportLine;
-  /** Average of the period over the ceiling: 1.13 is 13% past it. */
   use: number;
-  /** Widths of the two parts of the bar, in % of the track: up to the ceiling and past it. */
   within: number;
   beyond: number;
 }
 
 interface Unplanned {
-  /** Null for what has no category; left out for the line that adds up the smaller ones. */
   categoryId?: number | null;
   text: string;
   average: number;
-  /** Width of the bar against the largest of these, in %. */
   width: number;
 }
 
-/**
- * The ceilings against what was really spent. Every category is measured against its own
- * ceiling, so one line serves them all: first the period as a whole, then month by month.
- * Ceilings keep no history, so every month is measured against the ceilings of today.
- */
 @Component({
   selector: 'fcf-budget-report',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -75,8 +62,6 @@ interface Unplanned {
       color: var(--fcf-ink-soft);
     }
 
-    // The bar of each category in a cell of its own: the ceiling is at the same place in all
-    // of them, so the dashed line runs down the column as one.
     .scale {
       position: relative;
       width: 42%;
@@ -111,13 +96,10 @@ interface Unplanned {
     .unplanned .scale::after {
       content: none;
     }
-    // The rule of the heading is right above the first one.
     .unplanned tr:first-child td {
       border-top: 0;
     }
 
-    // One square per month, per category: ink below the ceiling, red past it, stronger the
-    // further it is, and the colour of a line when the month ended on the ceiling.
     .by-month {
       th,
       td {
@@ -184,7 +166,6 @@ interface Unplanned {
       .wide {
         display: none;
       }
-      // On a phone the bar, the average and the share have to fit in the width of the screen.
       .scale {
         min-width: 64px;
         width: 30%;
@@ -205,8 +186,6 @@ interface Unplanned {
           line-height: 1.2;
         }
       }
-      // A year fits across the screen: the months share what the names leave. A longer period
-      // keeps the width of its months and slides.
       .by-month.year {
         table-layout: fixed;
 
@@ -425,10 +404,6 @@ export class BudgetReport {
     return report?.budget ? report.average / report.budget : null;
   });
 
-  /**
-   * The ceilings that went furthest past, in money, come first; a ceiling inside another one
-   * stays under it, since it is a detail of it.
-   */
   protected readonly rows = computed<Row[]>(() => {
     const lines = this.data.value()?.lines ?? [];
     const row = (line: BudgetReportLine): Row => {
@@ -453,7 +428,6 @@ export class BudgetReport {
       ]);
   });
 
-  /** What no ceiling covers, as an average per month so that it reads like the ceilings do. */
   protected readonly unplanned = computed<Unplanned[]>(() => {
     const report = this.data.value();
     const months = Math.max(1, report?.months.length ?? 1);
@@ -491,19 +465,13 @@ export class BudgetReport {
     void this.data.load(() => this.api.budget(from, to));
   }
 
-  /** The entries behind a bar or a square: of the whole period, or of one month of it. */
   protected readonly search = SEARCH_PATH;
 
-  /** The expenses of a category, or of none, in the period of the report or in one month of it. */
   protected entries(categoryId: number | null, month?: YearMonth): Params {
     const { from, to } = month ? { from: firstDay(month), to: lastDay(month) } : this.range();
     return searchParams({ type: 'expense', categoryId, from, to });
   }
 
-  /**
-   * January carries the year when the period crosses one. Across a phone a month of a year has
-   * the width of a letter: its initial, as on a calendar.
-   */
   protected monthLabel(month: YearMonth, index: number, months: number): string {
     if (this.viewport.phone() && months <= 12) {
       return this.fmt.monthShort(month).charAt(0).toUpperCase();

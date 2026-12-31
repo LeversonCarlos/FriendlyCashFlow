@@ -16,10 +16,6 @@ import { ReportField } from './report-figures';
 const REPORTS = ['cashflow', 'categories', 'budget', 'netWorth', 'commitments'] as const;
 type Report = (typeof REPORTS)[number];
 
-/**
- * One question per tab. The period sits on the bar, where the month sits on the other screens,
- * and each report keeps to itself: its own request, its own chart, its own table.
- */
 @Component({
   selector: 'fcf-reports-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -78,7 +74,6 @@ type Report = (typeof REPORTS)[number];
   styles: `
     @use 'styles/viewport';
 
-    // Where the screen scrolls whole, the line of reports stays in sight under the bar.
     @include viewport.flowing {
       fcf-tab-line {
         position: sticky;
@@ -101,13 +96,11 @@ export class ReportsPage {
   protected readonly report = signal<Report>(
     REPORTS.find((report) => report === this.opened) ?? 'cashflow',
   );
-  /** What was and what is still to come keep a period each: going between them undoes neither. */
   protected readonly past = signal<DateRange>(presetRange('last12'));
   protected readonly ahead = signal<DateRange>(presetRange('next12'));
   protected readonly grouping = signal<Grouping | null>(null);
 
   constructor() {
-    // The tab stays in the address so a reload comes back to the same report.
     effect(() => {
       void this.router.navigate([], { replaceUrl: true, queryParams: { report: this.report() } });
     });

@@ -75,8 +75,6 @@
               </div>
               @for (line of listed(part.lines); track line.key) {
                 @if (line.day; as day) {
-                  <!-- A phone has no column for the day: it heads its lines, with the balance
-                         it ends on at the other end. -->
                   <div class="day-head">
                     <span
                       ><b class="day-number" [class.today]="day.today">{{ day.number }}</b>
@@ -128,7 +126,6 @@
                 @if (line.entry; as entry) {
                   <div class="due" [class.new-day]="line.day">
                     <ng-container [ngTemplateOutlet]="when" />
-                    <!-- The same mark, in the same place, as on every list of entries. -->
                     @if (entry.transferId) {
                       <fcf-icon
                         name="transfer"

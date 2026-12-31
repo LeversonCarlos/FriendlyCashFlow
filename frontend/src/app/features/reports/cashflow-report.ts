@@ -22,10 +22,6 @@ import { Grouping, GroupingPicker, amountIn, groupingOf, medianIn, slotsOf } fro
 import { ReportCharts } from './report-charts';
 import { ReportFigures } from './report-figures';
 
-/**
- * How much came in, went out and was left, and the balance that made: month by month, or, over
- * a long period, by year and by month of the year.
- */
 @Component({
   selector: 'fcf-cashflow-report',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -84,7 +80,6 @@ import { ReportFigures } from './report-figures';
             </thead>
             <tbody>
               @if (!averaged()) {
-                <!-- What there was before the first month: where the balance of the period starts. -->
                 <tr class="opening beyond-phone">
                   <td colspan="4">{{ t('reports.openingBalance') }}</td>
                   <td class="end num" [class.critical]="r.openingBalance < 0">
@@ -124,7 +119,6 @@ export class CashflowReport {
   protected readonly fmt = inject(Formatter);
 
   readonly range = input.required<DateRange>();
-  /** The grouping the person asked for, kept from one report to the other. */
   readonly chosen = model<Grouping | null>(null);
   protected readonly grouping = computed(() => groupingOf(this.range(), this.chosen()));
   protected readonly averaged = computed(() => this.grouping() === 'monthOfYear');

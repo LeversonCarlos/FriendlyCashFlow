@@ -19,7 +19,6 @@ import { SEARCH_PATH, searchParams } from '../entries/search-link';
 import { AccountDialog, AccountDialogData } from './account-dialog';
 import { ACCOUNT_ICON, ACCOUNT_TYPES } from '../../shared/account-types';
 
-/** Where the money is: bank accounts, wallets, cards and investments, with what each one holds. */
 @Component({
   selector: 'fcf-accounts-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,8 +27,6 @@ import { ACCOUNT_ICON, ACCOUNT_TYPES } from '../../shared/account-types';
   styles: `
     @use 'styles/viewport';
 
-    // What ends a line, in the heading of a group (a new account) and in each account (take it
-    // away), has one width: the amounts before it share their right edge.
     .end {
       display: flex;
       flex: none;
@@ -119,9 +116,6 @@ export class AccountsPage {
     ).reduce((sum, account) => sum + account.balance, 0),
   );
 
-  /** Opens the form of an account, or of a new one, which starts as the kind of the group asked. */
-  /** A click on the line. */
-  /** Every entry the account ever had: what its count is of. */
   protected entriesOf(account: Account): Params {
     return searchParams({ accountIds: [account.id], period: 'everything' });
   }

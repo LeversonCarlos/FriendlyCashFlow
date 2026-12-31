@@ -1,7 +1,5 @@
 <div class="ledger" role="table" *transloco="let t">
   @if (selectable()) {
-    <!-- In a search the head works the list, the way the head of a spreadsheet does: a click on
-         date, description or value sorts by it; category and account open what to keep. -->
     <div
       class="head"
       role="row"
@@ -70,7 +68,6 @@
         }
       </span>
       @if (filters()) {
-        <!-- The three columns that say what a line is filter the list, as in a spreadsheet. -->
         <span class="text" role="columnheader">
           <fcf-description-filter
             [column]="t('entries.description')"
@@ -107,8 +104,6 @@
   @for (line of lines(); track line.entry.id) {
     @let entry = line.entry;
     @if (line.day; as day) {
-      <!-- A phone has no column for the day: it heads the lines of the day, with the balance
-           the day ended on at the other end. -->
       <div class="day-head">
         <span
           ><b class="day-number" [class.today]="day.today">{{ day.number }}</b>
@@ -147,8 +142,6 @@
           }
         </span>
       }
-      <!-- How the line stands, right before what it is, on every list of entries. Said, not
-           switched: settling has a day, and the form of the line asks for it. -->
       <span class="state" role="cell">
         @if (entry.transferId) {
           <fcf-icon name="transfer" [size]="16" [matTooltip]="t('entries.kinds.transfer')" />
@@ -165,7 +158,6 @@
         } @else {
           <span class="words">{{ entry.text }}</span>
         }
-        <!-- What a phone writes under the description: the columns it has no room for. -->
         <span class="under">
           @if (selectable()) {
             <span class="num">{{ fmt.dateShort(entry.date) }}</span>

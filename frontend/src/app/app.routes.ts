@@ -60,7 +60,6 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/categories/categories-page').then((m) => m.CategoriesPage),
       },
-      // Importing became a section of the settings: an old link still lands on it.
       {
         path: 'import',
         redirectTo: () => inject(Router).parseUrl('/settings?section=import'),

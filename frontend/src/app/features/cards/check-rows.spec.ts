@@ -96,7 +96,6 @@ describe('rows of an invoice check', () => {
     next = decided(next, pizza, pizza.entry, standingOf(pizza.entry!));
 
     expect(next.map(sectionOf)).toEqual(['same', 'same', 'same']);
-    // The line left out and the entry kept outside the statement say nothing to the API.
     expect(next.map(decisionOf).map((decision) => decision?.action ?? null)).toEqual([
       'ignore',
       null,
@@ -164,7 +163,6 @@ describe('rows of an invoice check', () => {
       ['entry-1', 1, 'removed'],
     ]);
 
-    // None of them: the line becomes a new entry, and both are out of the statement.
     const none = decided(swapped, swapped[0], null, swapped[0].suggested);
     expect(none.map((row) => sectionOf(row))).toEqual(['new', 'removed', 'removed']);
   });

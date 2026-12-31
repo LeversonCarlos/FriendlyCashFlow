@@ -1,6 +1,5 @@
 @use 'styles/viewport';
 
-// What the filters of the columns left on the list, said where the count of lines is.
 .filtered {
   display: inline-flex;
   align-items: center;
@@ -8,8 +7,6 @@
   color: var(--fcf-brand-strong);
   font-weight: 500;
 }
-
-// Shared by the statement of a month and by the search.
 
 .screen-foot strong {
   font-size: 1.05rem;
@@ -19,7 +16,6 @@
   justify-content: center;
 }
 
-// The least and the most a line may be worth.
 .values {
   display: flex;
   align-items: center;
@@ -41,8 +37,6 @@
   }
 }
 
-// On a phone what the search found is said before the list, on one line: how many, what came
-// in and what went out.
 @include viewport.phone {
   .screen-foot.lead {
     order: -1;
@@ -66,7 +60,6 @@
     }
   }
 
-  // The foot of a statement is one line too: where the month started and where it ends.
   .screen-foot.balances {
     gap: 4px 10px;
     min-height: 40px;
@@ -91,7 +84,6 @@
     order: -2;
   }
 
-  // The bar of what can be done with the ticked lines: the icons alone fit a phone.
   .screen-foot.pinned {
     flex-wrap: nowrap;
     gap: 4px;

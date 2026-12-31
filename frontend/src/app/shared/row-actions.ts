@@ -16,20 +16,12 @@ import { Icon, IconName } from './icon';
 export interface RowAction<T extends string = string> {
   id: T;
   icon: IconName;
-  /** The translation key of what the action is called. */
   label: string;
-  /** Written in the colour of what cannot be taken back. */
   danger?: boolean;
 }
 
-/**
- * What can be done with a line of a list. On a wide window each action is a button at the end
- * of the line; on a phone, where a line has no room for them, they fold into one button that
- * opens Material's menu with the actions by name.
- */
 @Component({
   selector: 'fcf-row-actions',
-  // The line they sit on may open its record when clicked: an action is not that click.
   host: { '(click)': '$event.stopPropagation()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MatButtonModule, MatMenuModule, MatTooltipModule, TranslocoDirective, Icon],
@@ -92,11 +84,8 @@ export class RowActions<T extends string = string> {
   protected readonly viewport = inject(Viewport);
 
   readonly actions = input.required<readonly RowAction<T>[]>();
-  /** The name of the line, for whoever does not see which line a button is on. */
   readonly about = input.required<string>();
-  /** On a wide window: the actions by name instead of by icon. */
   readonly words = input(false, { transform: booleanAttribute });
-  /** Folded into the menu at every size: for actions an icon alone would not explain. */
   readonly folded = input(false, { transform: booleanAttribute });
 
   readonly chosen = output<T>();

@@ -69,7 +69,6 @@ import {
   X,
 } from 'lucide';
 
-/** The icons the application draws. Listing them here keeps the rest of the library out of the bundle. */
 const ICONS = {
   'arrow-down-right': ArrowDownRight,
   'arrow-right': ArrowRight,
@@ -151,8 +150,6 @@ export type IconName = keyof typeof ICONS;
       flex: none;
       width: var(--icon-size, 20px);
       height: var(--icon-size, 20px);
-      /* In a line of text the icon is centred on the height of the capitals, whatever the size
-         of either: no screen has to nudge it. In a row laid out by flex this does not apply. */
       vertical-align: calc((1cap - var(--icon-size, 20px)) / 2);
     }
     svg {

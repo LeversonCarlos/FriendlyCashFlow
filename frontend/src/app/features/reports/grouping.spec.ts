@@ -3,7 +3,6 @@ import { customRange, presetRange } from '../../core/format/ranges';
 import { amountIn, canGroup, groupingOf, medianIn, slotsOf } from './grouping';
 
 const DECEMBER = { year: 2026, month: 12 };
-/** Every month from January 2024 to December 2026. */
 const MONTHS: YearMonth[] = Array.from({ length: 36 }, (_, index) => ({
   year: 2024 + Math.floor(index / 12),
   month: (index % 12) + 1,
@@ -21,7 +20,6 @@ describe('grouping of a report', () => {
   });
 
   it('adds up a year and averages a month of the year', () => {
-    // 100 every month, and 700 in the January of 2025.
     const values = MONTHS.map(({ year, month }) => (year === 2025 && month === 1 ? 700 : 100));
 
     const years = slotsOf(MONTHS, 'year', ALL);
@@ -41,7 +39,6 @@ describe('grouping of a report', () => {
     const values = MONTHS.map(({ year }) => (year === 2024 ? 0 : 100));
     const slots = slotsOf(MONTHS, 'monthOfYear', { from: '2025-03-01', to: '2026-06-01' });
 
-    // January happened once in the stretch, March twice; every month of the year is there, in order.
     expect(slots.map((slot) => slot.month)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
     expect([slots[0].at.length, slots[2].at.length]).toEqual([1, 2]);
     expect(slots.every((slot) => amountIn(slot, values, 'monthOfYear') === 100)).toBe(true);

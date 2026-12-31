@@ -1,7 +1,6 @@
 @use 'styles/display';
 @use 'styles/viewport';
 
-// The steps of bringing a file in and, at the other end of the line, taking everything out.
 .top {
   display: flex;
   flex-wrap: wrap;
@@ -54,7 +53,6 @@
     color: var(--fcf-brand-strong);
   }
 
-  // The three on one line: a phone has room for the name of the one in progress.
   @include viewport.phone {
     gap: 12px;
 

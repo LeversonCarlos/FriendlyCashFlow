@@ -9,7 +9,6 @@ mat-progress-bar {
   margin: 12px 0;
 }
 
-// The statement comes as a file or as text copied from it: the two ways side by side.
 .source {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -48,7 +47,6 @@ mat-progress-bar {
     color: var(--fcf-ink);
   }
 
-  // The field stays in the page for the keyboard; the area around it is what is seen.
   input {
     position: absolute;
     inset: 0;
@@ -61,8 +59,6 @@ mat-progress-bar {
   }
 }
 
-// A way in: its name, then its box. The boxes of the two ways take what is left of the same
-// height, so their tops and bottoms line up.
 .way {
   display: flex;
   flex-direction: column;
@@ -82,7 +78,6 @@ mat-progress-bar {
       'Cascadia Mono',
       Consolas,
       monospace;
-    // The two boxes are a pair: a handle that stretches one of them would undo it.
     resize: none;
 
     &:focus {
@@ -92,7 +87,6 @@ mat-progress-bar {
   }
 }
 
-// Where the text goes if the language model is asked to read it.
 .assisted {
   display: flex;
   flex-wrap: wrap;
@@ -113,8 +107,6 @@ mat-progress-bar {
   }
 }
 
-// The check: what the statement says, what the invoice has and what it will have, side by side,
-// in the table of the reports.
 .check {
   table-layout: fixed;
 
@@ -123,7 +115,6 @@ mat-progress-bar {
     padding-left: 0;
   }
 
-  // In sight while the list goes by: it is what gives each column its meaning.
   thead th {
     position: sticky;
     z-index: 1;
@@ -132,7 +123,6 @@ mat-progress-bar {
     box-shadow: inset 0 -1px 0 var(--fcf-line-strong);
   }
 
-  // A part of the check is a group of lines, as a kind of account is in the list of accounts.
   .section th {
     @include display.group;
 
@@ -160,7 +150,6 @@ mat-progress-bar {
       background: var(--fcf-hover);
     }
 
-    // What one line of each column says is read across, however many lines the others take.
     td:not(.act) {
       vertical-align: top;
     }
@@ -170,7 +159,6 @@ mat-progress-bar {
     width: 44px;
     padding: 0;
 
-    // The drawing ends where the line does.
     text-align: right;
 
     button {
@@ -198,12 +186,10 @@ mat-progress-bar {
     }
   }
 
-  // The mark is shorter than the line it opens.
   fcf-entry-state {
     margin-top: 2px;
   }
 
-  // Checking is reading: a long name goes on to the next line instead of being cut.
   .text {
     overflow-wrap: break-word;
   }
@@ -217,15 +203,12 @@ mat-progress-bar {
     font-weight: 400;
   }
 
-  // Only what will be different from today, each piece on its own.
   .new-value,
   .new-value ::ng-deep .settled {
     color: var(--fcf-income-ink);
   }
 }
 
-// Three columns on a tablet are narrow: what it is takes the whole line, and the value goes down
-// beside the category, or below it when the two do not fit in one line.
 @include viewport.medium-down {
   .cell:not(.stands) {
     .text {
@@ -258,8 +241,6 @@ mat-progress-bar {
   }
 }
 
-// On a phone the three columns are three blocks of the line, each with its name beside it. What
-// only repeats the name of the part ("does not exist", "the same") has no room and no need.
 @include viewport.phone {
   .check {
     display: block;
@@ -316,7 +297,6 @@ mat-progress-bar {
         font-size: 0.82rem;
       }
 
-      // The values of a line end where the one of the statement does, short of the pencil.
       .num:not(.under) {
         margin-right: 32px;
       }
@@ -346,7 +326,6 @@ mat-progress-bar {
   }
 }
 
-// Three answers do not fit in one line of a phone: each takes a line, the likeliest on top.
 .answers {
   @include viewport.phone {
     flex-direction: column-reverse;

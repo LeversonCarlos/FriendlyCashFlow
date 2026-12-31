@@ -104,7 +104,6 @@ describe('periods', () => {
       to: '2026-02-20',
     });
     expect(read({ period: 'last12' }).preset).toBe('last12');
-    // An address that names no period, or one that does not exist, opens on the usual one.
     expect(read({ period: 'forever' }).preset).toBe('thisMonth');
     expect(read({ from: 'yesterday', to: '2026-02-20' }).preset).toBe('thisMonth');
   });

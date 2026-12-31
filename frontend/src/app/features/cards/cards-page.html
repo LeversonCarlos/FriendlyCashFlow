@@ -3,8 +3,6 @@
     <h1>{{ t('cards.title') }}</h1>
     @if (cardId() !== null) {
       <div class="tools">
-        <!-- The card is an account: it is chosen with the field that chooses an account
-             everywhere else, here offering only the cards. -->
         <fcf-account-picker
           compact
           class="card second"
@@ -15,7 +13,6 @@
         />
         <fcf-period-picker months [(range)]="range" />
         @if (session.canEdit()) {
-          <!-- On a phone what is done with the invoice opens from beside its card. -->
           <button
             matIconButton
             type="button"
@@ -72,8 +69,6 @@
     }
     @if (shown(); as invoice) {
       <section class="screen-strip figures" [attr.aria-label]="t('cards.summary')">
-        <!-- The two things an invoice is asked about: how much, and when. One that was paid in
-             part says what is left of it; the payments are in the list, under the purchases. -->
         <div class="figure">
           <span class="label">{{ t(partial() ? 'cards.open' : 'cards.total') }}</span>
           <span class="value" [class.critical]="invoice.overdue">{{
