@@ -84,8 +84,8 @@ internal sealed class DeleteTransferHandler(IAppDbContext db, TransferLegs legs,
 
 public sealed class TransferLegs(IAppDbContext db, Lookups lookups, ICurrentUser user, DateConvention dates)
 {
-   public static string OutgoingText(Account destination) => $"Transferência para {destination.Text}";
-   public static string IncomingText(Account origin) => $"Transferência de {origin.Text}";
+   public static string OutgoingText(Account destination) => Loc.T("Transferência para {0}", destination.Text);
+   public static string IncomingText(Account origin) => Loc.T("Transferência de {0}", origin.Text);
 
    public async Task<(Entry Expense, Entry Income, Account From, Account To)> OpenAsync(TransferInput input, CancellationToken ct)
    {

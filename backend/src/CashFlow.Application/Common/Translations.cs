@@ -89,6 +89,8 @@ internal static class Translations
       ["Categoria"] = "Category",
       ["Lançamento"] = "Entry",
       ["Transferência"] = "Transfer",
+      ["Transferência para {0}"] = "Transfer to {0}",
+      ["Transferência de {0}"] = "Transfer from {0}",
       ["Recorrência"] = "Recurrence",
       ["Espaço"] = "Workspace",
       ["Participante"] = "Member",

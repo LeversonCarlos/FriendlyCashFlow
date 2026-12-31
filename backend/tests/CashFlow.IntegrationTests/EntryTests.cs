@@ -502,6 +502,24 @@ public class EntryTests(ApiFactory api)
    }
 
    [Fact]
+   public async Task A_transfer_is_described_in_the_language_of_who_records_it()
+   {
+      var ana = await api.RegisterAsync();
+      var checking = await ana.Account("Checking");
+      var savings = await ana.Account("Savings", AccountType.Investment);
+
+      ana.Speak("en-US");
+      var transfer = await ana.Post<TransferDto>("transfers", new TransferInput(checking.Id, savings.Id, 400m, March10));
+      Assert.Equal("Transfer to Savings", (await ana.Month(March10, checking.Id)).Entries.Single().Text);
+      Assert.Equal("Transfer from Checking", (await ana.Month(March10, savings.Id)).Entries.Single().Text);
+
+      ana.Speak("pt-BR");
+      await ana.Put<TransferDto>($"transfers/{transfer.Id}", new TransferInput(checking.Id, savings.Id, 250m, March10));
+      Assert.Equal("Transferência para Savings", (await ana.Month(March10, checking.Id)).Entries.Single().Text);
+      Assert.Equal("Transferência de Checking", (await ana.Month(March10, savings.Id)).Entries.Single().Text);
+   }
+
+   [Fact]
    public async Task A_transfer_moves_money_between_accounts_without_counting_as_income_or_expense()
    {
       var ana = await api.RegisterAsync();
