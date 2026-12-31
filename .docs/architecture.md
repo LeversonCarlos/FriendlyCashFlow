@@ -73,8 +73,8 @@ The first question of this rewrite was whether to keep the schema. It was kept.
   Version 7 writes what version 6 expects to read, including the balance rows and the hour the
   old version stores on a due date.
 * Everything new is additive, in tables of its own (no prefix): workspaces and members, credentials in the new
-  hash, refresh tokens, API tokens, category budgets and the audit log. The old version does not
-  know they exist.
+  hash, refresh tokens, API tokens, category budgets, what is known of statements and the audit
+  log. The old version does not know they exist.
 * A password typed in version 7 is verified against the new hash or, the first time, against
   the legacy one, and then upgraded. `Compatibility:SyncLegacyPasswordHash` keeps the legacy
   hash in step so that the same password still opens version 6.
@@ -132,7 +132,9 @@ Built to the usual secure-development practice (OWASP ASVS as the checklist):
 * A month statement with a running balance, and a search across months.
 * Credit card invoices, paid as one payment, and checked against the statement of the bank (CSV,
   OFX, PDF or text). What a description of the statement means is learned from what was recorded
-  and can be written as rules, by amount and day of the week.
+  and can be written as rules, by amount and day of the week. A statement of another month or
+  card is told by the due date it prints, the days of its purchases, the digits of the card
+  (learned as well) and what each card has recorded; the person is asked before it is compared.
 * A budget ceiling per category, with a suggestion from the average of the last twelve months.
 * Reports: cash flow, categories with drill-down, net worth, commitments ahead.
 * Insights computed on the server: overdue bills, spending above the average.

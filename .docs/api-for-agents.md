@@ -134,24 +134,32 @@ Reconciling a statement takes three calls. Only the last one writes.
    `?year=&month=`. The answer is a list of lines: `date`, `description`, `amount` (positive is a
    charge, negative a credit), `kind` (`purchase`, `refund`, `payment`), `installment` when
    the description says "PARCELA 03/10" and `card`, the last four digits of the card, when the
-   statement prints them (one invoice may hold the purchases of several cards). `year`/`month` are the invoice: they give the year to
-   dates written as `dd/mm`. Add `"assisted": true` (or `?assisted=true` with a file) to have the
+   statement prints them (one invoice may hold the purchases of several cards). `dueDate` is the
+   one the invoice prints, when it does. `year`/`month` are the invoice: without a printed due
+   date, they give the year to dates written as `dd/mm`. Add `"assisted": true` (or `?assisted=true` with a file) to have the
    language model of the workspace read it instead of the rules: the text of the statement is then
    sent to the host `GET /assistant` names, the answer says `format: "assistant"`, and the call
    fails with a validation error on `assisted` when no model is set. Use it when the rules return
    no lines, and tell the person where the text went.
-2. **Compare**: `POST /statements/reconcile` with `{ accountId, year, month, lines }`. Each line
-   comes back as `matched` (with the entry and what applying would change), `new` (with a proposed
-   description and category, and how confident the proposal is), `ambiguous` (several entries
-   could be it: choose one) or `ignored` (the payment of the previous invoice). `missing` lists
-   what is recorded for that invoice and is not on the statement. Every line carries a
-   `decision` ready to be sent back.
+2. **Compare**: `POST /statements/reconcile` with `{ accountId, year, month, lines, dueDate }`. Each
+   line comes back as `matched` (with the entry and what applying would change), `new` (with a
+   proposed description and category, and how confident the proposal is), `ambiguous` (several
+   entries could be it: choose one), `elsewhere` (a purchase of another card that comes in the same
+   invoice: `owner` is that card, and `entry` its entry when it is recorded there; do not create it
+   here) or `ignored` (the payment of the previous invoice). `missing` lists what is recorded for
+   that invoice and is not on the statement. Every line carries a `decision` ready to be sent back.
+
+   `doubt` comes when the statement does not seem to be the one of that invoice. With `reason`
+   `otherInvoice` it seems to be the one of the `accountId`, `year` and `month` given in it; with
+   `fewFound` it has less than half of what the invoice has recorded. Do not apply: ask the person,
+   then compare again with that account and month, or with `"confirmed": true` when it is this one
+   after all.
 3. **Apply**: `POST /statements/apply` with `{ accountId, year, month, decisions }`. A decision is
    `create`, `settle` (mark as paid), `update` (fix value, description or category, and mark as
    paid unless `paid` is false), `remove` (delete an entry of the invoice that the statement does
    not have) or `ignore`. Review the suggested decisions, change what you know better, keep
-   `statementText` and `statementDate` so the workspace learns how it calls that description, and
-   send them all at once: it is one round, all or nothing, and the answer has the `operationId`
+   `statementText`, `statementDate` and `card` so the workspace learns how it calls that
+   description and whose digits those are, and send them all at once: it is one round, all or nothing, and the answer has the `operationId`
    that undoes it. An `ignore` with an `entryId` changes nothing in the entry and is learned from
    too: it says the line and the entry are the same thing.
 
@@ -176,7 +184,8 @@ Nothing in `missing` is removed unless you ask for it: ask the person first.
 
 `GET /reports/cashflow`, `/reports/categories`, `/reports/net-worth` and
 `/reports/commitments` return the numbers behind the screens of the same name, and
-`GET /budgets` the ceiling and the spending of each category in a month.
+`GET /budgets` the ceiling and the spending of each category in a month. Each month of
+`/reports/commitments` has the `income` and the `expense` still to happen, and the `net` of the two.
 
 Every figure, here and on the dashboard, counts the accounts in use. An account taken out of use
 keeps its entries on the statement and in the search, and leaves totals and charts. It takes no

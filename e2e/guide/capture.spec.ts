@@ -204,6 +204,9 @@ test('every screen of the guide', async ({ browser }) => {
       .slice(1)
       .map(({ text, value, income }) => `03/${month}/${year} ${text} ${income ? '-' : ''}${value}`);
     statement.push(`05/${month}/${year} POSTO EXEMPLO 180,00`);
+    // Due a month before the one on screen: the check asks which one it is.
+    const before = new Date(Number(year), Number(month) - 2, 20).toLocaleDateString('pt-BR');
+    statement.unshift(`Vencimento ${before}`);
 
     await page.getByRole('button', { name: 'Conferir fatura' }).click();
     const check = page.getByRole('dialog').first();
@@ -212,6 +215,9 @@ test('every screen of the guide', async ({ browser }) => {
       .getByRole('textbox', { name: 'Ou cole aqui o texto da fatura' })
       .fill(statement.join('\n'));
     await check.getByRole('button', { name: 'Ler fatura' }).click();
+    await check.getByRole('button', { name: 'Conferir essa' }).waitFor({ timeout: 15_000 });
+    await shot('conferir-fatura-outra');
+    await check.getByRole('button', { name: 'É esta mesmo' }).click();
     await check.getByRole('columnheader', { name: 'Vai ficar' }).waitFor({ timeout: 15_000 });
     await shot('conferir-fatura-revisao');
     await check.getByRole('button', { name: 'Editar POSTO EXEMPLO' }).click();

@@ -87,6 +87,7 @@
         "cartoes",
         "pagar-fatura",
         "conferir-fatura",
+        "conferir-fatura-outra",
         "conferir-fatura-revisao",
         "conferir-fatura-regras"
       ],
@@ -96,6 +97,8 @@
         "Conferir fatura lê o arquivo que o banco emite (CSV, OFX, texto ou PDF) ou o texto colado, e separa o resultado em quatro partes: Modificados, Novos, A remover e Sem mudança. Cada linha mostra o que está no extrato, como o lançamento está hoje e como vai ficar, com o que muda em verde. Nada é gravado antes de você revisar."
       ],
       "points": [
+        "Se o arquivo parece ser de outro mês ou de outro cartão, ou se tem menos da metade do que a fatura tem, a tela pergunta antes de comparar. O mês sai do vencimento impresso ou das datas das compras; o cartão, dos quatro últimos dígitos, que o sistema aprende a cada conferência gravada, e do que já está lançado.",
+        "Quando o banco junta dois cartões em uma fatura e cada um é uma conta sua, as compras do outro cartão ficam à parte, em De outro cartão, e não são lançadas de novo.",
         "Na fatura, a marca de cada compra diz se ela já foi baixada; a compra continua no vencimento da fatura.",
         "O lápis abre o lançamento para acertar descrição, valor, categoria e situação, ou para deixar como está, não criar ou não remover.",
         "No mesmo formulário ficam as regras daquele nome do extrato. Se o mesmo lugar é mais de um tipo de gasto, separe pelos dias da semana e pelo valor: a regra que vale para a linha aberta aparece contornada. As regras valem para as próximas faturas.",
@@ -134,7 +137,7 @@
         "Com mais de um ano, Fluxo de caixa e Categorias podem ser lidos mês a mês, por ano ou pela média de cada mês do ano.",
         "Orçamento: o gasto de cada mês contra os tetos de hoje, com as categorias que mais estouram.",
         "Patrimônio: o saldo somado das contas mês a mês, o de cada conta no início e no fim do período e o rendimento dos investimentos em cada ano.",
-        "Compromissos: parcelas, contas fixas e avulsos já lançados para os próximos meses."
+        "Compromissos: a receita e a despesa previstas para cada um dos próximos meses, e o que deve sobrar."
       ]
     },
     {

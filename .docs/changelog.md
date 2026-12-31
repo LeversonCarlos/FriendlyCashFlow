@@ -9,7 +9,8 @@
 - The check of an invoice shows what changes, what is new, what leaves and what stays, each entry as it is today beside what it will be
 - Rules per statement description, by amount and day of the week, for the shops where the same name on the statement is more than one kind of expense
 - Statements read by a language model on request, with a provider and a key chosen per workspace
-- A statement that holds the purchases of several cards says which card each line was made with
+- A statement that holds the purchases of several cards says which card each line was made with, and the purchases of a card that is another account are left out of this one
+- A statement that seems to be of another month or of another card, or that has little of the invoice, is asked about before it is compared
 - Five reports over any period, with the balance carried from before: cash flow, categories, budget, net worth and commitments
 - Cash flow and categories over more than a year read month by month, by year or as the average of each month of the year
 - Budget per category, in a screen and in a report of its own: each category against its own ceiling, month by month, and what was spent outside every ceiling

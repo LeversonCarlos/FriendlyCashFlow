@@ -43,7 +43,7 @@ The pictures show a made-up household, recorded by a script; none of it is real 
 One key opens a new expense (`D`), income (`R`) or transfer (`T`). A mark on each line says whether it was paid; paying is done in the form the line opens, where the day is asked. The balance of each day is at the end of the line, and the headings filter the lines the way a spreadsheet does: paid or open, description, category and account, offering what that month has. The same screen shows any other period, and says what was left open before it.
 
 ### Credit cards as invoices
-A card is an account with a closing and a due day. Its month is an invoice: paid as one payment, and checked against the statement of the bank (CSV, OFX, PDF or pasted text). The check shows what changes, what is new, what leaves and what stays, with the entry as it is today beside the entry as it will be, before anything is recorded. What a description of the statement means can depend on the amount and on the day of the week.
+A card is an account with a closing and a due day. Its month is an invoice: paid as one payment, and checked against the statement of the bank (CSV, OFX, PDF or pasted text). The check shows what changes, what is new, what leaves and what stays, with the entry as it is today beside the entry as it will be, before anything is recorded. A statement of another month or of another card is noticed, and asked about, before that. What a description of the statement means can depend on the amount and on the day of the week.
 
 <p align="center">
 <a href="./.docs/images/entries.png"><img src="./.docs/images/entries.png" title="Entries" alt="The entries of a month with category, account, amount and the balance of each day" width="48%" /></a>
