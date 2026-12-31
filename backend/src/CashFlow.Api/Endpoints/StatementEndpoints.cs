@@ -4,6 +4,7 @@ using CashFlow.Application.Abstractions;
 using CashFlow.Application.Common;
 using CashFlow.Application.Invoices;
 using CashFlow.Application.Statements;
+using CashFlow.Domain;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CashFlow.Api.Endpoints;
@@ -11,6 +12,7 @@ namespace CashFlow.Api.Endpoints;
 public sealed record PayInvoiceRequest(long FromAccountId, decimal? Amount = null, DateOnly? Date = null);
 public sealed record ParseStatementRequest(string? Text, int? Year = null, int? Month = null, bool Assisted = false);
 public sealed record ReconcileStatementRequest(long AccountId, int Year, int Month, IReadOnlyList<StatementLine> Lines);
+public sealed record StatementRulesRequest(string Text, IReadOnlyList<StatementRuleDto> Rules, EntryType Type = EntryType.Expense);
 public sealed record ApplyStatementRequest(long AccountId, int Year, int Month, IReadOnlyList<StatementDecision> Decisions);
 
 /// <summary>Credit card invoices and the reconciliation of statements against the ledger.</summary>
@@ -57,7 +59,17 @@ internal static class StatementEndpoints
       statements.MapPost("/apply", (ApplyStatementRequest body, IDispatcher dispatcher, CancellationToken ct) =>
             dispatcher.Send(new ApplyStatementCommand(body.AccountId, body.Year, body.Month, body.Decisions), ct))
          .WithSummary("Apply the decisions of a reconciliation in one operation")
-         .WithDescription("Creates, confirms and fixes entries. The answer carries the `operationId` to undo the whole round in the audit trail.");
+         .WithDescription("Creates, confirms, fixes and removes entries. `ignore` with an `entryId` leaves the entry alone and still remembers what the description turned out to be. The answer carries the `operationId` to undo the whole round in the audit trail.");
+
+      statements.MapGet("/rules", (string text, string? type, IDispatcher dispatcher, CancellationToken ct) =>
+            dispatcher.Send(new GetStatementRulesQuery(text, ApiV1.ParseEnum(type, EntryType.Expense, "type")), ct))
+         .WithSummary("What a statement description means, by amount and day of the week")
+         .WithDescription("`text` is the description as the statement words it. When nobody wrote rules for it, the answer is what follows from the statements already applied. The first rule that covers the amount and the day is the one used.");
+
+      statements.MapPut("/rules", (StatementRulesRequest body, IDispatcher dispatcher, CancellationToken ct) =>
+            dispatcher.Send(new SaveStatementRulesCommand(body.Text, body.Type, body.Rules), ct))
+         .WithSummary("Write the rules of a statement description, in place of the ones it has")
+         .WithDescription("They are used from the next reconciliation on; nothing already recorded changes. Limits left out are no limit; days go from 0 (Sunday) to 6 (Saturday). Two rules cannot be for the same day and amount. An empty list forgets the description.");
    }
 
    private static async Task<ParseStatementQuery> ReadAsync(HttpRequest request, CancellationToken ct)

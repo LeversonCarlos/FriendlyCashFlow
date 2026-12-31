@@ -1,34 +1,37 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  WritableSignal,
-  computed,
-  inject,
-  signal,
-} from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import {
+  MAT_DIALOG_DATA,
+  MatDialog,
+  MatDialogModule,
+  MatDialogRef,
+} from '@angular/material/dialog';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Router } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { firstValueFrom } from 'rxjs';
 import { ApiError } from '../../core/api/api-error';
 import { Assistant, AssistantApi } from '../../core/api/assistant.api';
 import { Session } from '../../core/auth/session';
-import {
-  ApplyResult,
-  CardsApi,
-  ParsedStatement,
-  ReconciledLine,
-  StatementDecision,
-  StatementReconciliation,
-} from '../../core/api/cards.api';
-import { Entry } from '../../core/api/models';
+import { ApplyResult, CardsApi, ParsedStatement } from '../../core/api/cards.api';
 import { Formatter } from '../../core/format/formatter';
+import { Catalog } from '../../core/ledger/catalog';
 import { Notifier } from '../../core/notifier';
 import { Preferences } from '../../core/preferences';
+import { EntryStateMark } from '../../shared/entry-state';
 import { Icon } from '../../shared/icon';
-import { CategoryPicker } from '../../shared/pickers/ledger-pickers';
-import { EntryEditor } from '../entries/entry-editor';
+import { CheckEntryData, CheckEntryDialog, CheckEntryResult } from './check-entry-dialog';
+import {
+  CheckRow,
+  SECTIONS,
+  changesOf,
+  choicesOf,
+  decided,
+  decisionOf,
+  rowsOf,
+  sectionOf,
+} from './check-rows';
 import { invoiceMonth } from './pay-invoice-dialog';
 
 export interface StatementCheckData {
@@ -40,19 +43,6 @@ export interface StatementCheckData {
 
 type Step = 'source' | 'review' | 'done';
 
-/** A line of the statement with what the person decided about it. */
-interface Row {
-  line: ReconciledLine;
-  /** Unticked, the line is left alone. */
-  on: WritableSignal<boolean>;
-  /** The description a new entry gets. */
-  text: WritableSignal<string>;
-  categoryId: WritableSignal<number | null>;
-  /** For a doubtful line: `ignore`, `create`, or the id of the entry it is. */
-  choice: WritableSignal<string>;
-}
-
-const STEPS: Step[] = ['source', 'review', 'done'];
 /** The limits the API enforces, checked here so the person hears it before waiting for an upload. */
 const FILE_LIMIT = 5 * 1024 * 1024;
 const LINE_LIMIT = 1000;
@@ -60,9 +50,9 @@ const NOTE_LIMIT = 200;
 
 /**
  * Checks the invoice against the statement the bank issued. The file (or its text) is read
- * and set against what is already recorded; the person reviews line by line what will be
- * confirmed, created or left alone; and only then is everything recorded, as one round that
- * can be undone whole.
+ * and set against what is already recorded; the person sees what changes, what is new, what
+ * leaves and what stays, and may change any of it; and only then is everything recorded, as
+ * one round that can be undone whole.
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -70,8 +60,9 @@ const NOTE_LIMIT = 200;
     MatButtonModule,
     MatDialogModule,
     MatProgressBarModule,
+    NgTemplateOutlet,
     TranslocoDirective,
-    CategoryPicker,
+    EntryStateMark,
     Icon,
   ],
   templateUrl: './statement-check.html',
@@ -84,12 +75,12 @@ export class StatementCheck {
   protected readonly session = inject(Session);
   private readonly router = inject(Router);
   private readonly notifier = inject(Notifier);
-  private readonly editor = inject(EntryEditor);
+  private readonly dialog = inject(MatDialog);
+  private readonly catalog = inject(Catalog);
   private readonly i18n = inject(TranslocoService);
   protected readonly data = inject<StatementCheckData>(MAT_DIALOG_DATA);
   protected readonly fmt = inject(Formatter);
 
-  protected readonly steps = STEPS;
   protected readonly month = invoiceMonth(inject(Preferences).language(), this.data);
   protected readonly step = signal<Step>('source');
 
@@ -104,18 +95,33 @@ export class StatementCheck {
   protected readonly assistant = signal<Assistant | null>(null);
 
   protected readonly parsed = signal<ParsedStatement | null>(null);
-  protected readonly reconciliation = signal<StatementReconciliation | null>(null);
-  protected readonly rows = signal<Row[]>([]);
+  private readonly rows = signal<CheckRow[]>([]);
   protected readonly result = signal<ApplyResult | null>(null);
 
-  private readonly decisions = computed(() => this.rows().map((row) => this.decide(row)));
+  /** The parts of the check that have something, each row with what changes in it. */
+  protected readonly sections = computed(() => {
+    const rows = this.rows().map((row) => ({ row, changes: changesOf(row) }));
+    return SECTIONS.map((name) => ({
+      name,
+      rows: rows.filter(({ row }) => sectionOf(row) === name),
+    })).filter((section) => section.rows.length > 0);
+  });
   protected readonly changeCount = computed(
-    () => this.decisions().filter((decision) => decision.action !== 'ignore').length,
+    () => this.rows().filter((row) => sectionOf(row) !== 'same').length,
   );
-
-  protected stepIndex(step: Step): number {
-    return STEPS.indexOf(step);
-  }
+  /** Something of the file was not read, and entries are about to leave for not being in it. */
+  protected readonly unread = computed(() => {
+    const removes = this.rows().some((row) => sectionOf(row) === 'removed');
+    return removes ? (this.parsed()?.skipped ?? 0) : 0;
+  });
+  /** What was done, without the counts that are zero. */
+  protected readonly outcome = computed(() => {
+    const result = this.result();
+    if (!result) return [];
+    return (['created', 'updated', 'settled', 'removed'] as const)
+      .map((what) => ({ what, count: result[what] }))
+      .filter(({ count }) => count > 0);
+  });
 
   protected take(files: FileList | null | undefined): void {
     const file = files?.[0];
@@ -186,8 +192,7 @@ export class StatementCheck {
         lines: parsed.lines,
       });
       this.parsed.set(parsed);
-      this.reconciliation.set(reconciliation);
-      this.rows.set(reconciliation.lines.map((line) => this.row(line)));
+      this.rows.set(rowsOf(reconciliation));
       this.step.set('review');
       // A click outside must not throw the review away; from here on only the buttons close it.
       this.reference.disableClose = true;
@@ -212,7 +217,15 @@ export class StatementCheck {
         })
         .slice(0, NOTE_LIMIT);
       this.result.set(
-        await this.api.apply({ accountId, year, month, decisions: this.decisions() }, note),
+        await this.api.apply(
+          {
+            accountId,
+            year,
+            month,
+            decisions: this.rows().flatMap((row) => decisionOf(row) ?? []),
+          },
+          note,
+        ),
       );
       this.step.set('done');
     } catch (error) {
@@ -222,8 +235,22 @@ export class StatementCheck {
     }
   }
 
-  protected open(entry: Entry): void {
-    void this.editor.edit(entry);
+  /** Opens a line to be changed, whatever part of the check it is in. */
+  protected async edit(row: CheckRow): Promise<void> {
+    const result = await firstValueFrom(
+      this.dialog
+        .open<CheckEntryDialog, CheckEntryData, CheckEntryResult>(CheckEntryDialog, {
+          data: { row, choices: choicesOf(row, this.rows()) },
+          width: '860px',
+          maxWidth: '96vw',
+        })
+        .afterClosed(),
+    );
+    if (result) this.rows.update((rows) => decided(rows, row, result.entry, result.after));
+  }
+
+  protected categoryName(id: number | null | undefined): string {
+    return this.catalog.category(id)?.hierarchyText ?? '';
   }
 
   /** Takes the person to the round in the audit trail, where it can be undone whole. */
@@ -235,67 +262,5 @@ export class StatementCheck {
 
   protected close(): void {
     this.reference.close(this.result() !== null);
-  }
-
-  private row(line: ReconciledLine): Row {
-    return {
-      line,
-      on: signal(line.status === 'matched' || line.status === 'new'),
-      text: signal(line.proposal?.text ?? line.line.description),
-      categoryId: signal(line.proposal?.categoryId ?? null),
-      choice: signal('ignore'),
-    };
-  }
-
-  /**
-   * What is sent for a line. The API already suggests a decision for each one; it is kept
-   * whenever it says the same thing the person left on screen, so both sides agree on the rest.
-   */
-  private decide(row: Row): StatementDecision {
-    const { line, status, entry, changes, proposal, decision } = row.line;
-    const statementText = line.description;
-
-    if (status === 'matched' && entry && row.on()) {
-      if (decision.action === 'settle' || decision.action === 'update') {
-        return { ...decision, entryId: entry.id, statementText };
-      }
-      const { value, text, categoryId } = changes ?? {};
-      const changed = value !== undefined || text !== undefined || categoryId !== undefined;
-      return changed
-        ? { action: 'update', entryId: entry.id, statementText, value, text, categoryId }
-        : { action: 'settle', entryId: entry.id, statementText };
-    }
-
-    if (status === 'new' && proposal && row.on()) {
-      return {
-        type: proposal.type,
-        value: proposal.value,
-        date: proposal.dueDate,
-        ...(decision.action === 'create' ? decision : {}),
-        action: 'create',
-        statementText,
-        text: row.text().trim() || proposal.text,
-        // Cleared on screen, the category is left out: the entry is created without one.
-        categoryId: row.categoryId() ?? undefined,
-      };
-    }
-
-    if (status === 'ambiguous' && row.choice() === 'create') {
-      return {
-        action: 'create',
-        statementText,
-        // On a card, money that comes back is a refund.
-        type: line.amount < 0 ? 'income' : 'expense',
-        text: line.description,
-        value: Math.abs(line.amount),
-        date: this.reconciliation()?.dueDate,
-      };
-    }
-
-    if (status === 'ambiguous' && row.choice() !== 'ignore') {
-      return { action: 'settle', entryId: Number(row.choice()), statementText };
-    }
-
-    return { action: 'ignore' };
   }
 }

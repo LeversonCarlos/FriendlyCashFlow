@@ -151,13 +151,7 @@
         @if (entry.transferId) {
           <fcf-icon name="transfer" [size]="16" [matTooltip]="t('entries.kinds.transfer')" />
         } @else {
-          <fcf-icon
-            [name]="entry.paid ? 'paid' : 'pending'"
-            [size]="16"
-            [class.settled]="entry.paid"
-            [matTooltip]="t(stateLabel(entry))"
-            [attr.aria-label]="t(stateLabel(entry))"
-          />
+          <fcf-entry-state [type]="entry.type" [paid]="entry.paid" />
         }
       </span>
 

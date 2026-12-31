@@ -9,7 +9,6 @@ using CashFlow.Application.Invoices;
 using CashFlow.Application.Ledger;
 using CashFlow.Domain;
 using CashFlow.Domain.Ledger;
-using CashFlow.Domain.Statements;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -111,27 +110,33 @@ internal sealed class ParseStatementHandler(
 // ---------------------------------------------------------------------------------------------
 
 /// <summary>What to do with one line of the statement.</summary>
-/// <param name="Action"><c>create</c>, <c>settle</c> (mark as paid), <c>update</c> or <c>ignore</c>.</param>
-/// <param name="EntryId">The entry to settle or update.</param>
+/// <param name="Action"><c>create</c>, <c>settle</c> (mark as paid), <c>update</c>, <c>remove</c> or <c>ignore</c>.</param>
+/// <param name="EntryId">The entry to settle, update or remove. With <c>ignore</c>, the entry the line is, which is remembered and left as it is.</param>
 /// <param name="StatementText">The description as the statement words it; remembered so the next statement is recognised.</param>
 /// <param name="CategoryId">Update: omitted keeps the category, 0 clears it.</param>
 /// <param name="Date">Create: the due date; the due date of the invoice when omitted.</param>
+/// <param name="Paid">Create and update: whether the entry ends up paid. A line of a statement is, so that is what omitting it means.</param>
+/// <param name="StatementDate">When the movement happened, by the statement: with the amount, what tells one use of the description from another.</param>
 public sealed record StatementDecision(
    string Action, long? EntryId = null, string? StatementText = null, EntryType? Type = null, string? Text = null,
-   decimal? Value = null, long? CategoryId = null, DateOnly? Date = null)
+   decimal? Value = null, long? CategoryId = null, DateOnly? Date = null, bool? Paid = null, DateOnly? StatementDate = null)
 {
    public const string Create = "create";
    public const string Settle = "settle";
    public const string Update = "update";
+   public const string Remove = "remove";
    public const string Ignore = "ignore";
 }
 
 /// <param name="Value">The amount of the statement, when the entry has another.</param>
-/// <param name="Text">A better description, learned from a previous statement.</param>
+/// <param name="Text">The description the entry should have, by the rules of this statement description.</param>
 public sealed record MatchChangesDto(bool MarkPaid, decimal? Value = null, string? Text = null, long? CategoryId = null, string? CategoryText = null);
 
 /// <param name="Confidence">From 0 to 1.</param>
-/// <param name="Source"><c>alias</c> (learned from a previous statement), <c>pattern</c> (a similar description of the patterns book) or <c>none</c>.</param>
+/// <param name="Source">
+/// <c>rule</c> (somebody wrote it), <c>alias</c> (learned from a previous statement), <c>pattern</c> (a similar description of
+/// the patterns book) or <c>none</c>.
+/// </param>
 public sealed record EntryProposalDto(
    EntryType Type, string Text, decimal Value, DateOnly DueDate, long? CategoryId, string? CategoryText, decimal Confidence, string Source);
 
@@ -183,7 +188,7 @@ internal sealed class ReconcileStatementHandler(StatementPeriod periods, Descrip
       var lines = request.Lines.Select(x => x with { Kind = string.IsNullOrWhiteSpace(x.Kind) ? KindOf(x) : x.Kind.Trim().ToLowerInvariant() }).ToList();
       var matches = StatementMatcher.Match(
          lines, [.. recorded.Select(x => new LedgerCandidate(x.EntryID, x.Kind, x.EntryValue, x.Text))],
-         line => memory.AliasOf(StatementMatcher.TypeOf(line), line.Description)?.Text);
+         memory.Likeness);
 
       string? NameOf(long? categoryId) => categoryId.HasValue ? categories.GetValueOrDefault(categoryId.Value)?.HierarchyText : null;
 
@@ -202,27 +207,28 @@ internal sealed class ReconcileStatementHandler(StatementPeriod periods, Descrip
             case LineMatch.Ambiguous:
                reconciled.Add(new(match.Index, line, match.Status, null, null, null, null, null,
                   [.. match.Candidates!.OrderByDescending(x => x.Similarity).Select(x => new MatchCandidateDto(entries[x.EntryId], x.Similarity))],
-                  new StatementDecision(StatementDecision.Ignore, StatementText: line.Description)));
+                  new StatementDecision(StatementDecision.Ignore, StatementText: line.Description, StatementDate: line.Date)));
                break;
 
             case LineMatch.Matched:
                var entry = entries[match.EntryId!.Value];
-               var suggestion = memory.Suggest(type, line.Description);
-               var better = suggestion.Source == DescriptionMemory.Alias && !string.Equals(suggestion.Text, entry.Text, StringComparison.OrdinalIgnoreCase) ? suggestion.Text : null;
-               var category = entry.CategoryId is null && suggestion.CategoryId is not null ? suggestion.CategoryId : null;
-               var changes = new MatchChangesDto(!entry.Paid, match.ValueDiffers ? value : null, better, category, NameOf(category));
+               var better = memory.BetterFor(line, entry.Text, entry.Paid);
+               // The description and the category of a rule go together; an entry that keeps its name only gets the category it lacks.
+               var category = better?.CategoryId ?? (entry.CategoryId is null ? memory.CategoryOf(line, entry.Text) : null);
+               if (category == entry.CategoryId) category = null;
+               var changes = new MatchChangesDto(!entry.Paid, match.ValueDiffers ? value : null, better?.Text, category, NameOf(category));
                var action = changes.Value is not null || changes.Text is not null || changes.CategoryId is not null ? StatementDecision.Update
                   : changes.MarkPaid ? StatementDecision.Settle
                   : StatementDecision.Ignore;
                reconciled.Add(new(match.Index, line, match.Status, null, entry, match.Similarity, changes, null, null,
-                  new StatementDecision(action, entry.Id, line.Description, Text: changes.Text, Value: changes.Value, CategoryId: changes.CategoryId)));
+                  new StatementDecision(action, entry.Id, line.Description, Text: changes.Text, Value: changes.Value, CategoryId: changes.CategoryId, StatementDate: line.Date)));
                break;
 
             default:
-               var proposal = memory.Suggest(type, line.Description);
+               var proposal = memory.Suggest(line);
                reconciled.Add(new(match.Index, line, match.Status, null, null, null, null,
                   new EntryProposalDto(type, proposal.Text, value, dueDate, proposal.CategoryId, NameOf(proposal.CategoryId), proposal.Confidence, proposal.Source), null,
-                  new StatementDecision(StatementDecision.Create, null, line.Description, type, proposal.Text, value, proposal.CategoryId, dueDate)));
+                  new StatementDecision(StatementDecision.Create, null, line.Description, type, proposal.Text, value, proposal.CategoryId, dueDate, StatementDate: line.Date)));
                break;
          }
       }
@@ -249,11 +255,11 @@ internal sealed class ReconcileStatementHandler(StatementPeriod periods, Descrip
 
 /// <param name="OperationId">The round this was recorded under; undoing it in the audit trail reverts everything applied here.</param>
 /// <param name="Invoice">The invoice after applying; only for credit cards.</param>
-public sealed record StatementApplyResult(string OperationId, int Created, int Settled, int Updated, int Ignored, InvoiceDto? Invoice);
+public sealed record StatementApplyResult(string OperationId, int Created, int Settled, int Updated, int Removed, int Ignored, InvoiceDto? Invoice);
 
 /// <summary>
 /// Applies what was decided for each line of a statement: record what is missing, confirm what is there,
-/// fix what differs. One command, so the whole round is one audit record and can be undone as a whole.
+/// fix what differs, remove what the statement does not have. One command, so the whole round is one audit record and can be undone as a whole.
 /// </summary>
 [RequireRole(WorkspaceRole.Editor)]
 public sealed record ApplyStatementCommand(long AccountId, int Year, int Month, IReadOnlyList<StatementDecision> Decisions) : ICommand<StatementApplyResult>
@@ -263,7 +269,7 @@ public sealed record ApplyStatementCommand(long AccountId, int Year, int Month, 
 
 internal sealed class ApplyStatementValidator : IValidator<ApplyStatementCommand>
 {
-   private static readonly string[] Actions = [StatementDecision.Create, StatementDecision.Settle, StatementDecision.Update, StatementDecision.Ignore];
+   private static readonly string[] Actions = [StatementDecision.Create, StatementDecision.Settle, StatementDecision.Update, StatementDecision.Remove, StatementDecision.Ignore];
 
    public void Validate(ApplyStatementCommand request, ValidationErrors errors)
    {
@@ -285,7 +291,7 @@ internal sealed class ApplyStatementValidator : IValidator<ApplyStatementCommand
             if (string.IsNullOrWhiteSpace(decision.Text)) errors.Add(field + "text", "Preencha este campo.");
             if (decision.Value is not > 0) errors.Add(field + "value", "Informe um valor diferente de zero.");
          }
-         else if (action is StatementDecision.Settle or StatementDecision.Update && decision.EntryId is not > 0)
+         else if (action != StatementDecision.Ignore && decision.EntryId is not > 0)
             errors.Add(field + "entryId", "Lançamento não encontrado.");
       }
    }
@@ -304,7 +310,7 @@ internal sealed class ApplyStatementHandler(
       var entries = await db.Entries.Where(x => ids.Contains(x.EntryID) && x.AccountID == account.AccountID).ToDictionaryAsync(x => x.EntryID, ct);
       await memory.LoadAsync(ct);
 
-      int created = 0, settled = 0, updated = 0, ignored = 0;
+      int created = 0, settled = 0, updated = 0, removed = 0, ignored = 0;
       for (var i = 0; i < request.Decisions.Count; i++)
       {
          var decision = request.Decisions[i];
@@ -319,7 +325,7 @@ internal sealed class ApplyStatementHandler(
                entry = Entry.Create(user.ResourceId, type, decision.Text!, decision.Value!.Value, due, account.AccountID);
                var category = Category(decision.CategoryId, categories, field);
                entry.Describe(entry.Text, category, await patterns.ResolveAsync(type, category, entry.Text, ct));
-               entry.Pay(due);
+               if (decision.Paid != false) entry.Pay(due);
                db.Entries.Add(entry);
                created++;
                break;
@@ -339,25 +345,32 @@ internal sealed class ApplyStatementHandler(
                   : Category(decision.CategoryId, categories, field);
                if (decision.Value is > 0) entry.ChangeValue(decision.Value.Value);
                entry.Describe(text, newCategory, await patterns.ResolveAsync(entry.Kind, newCategory, text.Trim(), ct));
-               if (!entry.Paid) entry.Pay(entry.DueDate);
+               if (decision.Paid == false) entry.Unpay();
+               else if (!entry.Paid) entry.Pay(entry.DueDate);
                updated++;
                break;
 
+            case StatementDecision.Remove:
+               db.Entries.Remove(Existing(decision, entries, field));
+               removed++;
+               break;
+
             default:
+               entry = entries.GetValueOrDefault(decision.EntryId ?? 0);
                ignored++;
                break;
          }
-         if (entry is { IsTransfer: false }) memory.Learn(entry.Kind, decision.StatementText, entry.Text, entry.CategoryID);
+         if (entry is { IsTransfer: false }) memory.Learn(entry.Kind, decision.StatementText, entry.Text, entry.CategoryID, decision.Value is > 0 ? decision.Value.Value : entry.EntryValue, decision.StatementDate);
       }
 
       await db.SaveChangesAsync(ct);
       audit.Record("statement.apply", account.AccountID,
-         Loc.T("{0}: {1} criados, {2} conferidos, {3} atualizados", $"{account.Text} {request.Month:00}/{request.Year}", created, settled, updated));
+         Loc.T("{0}: {1} criados, {2} conferidos, {3} atualizados, {4} removidos", $"{account.Text} {request.Month:00}/{request.Year}", created, settled, updated, removed));
 
       var invoice = account.Kind == AccountType.CreditCard && account.DueDay is not null
          ? await invoices.DetailAsync(account, request.Year, request.Month, ct)
          : null;
-      return new StatementApplyResult(operation.Id, created, settled, updated, ignored, invoice);
+      return new StatementApplyResult(operation.Id, created, settled, updated, removed, ignored, invoice);
    }
 
    private static Category? Category(long? id, Dictionary<long, Category> categories, string field) =>
@@ -391,73 +404,5 @@ public sealed class StatementPeriod(IAppDbContext db, InvoiceReader invoices)
       if (account.Kind == AccountType.CreditCard) return invoices.EntriesOf(account.AccountID, year, month);
       var (start, end) = DateConvention.Month(year, month);
       return db.Entries.WithoutTransfers().Where(x => x.AccountID == account.AccountID).Between(start, end);
-   }
-}
-
-/// <summary>
-/// What the workspace knows about descriptions: the aliases learned from previous statements and the
-/// patterns book. Proposes a description and a category for a statement line, and learns from the answers.
-/// </summary>
-public sealed class DescriptionMemory(IAppDbContext db, ICurrentUser user)
-{
-   public const string Alias = "alias";
-   public const string Pattern = "pattern";
-   public const string None = "none";
-
-   /// <summary>A pattern must look at least this much like the line to be proposed.</summary>
-   private const decimal Recognisable = 0.5m;
-
-   private Dictionary<(short Type, string Key), StatementAlias> _aliases = [];
-   private List<(short Type, string Text, long CategoryId, int Uses, string[] Tokens)> _patterns = [];
-   private bool _loaded;
-
-   public sealed record Suggestion(string Text, long? CategoryId, decimal Confidence, string Source);
-
-   public async Task LoadAsync(CancellationToken ct)
-   {
-      if (_loaded) return;
-      _aliases = (await db.StatementAliases.ToListAsync(ct)).ToDictionary(x => (x.Type, x.Key));
-      var categories = await db.Categories.Select(x => x.CategoryID).ToListAsync(ct);
-      var live = categories.ToHashSet();
-      _patterns = [.. (await db.Patterns.AsNoTracking().Select(x => new { x.Type, x.Text, x.CategoryID, x.Count }).ToListAsync(ct))
-         .Where(x => live.Contains(x.CategoryID))
-         .Select(x => (x.Type, x.Text, x.CategoryID, (int)x.Count, StatementText.Tokens(x.Text)))];
-      _loaded = true;
-   }
-
-   public StatementAlias? AliasOf(EntryType type, string description) =>
-      KeyOf(description) is { Length: > 0 } key ? _aliases.GetValueOrDefault(((short)type, key)) : null;
-
-   private static string KeyOf(string? description) =>
-      StatementText.Key(description) is { Length: > StatementAlias.KeyMaxLength } key ? key[..StatementAlias.KeyMaxLength] : StatementText.Key(description);
-
-   public Suggestion Suggest(EntryType type, string description)
-   {
-      if (AliasOf(type, description) is { } alias) return new Suggestion(alias.Text, alias.CategoryID, 1m, Alias);
-
-      var tokens = StatementText.Tokens(description);
-      var best = _patterns.Where(x => x.Type == (short)type)
-         .Select(x => (Pattern: x, Score: StatementText.Similarity(tokens, x.Tokens)))
-         .Where(x => x.Score >= Recognisable)
-         .OrderByDescending(x => x.Score).ThenByDescending(x => x.Pattern.Uses)
-         .FirstOrDefault();
-      return best.Pattern.Text is null
-         ? new Suggestion(description.Trim(), null, 0m, None)
-         : new Suggestion(best.Pattern.Text, best.Pattern.CategoryId, best.Score, Pattern);
-   }
-
-   /// <summary>Remembers how a statement description ended up recorded. The last answer wins.</summary>
-   public void Learn(EntryType type, string? statementText, string text, long? categoryId)
-   {
-      var key = KeyOf(statementText);
-      if (key.Length == 0) return;
-
-      if (_aliases.TryGetValue(((short)type, key), out var alias)) alias.Confirm(text, categoryId);
-      else
-      {
-         alias = StatementAlias.Learn(user.ResourceId, key, type, text, categoryId);
-         db.StatementAliases.Add(alias);
-         _aliases[((short)type, key)] = alias;
-      }
    }
 }

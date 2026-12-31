@@ -22,6 +22,7 @@ const KNOWN = new Set([
   'transfer-delete',
   'invoice-pay',
   'statement-apply',
+  'statement-rules',
   'import-csv',
   'budget-set',
   'recurrence-end',

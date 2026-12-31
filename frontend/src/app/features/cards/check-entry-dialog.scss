@@ -1,0 +1,35 @@
+h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+
+  // Money going out or coming in, as in the form of an entry.
+  .kind {
+    color: var(--fcf-critical-ink);
+  }
+
+  .said {
+    min-width: 0;
+    font-family: var(--fcf-font-text);
+    font-size: 0.86rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+:host(.income) h2 .kind {
+  color: var(--fcf-income-ink);
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+
+.danger {
+  --mat-button-text-label-text-color: var(--fcf-critical-ink);
+}

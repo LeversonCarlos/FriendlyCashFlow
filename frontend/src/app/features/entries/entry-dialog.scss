@@ -22,35 +22,6 @@ h2 {
   color: var(--fcf-income-ink);
 }
 
-// What tells one suggestion from another is its description: when the line is short, the
-// category gives way first and the value never does.
-.suggestion {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  width: 100%;
-
-  .text,
-  .category {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .text {
-    flex: 0 1 auto;
-  }
-
-  .category {
-    flex: 1 9999 auto;
-  }
-
-  .num {
-    flex: none;
-  }
-}
-
 // Whether it was paid and on which day are one line, on every size: the two halves of the form
 // on a wide window, and two halves of the single column a phone has.
 .settled {

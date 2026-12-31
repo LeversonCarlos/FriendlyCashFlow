@@ -212,7 +212,7 @@ export class CardsPage {
             year: invoice.year,
             month: invoice.month,
           },
-          width: 'min(1080px, 96vw)',
+          width: '1080px',
           maxWidth: '96vw',
         })
         .afterClosed(),

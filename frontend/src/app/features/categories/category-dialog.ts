@@ -33,9 +33,8 @@ export interface CategoryDraft {
   ],
   template: `
     <form *transloco="let t" (ngSubmit)="save()">
-      <h2 mat-dialog-title>
-        {{ t(draft.category ? 'categories.editTitle' : 'categories.newTitle.' + draft.type) }}
-      </h2>
+      @let title = t(draft.category ? 'categories.editTitle' : 'categories.newTitle.' + draft.type);
+      <h2 mat-dialog-title>{{ title }}</h2>
       <mat-dialog-content class="stack">
         <mat-form-field>
           <mat-label>{{ t('categories.name') }}</mat-label>

@@ -267,6 +267,111 @@ public class InvoiceAndStatementTests(ApiFactory api)
    }
 
    [Fact]
+   public async Task The_same_description_means_different_things_by_amount_and_day_and_each_round_teaches_it()
+   {
+      var ana = await api.RegisterAsync();
+      var card = await Card(ana);
+      var bread = await ana.Category("Pães");
+      var market = await ana.Category("Compra do mês");
+      StatementLine Shop(int month, int day, decimal amount) => new(new DateOnly(2026, month, day), "DOCEIRA MODELO 0123", amount, "purchase");
+      Task<ReconciliationDto> Reconcile(int month, params StatementLine[] lines) =>
+         ana.Post<ReconciliationDto>("statements/reconcile", new ReconcileStatementRequest(card.Id, 2026, month, lines));
+      Task<StatementApplyResult> Apply(int month, params StatementDecision[] decisions) =>
+         ana.Post<StatementApplyResult>("statements/apply", new ApplyStatementRequest(card.Id, 2026, month, decisions));
+
+      // The first time nobody knows what it is; the person says it, one thing for each amount.
+      var april = await Reconcile(5, Shop(4, 6, 12.50m), Shop(4, 10, 186m));
+      Assert.All(april.Lines, x => Assert.Equal("none", x.Proposal!.Source));
+      await Apply(5,
+         april.Lines[0].Decision with { Text = "Pãezinhos", CategoryId = bread.Id },
+         april.Lines[1].Decision with { Text = "Despesas do mês", CategoryId = market.Id });
+
+      // From then on the amount says which one it is.
+      var may = await Reconcile(6, Shop(5, 7, 20m), Shop(5, 8, 240m));
+      Assert.Equal([("alias", "Pãezinhos", (long?)bread.Id), ("alias", "Despesas do mês", market.Id)],
+         may.Lines.Select(x => (x.Proposal!.Source, x.Proposal.Text, x.Proposal.CategoryId)));
+      var learned = await ana.Get<List<StatementRuleDto>>("statements/rules?text=DOCEIRA%20MODELO");
+      Assert.Equal([(null, (decimal?)99m, "Pãezinhos", "Pães"), (99.01m, null, "Despesas do mês", "Compra do mês")],
+         learned.Select(x => (x.MinValue, x.MaxValue, x.Text, x.CategoryText)));
+      Assert.Equal([0, 1, 2, 3, 4, 5, 6], learned[0].Days);
+
+      // The person writes it their way, and that is what counts from there on.
+      var written = await ana.Put<List<StatementRuleDto>>("statements/rules", new StatementRulesRequest("DOCEIRA MODELO 0123",
+      [
+         new(null, 55.27m, [1, 2, 3, 4, 5], "Pãezinhos", bread.Id),
+         new(null, 55.27m, [0, 6], "Lanche", null),
+         new(55.28m, null, [0, 1, 2, 3, 4, 5, 6], "Despesas do mês", market.Id)
+      ]));
+      Assert.Equal(["Pãezinhos", "Lanche", "Despesas do mês"], written.Select(x => x.Text));
+      var again = await Reconcile(6, Shop(5, 7, 20m), Shop(5, 9, 20m), Shop(5, 8, 60m));
+      Assert.Equal([("rule", "Pãezinhos"), ("rule", "Lanche"), ("rule", "Despesas do mês")], again.Lines.Select(x => (x.Proposal!.Source, x.Proposal.Text)));
+
+      // An entry still open with another name gets the one of the rule; a settled one keeps the name it was given.
+      var due = new DateOnly(2026, 7, 10);
+      await ana.Expense(card.Id, 30m, due, "Doceira");
+      await ana.Expense(card.Id, 90m, due, "Pãezinhos", paid: true);
+      await ana.Expense(card.Id, 31m, due, "Pãezinhos da festa");
+      var july = await Reconcile(7, Shop(6, 3, 30m), Shop(6, 4, 90m), Shop(6, 5, 31m));
+      Assert.All(july.Lines, x => Assert.Equal("matched", x.Status));
+      Assert.Equal(["Pãezinhos", null, null], july.Lines.Select(x => x.Changes!.Text));
+      Assert.Equal((long?)bread.Id, july.Lines[0].Changes!.CategoryId);
+
+      // Without rules, the description is forgotten.
+      Assert.Empty(await ana.Put<List<StatementRuleDto>>("statements/rules", new StatementRulesRequest("DOCEIRA MODELO", [])));
+      Assert.Equal("none", (await Reconcile(8, Shop(7, 7, 20m))).Lines[0].Proposal!.Source);
+   }
+
+   [Fact]
+   public async Task Rules_that_answer_twice_for_the_same_amount_and_day_are_refused_naming_both()
+   {
+      var ana = await api.RegisterAsync();
+      var bia = await api.RegisterAsync("Bia");
+      var salary = await ana.Category("Rendas da casa", EntryType.Income);
+      int[] week = [0, 1, 2, 3, 4, 5, 6];
+      Task<Problem> Refused(params StatementRuleDto[] rules) =>
+         ana.Fail(HttpStatusCode.BadRequest, HttpMethod.Put, "statements/rules", new StatementRulesRequest("LOJA MODELO", rules));
+
+      var twice = await Refused(new(null, 50m, week, "Pão", null), new(50m, null, [3], "Mercado", null));
+      Assert.Contains("“Pão” e “Mercado”", twice.Errors!["rules[1]"].Single());
+      Assert.Contains("rules[0].days", (await Refused(new StatementRuleDto(null, null, [], "Pão", null))).Errors!.Keys);
+      Assert.Contains("rules[0].text", (await Refused(new StatementRuleDto(null, null, week, " ", null))).Errors!.Keys);
+      Assert.Contains("rules[0].maxValue", (await Refused(new StatementRuleDto(80m, 20m, week, "Pão", null))).Errors!.Keys);
+      Assert.Contains("rules[0].categoryId", (await Refused(new StatementRuleDto(null, null, week, "Pão", salary.Id))).Errors!.Keys);
+      Assert.Empty(await ana.Get<List<StatementRuleDto>>("statements/rules?text=LOJA%20MODELO"));
+
+      // The rules of one workspace are nobody else's.
+      await ana.Put<List<StatementRuleDto>>("statements/rules", new StatementRulesRequest("LOJA MODELO", [new(null, null, week, "Pão", null)]));
+      Assert.Empty(await bia.Get<List<StatementRuleDto>>("statements/rules?text=LOJA%20MODELO"));
+   }
+
+   [Fact]
+   public async Task What_the_statement_does_not_have_can_be_removed_and_a_line_recorded_as_still_open()
+   {
+      var ana = await api.RegisterAsync();
+      var card = await Card(ana);
+      var due = new DateOnly(2026, 5, 10);
+      var gym = await ana.Expense(card.Id, 99m, due, "Academia");
+      var phone = await ana.Expense(card.Id, 80m, due, "Conta de celular", paid: true);
+
+      var missing = await ana.Fail(HttpStatusCode.BadRequest, HttpMethod.Post, "statements/apply", new ApplyStatementRequest(card.Id, 2026, 5, [new StatementDecision("remove")]));
+      Assert.Contains("decisions[0].entryId", missing.Errors!.Keys);
+
+      var applied = await ana.Post<StatementApplyResult>("statements/apply", new ApplyStatementRequest(card.Id, 2026, 5,
+      [
+         new StatementDecision("remove", gym.Id),
+         new StatementDecision("update", phone.Id, "TELEFONICA", Paid: false),
+         new StatementDecision("create", null, "LIVRARIA", Text: "Livro", Value: 60m, Paid: false)
+      ]));
+      Assert.Equal((1, 1, 1), (applied.Removed, applied.Updated, applied.Created));
+      Assert.Equal([("Conta de celular", false), ("Livro", false)], applied.Invoice!.Entries!.Select(x => (x.Text, x.Paid)).Order());
+
+      // One undo brings all of it back.
+      await ana.Post<UndoResult>("workspace/audit/undo", new UndoRequest(null, applied.OperationId, false));
+      var invoice = await ana.Get<InvoiceDto>($"accounts/{card.Id}/invoices/2026/5");
+      Assert.Equal([("Academia", false), ("Conta de celular", true)], invoice.Entries!.Select(x => (x.Text, x.Paid)).Order());
+   }
+
+   [Fact]
    public async Task An_agent_with_a_writing_token_reconciles_under_its_own_operation_and_a_reader_cannot()
    {
       var ana = await api.RegisterAsync();

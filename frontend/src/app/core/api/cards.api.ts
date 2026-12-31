@@ -79,7 +79,7 @@ export interface ReconcileRequest {
   lines: StatementLine[];
 }
 
-export type DecisionAction = 'create' | 'settle' | 'update' | 'ignore';
+export type DecisionAction = 'create' | 'settle' | 'update' | 'remove' | 'ignore';
 
 /** What to do with one line of the statement. */
 export interface StatementDecision {
@@ -87,11 +87,28 @@ export interface StatementDecision {
   entryId?: number;
   /** The description as the bank wrote it: remembered, so the next statement recognises it. */
   statementText?: string;
+  /** The day of the movement on the statement: with the value, what tells one use of the description from another. */
+  statementDate?: IsoDate;
   type?: EntryType;
   text?: string;
   value?: number;
   categoryId?: number;
   date?: IsoDate;
+  /** Whether the entry ends up paid; left out, it does. */
+  paid?: boolean;
+}
+
+/** What a description of the statement means, for some values and days of the week. */
+export interface StatementRule {
+  /** From this value on; any when absent. */
+  minValue?: number | null;
+  /** Up to this value, included; any when absent. */
+  maxValue?: number | null;
+  /** From 0 (Sunday) to 6 (Saturday). */
+  days: number[];
+  text: string;
+  categoryId?: number | null;
+  categoryText?: string | null;
 }
 
 export interface ReconciledLine {
@@ -118,7 +135,7 @@ export interface ReconciledLine {
     categoryId?: number;
     categoryText?: string;
     confidence: number;
-    source: 'alias' | 'pattern' | 'none';
+    source: 'rule' | 'alias' | 'pattern' | 'none';
   };
   /** For an ambiguous line: the entries it could be. */
   candidates?: { entry: Entry; similarity: number }[];
@@ -159,6 +176,7 @@ export interface ApplyResult {
   created: number;
   settled: number;
   updated: number;
+  removed: number;
   ignored: number;
   invoice?: InvoiceDetail;
 }
@@ -220,6 +238,20 @@ export class CardsApi {
   reconcile(body: ReconcileRequest): Promise<StatementReconciliation> {
     return firstValueFrom(
       this.http.post<StatementReconciliation>(`${API}/statements/reconcile`, body),
+    );
+  }
+
+  /** What a description means: the rules written for it, or the ones that follow from what was recorded. */
+  rules(text: string, type: EntryType): Promise<StatementRule[]> {
+    return firstValueFrom(
+      this.http.get<StatementRule[]>(`${API}/statements/rules`, { params: query({ text, type }) }),
+    );
+  }
+
+  /** Puts these rules in place of the ones the description has. */
+  saveRules(text: string, type: EntryType, rules: StatementRule[]): Promise<StatementRule[]> {
+    return firstValueFrom(
+      this.http.put<StatementRule[]>(`${API}/statements/rules`, { text, type, rules }),
     );
   }
 

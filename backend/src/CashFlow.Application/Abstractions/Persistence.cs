@@ -34,6 +34,7 @@ public interface IAppDbContext
    DbSet<AuditLog> AuditLogs { get; }
    DbSet<AuditChange> AuditChanges { get; }
    DbSet<StatementAlias> StatementAliases { get; }
+   DbSet<StatementRule> StatementRules { get; }
    DbSet<AssistantSetting> AssistantSettings { get; }
 
    DatabaseFacade Database { get; }

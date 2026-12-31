@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -23,6 +22,7 @@ import { Catalog } from '../../core/ledger/catalog';
 import { Notifier } from '../../core/notifier';
 import { Confirm } from '../../shared/confirm';
 import { DateField } from '../../shared/forms/date-field';
+import { DescriptionField } from '../../shared/forms/description-field';
 import { Icon } from '../../shared/icon';
 import { MoneyInput } from '../../shared/money-input';
 import { AccountPicker, CategoryPicker } from '../../shared/pickers/ledger-pickers';
@@ -38,7 +38,6 @@ const FREQUENCIES: RecurrenceType[] = [
   'semiYearly',
   'yearly',
 ];
-const SUGGESTION_DELAY = 180;
 
 /**
  * The form of an expense or of an income: which of the two is decided before it opens and does
@@ -49,7 +48,6 @@ const SUGGESTION_DELAY = 180;
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     FormsModule,
-    MatAutocompleteModule,
     MatButtonModule,
     MatCheckboxModule,
     MatDialogModule,
@@ -60,6 +58,7 @@ const SUGGESTION_DELAY = 180;
     AccountPicker,
     CategoryPicker,
     DateField,
+    DescriptionField,
     Icon,
     MoneyInput,
   ],
@@ -84,7 +83,7 @@ export class EntryDialog {
   protected readonly inSeries = !!this.editing?.recurrenceId;
   protected readonly frequencies = FREQUENCIES;
 
-  protected readonly text = signal(this.editing?.text ?? '');
+  protected readonly text = signal<string | null>(this.editing?.text ?? null);
   protected readonly value = signal<number | null>(this.editing?.value ?? null);
   /** What the form opened with when nobody said which account: a guess, replaced by a better one. */
   private readonly guessedAccountId =
@@ -112,7 +111,6 @@ export class EntryDialog {
   protected readonly splitTotal = signal(false);
   protected readonly scope = signal<SeriesScope>('single');
 
-  protected readonly suggestions = signal<PatternSuggestion[]>([]);
   protected readonly busy = signal(false);
   protected readonly failure = signal<ApiError | null>(null);
 
@@ -123,29 +121,8 @@ export class EntryDialog {
       : null;
   });
 
-  private suggestionTimer: ReturnType<typeof setTimeout> | undefined;
-
-  protected describe(text: string): void {
-    this.text.set(text);
-    clearTimeout(this.suggestionTimer);
-    if (text.trim().length < 2) {
-      this.suggestions.set([]);
-      return;
-    }
-    this.suggestionTimer = setTimeout(async () => {
-      const found = await this.entries.suggestions(this.type, text.trim()).catch(() => []);
-      if (this.text() === text) this.suggestions.set(found);
-    }, SUGGESTION_DELAY);
-  }
-
   /** Takes a description used before, with the category, account and value that went with it. */
-  protected take(text: string): void {
-    clearTimeout(this.suggestionTimer);
-    const suggestion = this.suggestions().find((candidate) => candidate.text === text);
-    this.suggestions.set([]);
-    if (!suggestion) return;
-
-    this.text.set(suggestion.text);
+  protected take(suggestion: PatternSuggestion): void {
     this.categoryId.set(suggestion.categoryId);
     if (this.value() == null && suggestion.usualValue) this.value.set(suggestion.usualValue);
     // The account this description went to last time beats the guess, never a choice.
@@ -236,7 +213,7 @@ export class EntryDialog {
   private async send(accountId: number, value: number, dueDate: IsoDate): Promise<void> {
     const input: EntryInput = {
       type: this.type,
-      text: this.text().trim(),
+      text: (this.text() ?? '').trim(),
       value,
       dueDate,
       accountId,
@@ -265,7 +242,7 @@ export class EntryDialog {
       ...(value && value > 0 ? {} : { value: required }),
       ...(this.accountId() == null ? { accountId: required } : {}),
       ...(this.dueDate() ? {} : { dueDate: required }),
-      ...(this.text().trim() ? {} : { text: required }),
+      ...(this.text()?.trim() ? {} : { text: required }),
     };
   }
 }

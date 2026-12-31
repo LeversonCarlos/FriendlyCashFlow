@@ -30,19 +30,17 @@ public static class StatementMatcher
    /// <summary>What it takes to pair a line with an entry of another amount.</summary>
    public const decimal SameThingOtherAmount = 0.6m;
 
-   /// <param name="knownAs">How the workspace calls a statement description, when it learned that before.</param>
-   public static IReadOnlyList<LineMatch> Match(IReadOnlyList<StatementLine> lines, IReadOnlyList<LedgerCandidate> entries, Func<StatementLine, string?>? knownAs = null)
+   /// <param name="likeness">How much an entry of the given text is what the line is about, going by what the workspace knows.</param>
+   public static IReadOnlyList<LineMatch> Match(
+      IReadOnlyList<StatementLine> lines, IReadOnlyList<LedgerCandidate> entries, Func<StatementLine, string, decimal?>? likeness = null)
    {
       var result = new LineMatch?[lines.Count];
       var tokensOfLine = lines.Select(x => StatementText.Tokens(x.Description)).ToArray();
-      var aliasOfLine = lines.Select(x => knownAs?.Invoke(x)).ToArray();
       var tokensOfEntry = entries.ToDictionary(x => x.Id, x => StatementText.Tokens(x.Text));
       var free = entries.ToDictionary(x => x.Id);
 
       decimal Score(int line, LedgerCandidate entry) =>
-         aliasOfLine[line] is { } alias && string.Equals(alias, entry.Text, StringComparison.OrdinalIgnoreCase)
-            ? 1m
-            : StatementText.Similarity(tokensOfLine[line], tokensOfEntry[entry.Id]);
+         Math.Max(likeness?.Invoke(lines[line], entry.Text) ?? 0, StatementText.Similarity(tokensOfLine[line], tokensOfEntry[entry.Id]));
 
       var open = new List<int>();
       for (var i = 0; i < lines.Count; i++)
