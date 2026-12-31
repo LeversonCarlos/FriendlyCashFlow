@@ -40,8 +40,9 @@ interface Destination {
 }
 
 /**
- * In the order of use: the day to day, then looking back and ahead, then what is set up once.
- * The settings are not a place of the ledger: they are reached from the account, at the foot.
+ * In the order of use: the day to day, then what is planned, then looking back, then what is
+ * set up once. The settings are not a place of the ledger: they are reached from the account,
+ * at the foot.
  */
 const GROUPS: Destination[][] = [
   [
@@ -52,9 +53,9 @@ const GROUPS: Destination[][] = [
   ],
   [
     { path: '/budget', label: 'nav.budget', icon: 'budget' },
-    { path: '/reports', label: 'nav.reports', icon: 'chart' },
     { path: '/recurrences', label: 'nav.recurrences', icon: 'recurrence' },
   ],
+  [{ path: '/reports', label: 'nav.reports', icon: 'chart' }],
   [
     { path: '/accounts', label: 'nav.accounts', icon: 'wallet' },
     { path: '/categories', label: 'nav.categories', icon: 'categories' },
