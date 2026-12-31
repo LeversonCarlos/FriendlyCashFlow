@@ -1,11 +1,4 @@
-# Friendly Cash Flow with a SQL Server of its own, for a machine that has neither.
-#
-#   cd .docker
-#   cp .env.example .env        then choose the database password in it
-#   docker compose up -d
-#
-# Open http://localhost:8080 and create the first account.
-# To use a SQL Server you already have, run the image alone: .docs/installation.md shows how.
+# Usage: .docs/installation.md
 
 name: friendly-cash-flow
 
@@ -24,7 +17,6 @@ services:
     environment:
       ConnectionStrings__Default: "Server=db;Database=FriendlyCashFlow;User Id=sa;Password=${FCF_DB_PASSWORD:?Choose FCF_DB_PASSWORD in the .env file};TrustServerCertificate=True"
       Auth__AllowRegistration: "${FCF_ALLOW_REGISTRATION:-true}"
-      # The day turns at midnight of this time zone.
       TZ: "${FCF_TIME_ZONE:-America/Sao_Paulo}"
     volumes:
       - app-data:/data
@@ -46,7 +38,6 @@ services:
       start_period: 20s
 
 volumes:
-  # The key the application made for itself. Losing it ends the sessions and the stored provider keys.
+  # Losing this volume ends the sessions and the stored provider keys.
   app-data:
-  # The database: everything that was ever recorded.
   db-data:

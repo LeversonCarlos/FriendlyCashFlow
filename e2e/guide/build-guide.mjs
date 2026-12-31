@@ -1,6 +1,3 @@
-// Puts the pictures taken by capture.spec.ts and the words of guide.pt-BR.json together in one
-// page, and prints that page to PDF with the same browser the tests use.
-
 import { chromium } from '@playwright/test';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';

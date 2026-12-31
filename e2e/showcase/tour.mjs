@@ -1,5 +1,4 @@
-// Joins the pictures of the showcase into one short animation for the top of the README.
-// It needs ffmpeg on the PATH; the pictures come from `npm run showcase`, which runs this at the end.
+// Requires ffmpeg on the PATH.
 import { spawnSync } from 'node:child_process';
 import { existsSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -11,12 +10,10 @@ const FADE = 0.5; // seconds from one screen to the next
 const WIDTH = 960;
 const FPS = 12;
 
-// A palette is made of what fills the screen, and the few words in red or green would be lost to
-// the nearest brown. Whatever builds one sees a box of each of those colours, which is never drawn.
+// The palette would lose the least used colors: a box of each is added to the frame that generates it.
 const RARE = ['#f08a8a', '#ff9c8f', '#dc4a4b', '#7fd3a0', '#4fae7a'];
 const rare = RARE.map((colour, index) => `drawbox=${index * 40}:0:40:40:${colour}:fill`).join(',');
 
-// The first screen comes again at the end, only as where the last fade goes: the loop has no jump.
 const frames = [...SCREENS, SCREENS[0]];
 const inputs = frames.flatMap((name, index) => [
   '-loop',
@@ -37,7 +34,6 @@ for (let index = 1; index < frames.length; index++) {
   );
   last = `x${index}`;
 }
-// One palette for the whole animation keeps the flat colours of the screens steady between frames.
 steps.push(
   `[${last}]split[a][b]`,
   `[a]${rare},palettegen=max_colors=255:stats_mode=full[p]`,
@@ -59,7 +55,6 @@ if (run.error)
 if (run.status !== 0) process.exit(run.status ?? 1);
 console.log(`tour.gif ${(statSync(`${folder}tour.gif`).size / 1024).toFixed(0)} KB`);
 
-// The film of the phone: the frames the showcase collected, each shown for as long as it was on the screen.
 const film = fileURLToPath(new URL('../test-results/film/', import.meta.url));
 if (existsSync(`${film}frames.txt`)) {
   const look =

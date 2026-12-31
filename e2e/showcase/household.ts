@@ -1,10 +1,6 @@
 import { expect, type APIRequestContext, type Browser, type Page } from '@playwright/test';
 import { join } from 'node:path';
 
-/**
- * The made-up household of every picture that is committed: a year of it, recorded through the
- * API, and the windows it is looked at from. Nothing here comes from anybody's real account.
- */
 export const OUT = join(__dirname, '..', '..', '.docs', 'images');
 export const DESKTOP = { width: 1280, height: 800 };
 export const TABLET = { width: 768, height: 1024 };
@@ -16,14 +12,12 @@ export interface Person {
   password: string;
 }
 
-/** Somebody new, with the year of the household already recorded. */
 export async function household(request: APIRequestContext): Promise<Person> {
   const person = {
     name: 'Sam Sample',
     email: `sam.${Date.now()}@showcase.test`,
     password: `Show!${Date.now()}`,
   };
-  // The language of the request is the language the workspace starts in, and gives it its currency.
   const registered = await request.post('/api/v1/auth/register', {
     data: person,
     headers: { 'Accept-Language': 'en-US' },
@@ -33,7 +27,6 @@ export async function household(request: APIRequestContext): Promise<Person> {
   return person;
 }
 
-/** A window of the given size and colours, already signed in as that person. */
 export async function open(
   browser: Browser,
   person: Person,
@@ -57,7 +50,6 @@ export async function open(
   return context.newPage();
 }
 
-/** Goes to a screen and waits until it is drawn: the charts draw themselves in. */
 export async function visit(page: Page, path: string) {
   await page.goto(path);
   await expect(page.locator('.screen-head h1')).toBeVisible();
@@ -65,7 +57,6 @@ export async function visit(page: Page, path: string) {
   await page.waitForTimeout(1500);
 }
 
-/** The same household every run: the amounts vary, but always the same way. */
 function sequence(seed: number) {
   let state = seed;
   return (low: number, high: number) => {
@@ -77,7 +68,6 @@ function sequence(seed: number) {
 const today = new Date();
 const iso = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-/** A day of the month that is `back` months before this one. */
 const day = (back: number, dayOfMonth: number) =>
   new Date(today.getFullYear(), today.getMonth() - back, dayOfMonth);
 
@@ -108,8 +98,6 @@ async function seed(api: APIRequestContext, token: string) {
   const listed = async (path: string): Promise<Named[]> =>
     (await api.get(`/api/v1/${path}`, { headers })).json();
 
-  // A new workspace starts with two accounts and the usual categories: those are used as they
-  // come, and only what this household adds to them is created.
   const accounts = await listed('accounts');
   const categories = await listed('categories');
   const account = async (text: string, type: string, more: object = {}) =>
@@ -160,14 +148,12 @@ async function seed(api: APIRequestContext, token: string) {
       recurrence,
     });
 
-  // What there was before the year the reports look at: it is their opening balance.
   add('income', 'Opening balance', 1800, day(12, 1), checking);
   add('income', 'Opening balance', 6500, day(12, 1), savings);
 
   for (let back = 11; back >= 0; back--) {
     const now = back === 0;
     const where = now ? card : checking;
-    // What repeats is a series from this month on: before it, each month was recorded by hand.
     const repeats = now ? ({ type: 'monthly', count: 0 } as const) : undefined;
     add('income', 'Salary', 4850, day(back, 5), checking, salary, repeats);
     if (back % 3 === 1) {
@@ -199,12 +185,10 @@ async function seed(api: APIRequestContext, token: string) {
     }
     add('expense', 'Cinema', amount(30, 70), day(back, 19), checking, leisure);
     add('expense', 'Streaming', 15.9, day(back, 20), where, leisure);
-    // The holidays: the month that stands out in the reports.
     if (day(back, 1).getMonth() === 6) {
       add('expense', 'Summer trip', 1850, day(back, 16), checking, leisure);
     }
   }
-  // Bought on the card in ten installments: it shows on the invoices and among the commitments.
   add('expense', 'Laptop', 1890, day(0, 4), card, education, {
     type: 'monthly',
     count: 10,

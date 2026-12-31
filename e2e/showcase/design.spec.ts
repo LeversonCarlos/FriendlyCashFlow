@@ -3,19 +3,12 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { DESKTOP, OUT, PHONE, TABLET, household, open, visit, type Person } from './household';
 
-/**
- * The pictures of the design system (.docs/design-system.md): each piece the screens are made
- * of, as the application draws it, with whatever it opens already open. They are committed with
- * the ones of the README, and come from the same made-up household.
- */
 const DESIGN = join(OUT, 'design');
-/** The room left around a piece, and the menu of the application, which most pictures leave out. */
 const AIR = 16;
 const RAIL = 220;
 
 let person: Person;
 
-// A piece that is not where it is looked for fails in seconds, not after the whole budget.
 test.use({ actionTimeout: 15_000 });
 
 test.beforeAll(async ({ request }) => {
@@ -23,7 +16,6 @@ test.beforeAll(async ({ request }) => {
   person = await household(request);
 });
 
-/** Photographs the part of the window that holds these pieces. */
 async function shoot(page: Page, name: string, pieces: Locator[], air = AIR) {
   await page.waitForTimeout(500);
   const boxes = await Promise.all(
@@ -40,7 +32,6 @@ async function shoot(page: Page, name: string, pieces: Locator[], air = AIR) {
   });
 }
 
-/** The screen without the menu, down to a height. */
 async function screen(page: Page, name: string, height: number, top = 0) {
   await page.waitForTimeout(500);
   await page.screenshot({
@@ -52,7 +43,6 @@ async function screen(page: Page, name: string, height: number, top = 0) {
 test('the colours are drawn from the tokens', async ({ browser }) => {
   const page = await open(browser, person, { width: 1000, height: 640 }, { scale: 1.5 });
   await visit(page, '/');
-  // The values are read from the application, so the picture cannot say what the code does not.
   await page.evaluate(() => {
     const roles = {
       Sheet: ['surface', 'surface-sunken', 'surface-raised', 'line', 'line-strong'],

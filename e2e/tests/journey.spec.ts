@@ -1,10 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
-/**
- * What a person does in the first days: opens an account, records what was spent and earned,
- * fixes several entries at once, pays a card invoice and checks it against the bank's statement,
- * reads the reports, hands a token to an agent and undoes what the agent did. All data is made up.
- */
 test.describe.configure({ mode: 'serial' });
 
 const person = {
@@ -23,19 +18,16 @@ test.afterAll(async () => {
   await page.close();
 });
 
-/** Types into a picker of accounts or categories and takes the first match. */
 async function pick(scope: Locator, label: string, text: string) {
   await scope.getByRole('combobox', { name: label }).fill(text);
   await page.getByRole('option', { name: text }).first().click();
 }
 
 async function record(key: 'd' | 'r', description: string, value: string, account?: string) {
-  // The keys belong to a loaded screen: right after a navigation there is nothing to hear them.
   await expect(page.locator('.screen-head h1')).toBeVisible();
   await page.keyboard.press(key);
   const form = page.getByRole('dialog');
-  // The form puts the cursor in the description once it has opened. Typing starts after that,
-  // as it does for a person: before, the cursor arriving would take the text of another field.
+  // The dialog focuses the description when it opens, which would take what is typed before that.
   await expect(form.getByRole('combobox', { name: 'Descrição' })).toBeFocused();
   await form.getByRole('combobox', { name: 'Descrição' }).fill(description);
   await form.getByLabel('Valor').fill(value);
@@ -44,7 +36,6 @@ async function record(key: 'd' | 'r', description: string, value: string, accoun
   await expect(form).toBeHidden();
 }
 
-/** The window never scrolls: the bar and the footer of a screen stay put and only its list moves. */
 async function expectFixedFrame() {
   const sizes = await page.evaluate(() => ({
     page: document.documentElement.scrollHeight,
@@ -55,17 +46,12 @@ async function expectFixedFrame() {
   expect(sizes.screen).toBeLessThanOrEqual(sizes.window);
 }
 
-/**
- * The invoice of the test card (closes on the 20th) that a purchase made today falls on: the
- * one of this month, or the next once that one has closed. The screen opens on this month.
- */
 function invoiceMonth(): string {
   const now = new Date();
   const month = new Date(now.getFullYear(), now.getMonth() + (now.getDate() > 20 ? 1 : 0), 1);
   return `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, '0')}`;
 }
 
-/** The day that invoice is due (the 28th), as a person types it. */
 function invoiceDue(): string {
   const [year, month] = invoiceMonth().split('-');
   return `28/${month}/${year}`;
@@ -123,7 +109,6 @@ test('the headings of the month filter its lines, as in a spreadsheet', async ()
 
   await expect(page.getByText('2 de 3 lançamentos')).toBeVisible();
   await expect(page.getByText('Mercado da semana', { exact: true })).toBeHidden();
-  // The figures of the month are still of the month, not of what is listed.
   await expect(page.getByRole('group', { name: 'Resumo do mês' })).toContainText('120,00');
 
   await page.getByRole('button', { name: 'Limpar filtros' }).click();
@@ -137,21 +122,18 @@ test('the statement follows the period: a far month, a walk, years and back', as
   const opener = page.locator('fcf-period-picker .bar-control');
   const panel = page.getByRole('dialog', { name: 'Período' });
 
-  // Any two dates: a month of long ago is two typed days away.
   await opener.click();
   await panel.getByLabel('De').fill('01/03/2001');
   await panel.getByLabel('Até').fill('31/03/2001');
   await panel.getByRole('button', { name: 'Aplicar' }).click();
   await expect(page).toHaveURL(/m=2001-03/);
 
-  // The arrows walk the same amount of time, and the panel stays open between two steps.
   await opener.click();
   await panel.getByRole('button', { name: 'Período anterior' }).click();
   await expect(page).toHaveURL(/m=2001-02/);
   await panel.getByRole('button', { name: 'Período seguinte' }).click();
   await expect(page).toHaveURL(/m=2001-03/);
 
-  // The same panel offers the long periods on the screen that opens on a month.
   await panel.getByRole('button', { name: 'Últimos 10 anos' }).click();
   await expect(page).toHaveURL(/period=last10Years/);
   await expect(opener).toContainText('Últimos 10 anos');
@@ -172,7 +154,6 @@ test('a transfer is one form and one line', async () => {
   await form.getByRole('button', { name: 'Salvar', exact: true }).click();
   await expect(form).toBeHidden();
 
-  // Both sides of the transfer are in the month, and the statement shows them as one line.
   await expect(page.locator('.route')).toHaveCount(1);
   await expect(page.locator('.route')).toContainText('Conta corrente');
   await expect(page.locator('.route')).toContainText('Carteira');
@@ -184,7 +165,6 @@ test('a search picks entries and changes them in one go', async () => {
   await expect(page.getByText('Encontrados: 2')).toBeVisible();
   await expectFixedFrame();
 
-  // The head of a column filters like a spreadsheet: it lists what has a match, and how many.
   await page.getByRole('button', { name: /^Contas:/ }).click();
   const facet = page.getByRole('dialog', { name: 'Contas' });
   const counts = await facet.locator('.option .hint').allInnerTexts();
@@ -197,7 +177,6 @@ test('a search picks entries and changes them in one go', async () => {
   await facet.getByRole('button', { name: 'Pronto' }).click();
   await expect(page.getByText('Encontrados: 2')).toBeVisible();
 
-  // A click on the head of the values sorts by them, largest first.
   await page.getByRole('columnheader', { name: 'Valor' }).click();
   await expect(page.getByRole('columnheader', { name: 'Valor' })).toHaveAttribute(
     'aria-sort',
@@ -220,13 +199,11 @@ test('a search picks entries and changes them in one go', async () => {
 
 test('a card has an invoice, and paying it is said as paying it', async () => {
   await page.goto('/accounts');
-  // Each kind of account has its own "Nova", and the form opens on that kind; it can be changed.
   await page.getByRole('button', { name: /^Nova conta/ }).first().click();
   const account = page.getByRole('dialog');
   await account.getByLabel('Nome da conta').fill('Cartão Teste');
   await account.getByRole('combobox', { name: 'Tipo' }).click();
   await page.getByRole('option', { name: 'Cartão de crédito' }).click();
-  // A card is the one account with a calendar of its own: without the due day there is no invoice.
   await account.getByLabel('Dia do fechamento').fill('20');
   await account.getByLabel('Dia do vencimento').fill('28');
   await account.getByRole('button', { name: 'Salvar', exact: true }).click();
@@ -244,13 +221,11 @@ test('a card has an invoice, and paying it is said as paying it', async () => {
   await page.getByRole('button', { name: 'Pagar fatura' }).click();
   const payment = page.getByRole('dialog');
   await pick(payment, 'Pagar com', 'Conta corrente');
-  // A payment counts for the invoice it is made in the days of: the day it is due is one of them.
   await payment.getByLabel('Data').fill(invoiceDue());
   await payment.getByRole('button', { name: 'Pagar fatura', exact: true }).click();
   await expect(payment).toBeHidden();
   await expect(page.getByText('Pago com Conta corrente')).toBeVisible();
 
-  // On the statement the payment reads as what it was, not as a transfer between accounts.
   await page.goto(`/entries?m=${invoiceMonth()}`);
   await expect(page.getByRole('cell', { name: 'Pagamento de fatura', exact: true })).toBeVisible();
 });
@@ -263,7 +238,6 @@ test('the bank statement of a card is read, reviewed, recorded and undone as one
   await page.getByRole('button', { name: 'Conferir fatura' }).click();
   const check = page.getByRole('dialog');
 
-  // The invoice of another month is said to be before anything is compared.
   await check
     .getByRole('textbox', { name: 'Ou cole aqui o texto da fatura' })
     .fill('Vencimento 28/03/2025\n02/03 LIVRARIA 80,00');
@@ -280,12 +254,10 @@ test('the bank statement of a card is read, reviewed, recorded and undone as one
     .fill(`${day} LIVRARIA 80,00\n${day} POSTO DA ESQUINA 150,00`);
   await check.getByRole('button', { name: 'Ler fatura' }).click();
 
-  // One line is the purchase already recorded, still open; the other is new. Nothing is written yet.
   const part = (name: string) => check.getByRole('rowheader', { name });
   await expect(part('Modificados 1')).toBeVisible();
   await expect(part('Novos 1')).toBeVisible();
 
-  // The same place on the statement can be two things: the amount and the day tell which.
   await check.getByRole('button', { name: 'Editar POSTO DA ESQUINA' }).click();
   const line = page.getByRole('dialog').last();
   await line.getByRole('combobox', { name: 'Descrição' }).first().fill('Combustível');
@@ -307,7 +279,6 @@ test('the bank statement of a card is read, reviewed, recorded and undone as one
   await expect(check.getByText('Confirmados: 1')).toBeVisible();
 
   await check.getByRole('button', { name: 'Desfazer tudo' }).click();
-  // The link lands on the records of that round alone; ticking them all undoes the round.
   await expect(page).toHaveURL(/section=audit&operation=/);
   await page.getByRole('checkbox', { name: 'Marcar todos os que dá para desfazer' }).check();
   await page.getByRole('button', { name: 'Desfazer marcados' }).click();
@@ -342,7 +313,6 @@ test('a report follows the period, ready-made or any two dates', async () => {
 test('every report answers without an error', async () => {
   for (const tab of ['Categorias', 'Orçamento', 'Patrimônio', 'Compromissos', 'Fluxo de caixa']) {
     await page.getByRole('tab', { name: tab }).click();
-    // A report is there once nothing in it is still loading; a new account may have no table to show.
     await expect(page.getByRole('tab', { name: tab })).toHaveAttribute('aria-selected', 'true');
     await expect(page.locator('.report')).toBeVisible();
     await expect(page.locator('.report mat-progress-bar')).toHaveCount(0);
@@ -388,7 +358,6 @@ test('what an agent does with a token is one round in the audit trail, and can b
     expect(created.headers()['x-operation-id']).toBe(round);
   }
 
-  // A token never manages people, and never undoes: that stays with the person.
   expect((await request.get(`${api}/workspace/members`, { headers })).status()).toBe(403);
   const undoByToken = await request.post(`${api}/workspace/audit/undo`, {
     headers,
@@ -469,7 +438,6 @@ test('the workspace is kept in one currency, and its owner changes it', async ()
   await page.getByRole('option', { name: 'USD' }).click();
   await expect(page.getByText('Moeda alterada')).toBeVisible();
   await expect(currency).toContainText('USD');
-  // Nothing is converted: the same amounts are now read in the other currency, on every screen.
   await page.goto('/');
   await expect(page.getByText(/US\$\s/).first()).toBeVisible();
   await expect(page.getByText(/(?<!US)R\$\s/)).toHaveCount(0);

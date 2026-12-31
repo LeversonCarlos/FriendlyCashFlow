@@ -2,12 +2,6 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-/**
- * Walks an account that already has data and saves a picture of every screen, under the names
- * the guide (guide.pt-BR.json) refers to. Nothing is saved or changed in the account: forms are
- * opened, filled and cancelled, and the two flows that end in a recording (checking a card
- * statement, undoing a round) are taken only as far as their preview.
- */
 const email = process.env.FCF_EVIDENCE_EMAIL;
 const password = process.env.FCF_EVIDENCE_PASSWORD;
 const folder = join(__dirname, '..', 'evidence', 'screens');
@@ -18,7 +12,6 @@ let page: Page;
 
 async function settle() {
   await page.waitForLoadState('networkidle');
-  // Charts draw themselves in; the picture is taken once they stand still.
   await page.waitForTimeout(1200);
 }
 
@@ -49,11 +42,9 @@ async function signIn(tab: Page, button: string) {
   await tab.waitForURL((url) => !url.pathname.startsWith('/sign-in'));
 }
 
-/** Closes whatever is open on top of the screen without saving it. */
 async function dismiss() {
   const dialogs = page.getByRole('dialog');
   await page.keyboard.press('Escape');
-  // Esc closes a form unless a list inside it took the key; only then is the button needed.
   const closed = await expect(dialogs)
     .toHaveCount(0, { timeout: 2000 })
     .then(() => true)
@@ -85,7 +76,6 @@ test('every screen of the guide', async ({ browser }) => {
     await open('/');
     await shot('inicio');
 
-    // The menu folded to its icons, with the tip that names one of them.
     await page.getByRole('button', { name: 'Recolher o menu' }).click();
     await page.getByRole('button', { name: 'Nova receita' }).hover();
     await page
@@ -104,7 +94,6 @@ test('every screen of the guide', async ({ browser }) => {
     await shot('seletor-de-mes');
     await page.keyboard.press('Escape');
 
-    // The headings of description, category and account filter the lines, as in a spreadsheet.
     await page.getByRole('button', { name: /^Contas:/ }).click();
     await shot('filtro-de-contas');
     await page.keyboard.press('Escape');
@@ -129,7 +118,6 @@ test('every screen of the guide', async ({ browser }) => {
     await page.keyboard.press('Escape');
     await dismiss();
 
-    // Everything the form can show at once: paid, and repeating.
     await page.keyboard.press('d');
     const full = page.getByRole('dialog');
     await full.getByRole('combobox', { name: 'Descrição' }).fill('Seguro do carro');
@@ -156,7 +144,6 @@ test('every screen of the guide', async ({ browser }) => {
     await open('/search?text=Mercado');
     await shot('busca');
 
-    // The head of a column filters like a spreadsheet: what has a match, and how many.
     await page.getByRole('button', { name: /^Categorias:/ }).click();
     await shot('busca-filtro-de-coluna');
     await page.keyboard.press('Escape');
@@ -172,7 +159,6 @@ test('every screen of the guide', async ({ browser }) => {
   });
 
   await test.step('cards', async () => {
-    // The picture is of an invoice with something to pay: the latest one that has it.
     const pay = page.getByRole('button', { name: 'Pagar fatura' });
     const today = new Date();
     for (let back = 0; back < 6; back++) {
@@ -190,8 +176,6 @@ test('every screen of the guide', async ({ browser }) => {
       await dismiss();
     }
 
-    // The statement is written from the invoice itself, less one line and plus another. Reading it
-    // only proposes, and the proposal is thrown away.
     const lines = await page.locator('.ledger .line').evaluateAll((rows) =>
       rows.map((row) => ({
         text: row.querySelector('.words')?.textContent?.trim() ?? '',
@@ -204,7 +188,6 @@ test('every screen of the guide', async ({ browser }) => {
       .slice(1)
       .map(({ text, value, income }) => `03/${month}/${year} ${text} ${income ? '-' : ''}${value}`);
     statement.push(`05/${month}/${year} POSTO EXEMPLO 180,00`);
-    // Due a month before the one on screen: the check asks which one it is.
     const before = new Date(Number(year), Number(month) - 2, 20).toLocaleDateString('pt-BR');
     statement.unshift(`Vencimento ${before}`);
 
@@ -261,7 +244,6 @@ test('every screen of the guide', async ({ browser }) => {
       await shot(name);
     }
 
-    // Past one year a report can be read by year.
     for (const [report, name] of [
       ['cashflow', 'relatorio-fluxo-por-ano'],
       ['categories', 'relatorio-categorias-por-ano'],
@@ -286,7 +268,6 @@ test('every screen of the guide', async ({ browser }) => {
   });
 
   await test.step('settings and the audit trail', async () => {
-    // The three steps that set the language model, up to where a key would be typed.
     await open('/settings?section=assistant');
     const setUp = page.getByRole('button', { name: 'Configurar' });
     if (await setUp.isVisible().catch(() => false)) {
@@ -340,7 +321,6 @@ test('every screen of the guide', async ({ browser }) => {
     await open('/entries');
     await shot('celular-lancamentos');
 
-    // The two menus of the bar at the bottom: what to record, and the rest of the screens.
     const bar = page.getByRole('navigation', { name: 'Navegação principal' }).last();
     await bar.getByRole('button', { name: 'Novo lançamento' }).click();
     await shot('celular-novo');
@@ -354,7 +334,6 @@ test('every screen of the guide', async ({ browser }) => {
   await inEnglish(browser);
 });
 
-/** The language follows the browser, so English is taken with a browser set to it. */
 async function inEnglish(browser: Browser) {
   const context = await browser.newContext({
     locale: 'en-US',

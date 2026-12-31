@@ -3,12 +3,6 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DESKTOP, OUT, PHONE, household, open, visit, type Person } from './household';
 
-/**
- * The pictures and the film of the README, in English and in the dark appearance. Unlike the
- * evidence they are committed (.docs/images): the household in them is made up.
- *
- *   npm run showcase        with the API and the frontend running, and sign-up open
- */
 test.describe.configure({ mode: 'serial' });
 
 let person: Person;
@@ -50,17 +44,10 @@ test('a minute of use on a phone is filmed', async ({ browser }) => {
   await film(browser);
 });
 
-/** Pauses long enough for whoever watches the film to read the screen. */
 const READ = 1600;
 
-/** Where the frames of the film are kept until `tour.mjs` joins them. */
 const FILM = 'test-results/film';
 
-/**
- * A minute of use on a phone, filmed: the home screen, a new expense, the month, the card and a
- * report. The browser hands over each frame as the screen changes, with the moment it was drawn;
- * `tour.mjs` turns them into the animation that opens the README.
- */
 async function film(browser: Browser) {
   rmSync(FILM, { recursive: true, force: true });
   mkdirSync(FILM, { recursive: true });
@@ -83,7 +70,6 @@ async function film(browser: Browser) {
     await page.waitForLoadState('networkidle');
     await page.waitForTimeout(READ);
   };
-  /** Slides the list under the finger, a little at a time, the way a thumb does. */
   const slide = async (distance: number) => {
     await page.mouse.move(PHONE.width / 2, PHONE.height / 2);
     const step = distance > 0 ? 40 : -40;
@@ -97,7 +83,6 @@ async function film(browser: Browser) {
   await page.goto('/');
   await expect(page.locator('.screen-head h1')).toBeVisible();
   await page.waitForLoadState('networkidle');
-  // The film starts with the home screen already there, not with the application loading.
   await camera.send('Page.startScreencast', { format: 'jpeg', quality: 90, everyNthFrame: 1 });
   await page.waitForTimeout(READ);
   await slide(420);
@@ -136,7 +121,6 @@ async function film(browser: Browser) {
   await camera.send('Page.stopScreencast');
   await context.close();
 
-  // Each frame stays on the screen until the next one was drawn; the last one for a moment more.
   const lines = frames.flatMap((frame, index) => [
     `file '${frame.file}'`,
     `duration ${(index + 1 < frames.length ? frames[index + 1].at - frame.at : 1.2).toFixed(3)}`,
