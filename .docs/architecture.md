@@ -53,7 +53,8 @@ has to parse a sentence.
 ## Frontend
 
 Angular 22 with standalone components, signals, no zone and one lazy chunk per screen.
-Angular Material supplies the controls; the look (tokens, panels, the ledger) is ours.
+Angular Material supplies the controls; the look (tokens, the band of a screen, the lists by day)
+is ours, and every screen follows the [design system](./design-system.md).
 ECharts draws the charts, each with a legend, a tooltip and the same numbers as a table.
 
 * **Languages**: pt-BR and en-US, in `public/i18n`. `npm run i18n:check` fails the build when
@@ -62,7 +63,7 @@ ECharts draws the charts, each with a legend, a tooltip and the same numbers as 
 * **PWA**: installable, and the shell opens from cache. API answers are sent with
   `Cache-Control: no-store` and the service worker does not keep them: money figures are never
   shown from a cache, so the application needs the server to show data.
-* **Keyboard**: `N` records an entry from any screen.
+* **Keyboard**: `D`, `R` and `T` record an expense, an income or a transfer from any screen.
 
 ## Keeping the database of version 6
 

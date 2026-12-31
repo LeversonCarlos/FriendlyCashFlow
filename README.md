@@ -1,6 +1,6 @@
 # <img src="./frontend/public/icons/icon.svg" alt="" width="40" align="top" /> Friendly Cash Flow
 
-<a href="./.docs/images/phone-tour.gif"><img src="./.docs/images/phone-tour.gif" title="A minute of use on a phone" alt="A minute of use on a phone: the home screen with the month so far, a new expense recorded in a few taps, the entries of the month, the invoice of the credit card and the cash flow report" width="30%" align="right" hspace="16" /></a>
+<a href="./.docs/images/phone-tour.gif"><img src="./.docs/images/phone-tour.gif" title="A minute of use on a phone" alt="A minute of use on a phone: the home screen with the month so far and what is due each day, a new expense recorded in a few taps, the entries of the month, the invoice of the credit card and the cash flow report" width="30%" align="right" hspace="16" /></a>
 
 **Know where the money of the house goes, without learning an accounting system.**
 
@@ -38,6 +38,9 @@ The [installation guide](./.docs/installation.md) goes step by step: where to ge
 The pictures show a made-up household, recorded by a script; none of it is real data.
 
 <p align="center"><a href="./.docs/images/home.png"><img src="./.docs/images/tour.gif" title="A walk through the screens on a wide window" alt="A walk through the screens on a wide window: home, the entries of a month, the invoice of a credit card, the cash flow report and the budget report" width="72%" /></a></p>
+
+### What is ahead, day by day
+The home screen is always today: how the month stands, what is late, what is due in the next thirty days with the balance each day will end on, and how much is in each account now and at the end of the month.
 
 ### The month, one line per entry
 One key opens a new expense (`D`), income (`R`) or transfer (`T`). A mark on each line says whether it was paid; paying is done in the form the line opens, where the day is asked. The balance of each day is at the end of the line, and the headings filter the lines the way a spreadsheet does: paid or open, description, category and account, offering what that month has. The same screen shows any other period, and says what was left open before it.
@@ -77,6 +80,12 @@ It installs as an application (PWA) and every screen has a layout for a phone.
 - **Import** from a CSV, **pt-BR and en-US**, light and dark.
 
 How it is built, and why, is in [architecture and decisions](./.docs/architecture.md).
+
+## Design system
+
+The screens are made of a few pieces, put together the same way everywhere: the band with the title and the period, the sections, the lists by day, the controls that choose, the forms. They are described, with a picture of each, in the [design system](./.docs/design-system.md).
+
+**A new screen or feature follows it.** What it does not cover yet is added to it and to the shared code first, and only then used on a screen. It ends with a checklist to go through before a change is delivered.
 
 ## History
 
