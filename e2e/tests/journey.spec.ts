@@ -437,8 +437,9 @@ test('a bill that repeats can be given an end, and the home screen looks thirty 
   await expect(series).toContainText('/6');
 
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Próximos 30 dias' })).toBeVisible();
-  await expect(page.getByText('Menor saldo:')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'A pagar e a receber' })).toBeVisible();
+  await expect(page.getByText('A vencer em 30 dias')).toBeVisible();
+  await expect(page.getByText('Saldo do dia')).toBeVisible();
 });
 
 test('the language model is set in steps, and nothing is asked of a provider before a key is given', async () => {

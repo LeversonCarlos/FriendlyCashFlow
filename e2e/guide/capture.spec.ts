@@ -270,7 +270,8 @@ test('every screen of the guide', async ({ browser }) => {
       await page.getByRole('button', { name: 'Período' }).click();
       await page.getByRole('button', { name: 'Últimos 3 anos' }).click();
       await page.waitForLoadState('networkidle');
-      await page.getByRole('combobox', { name: 'Agrupar' }).selectOption('year');
+      await page.getByRole('button', { name: 'Agrupar' }).click();
+      await page.getByRole('menuitemradio', { name: 'Por ano' }).click();
       await shot(name);
     }
   });

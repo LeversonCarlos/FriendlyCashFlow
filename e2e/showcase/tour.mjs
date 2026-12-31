@@ -11,6 +11,11 @@ const FADE = 0.5; // seconds from one screen to the next
 const WIDTH = 960;
 const FPS = 12;
 
+// A palette is made of what fills the screen, and the few words in red or green would be lost to
+// the nearest brown. Whatever builds one sees a box of each of those colours, which is never drawn.
+const RARE = ['#f08a8a', '#ff9c8f', '#dc4a4b', '#7fd3a0', '#4fae7a'];
+const rare = RARE.map((colour, index) => `drawbox=${index * 40}:0:40:40:${colour}:fill`).join(',');
+
 // The first screen comes again at the end, only as where the last fade goes: the loop has no jump.
 const frames = [...SCREENS, SCREENS[0]];
 const inputs = frames.flatMap((name, index) => [
@@ -35,7 +40,7 @@ for (let index = 1; index < frames.length; index++) {
 // One palette for the whole animation keeps the flat colours of the screens steady between frames.
 steps.push(
   `[${last}]split[a][b]`,
-  '[a]palettegen=max_colors=160:stats_mode=full[p]',
+  `[a]${rare},palettegen=max_colors=255:stats_mode=full[p]`,
   '[b][p]paletteuse=dither=none:diff_mode=rectangle',
 );
 
@@ -58,7 +63,8 @@ console.log(`tour.gif ${(statSync(`${folder}tour.gif`).size / 1024).toFixed(0)} 
 const film = fileURLToPath(new URL('../test-results/film/', import.meta.url));
 if (existsSync(`${film}frames.txt`)) {
   const look =
-    'fps=10,scale=320:-2:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle';
+    `fps=10,scale=320:-2:flags=lanczos,split[a][b];[a]${rare},palettegen=max_colors=255:stats_mode=full[p];` +
+    '[b][p]paletteuse=dither=none:diff_mode=rectangle';
   const phone = spawnSync(
     'ffmpeg',
     [

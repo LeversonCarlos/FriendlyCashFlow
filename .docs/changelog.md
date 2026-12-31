@@ -25,6 +25,8 @@
 - The statement and the search filter by paid or open in the head of that column, and the statement says what was left open before its period
 - The budget puts each ceiling beside the average of the last twelve months, and its lines, like the counts of accounts and categories, lead to their entries
 - Import from CSV, pt-BR and en-US, light and dark, layouts for a phone
+- A look of its own, the same on every screen: a yellow band with the title, the period and the figures, lists led by the number of the day, one typeface and one kind of selector
+- The home screen says the balance each of the next thirty days will end on
 - Registration can be closed for a published installation
 - A currency per workspace
 - Dockerfile and docker compose with a SQL Server of its own
