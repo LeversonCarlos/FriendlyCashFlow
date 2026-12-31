@@ -203,20 +203,26 @@ export class CardsPage {
   }
 
   protected async check(invoice: InvoiceDetail): Promise<void> {
-    const applied = await firstValueFrom(
+    const checked = await firstValueFrom(
       this.dialog
-        .open<StatementCheck, StatementCheckData, boolean>(StatementCheck, {
+        .open<StatementCheck, StatementCheckData, StatementCheckData>(StatementCheck, {
           data: {
             accountId: invoice.accountId,
             accountText: invoice.accountText,
             year: invoice.year,
             month: invoice.month,
           },
-          width: 'min(1080px, 96vw)',
+          width: '1080px',
           maxWidth: '96vw',
         })
         .afterClosed(),
     );
-    if (applied) this.catalog.ledgerChanged();
+    if (!checked) return;
+    // The statement may have turned out to be of another invoice: that is the one to see.
+    if (checked.accountId !== invoice.accountId) this.chosen.set(checked.accountId);
+    if (checked.year !== invoice.year || checked.month !== invoice.month) {
+      this.range.set(monthRange(checked));
+    }
+    this.catalog.ledgerChanged();
   }
 }

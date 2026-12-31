@@ -21,6 +21,13 @@
     border-block: 1px solid var(--fcf-line);
   }
 
+  // A report that starts with its figures has the line of the tabs right above them already.
+  > fcf-load-state:first-child + .figures,
+  > fcf-grouping:empty:first-child + fcf-load-state + .figures {
+    margin-top: -18px;
+    border-top: 0;
+  }
+
   .chart {
     height: 280px;
   }
@@ -50,14 +57,18 @@
     color: var(--fcf-brand-strong);
     font: inherit;
     font-weight: 500;
+    text-align: left;
     cursor: pointer;
   }
 
+  // The way into a category goes on from the choices, in their line while it fits. The first
+  // name starts where the choices do when it does not: the margin takes back its padding.
   .trail {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 4px;
+    margin-left: -6px;
 
     button {
       padding: 2px 6px;
@@ -112,6 +123,31 @@
       }
     }
 
+    // Three choices share one line: the two lists give way, the pair of buttons keeps its words.
+    // The way into a category has no room there, and takes the next one.
+    > .controls.together {
+      gap: 10px 6px;
+
+      > .trail {
+        flex: 1 0 100%;
+      }
+
+      > .segmented {
+        flex: 0 0 auto;
+      }
+
+      > select,
+      > fcf-grouping {
+        flex: 1 1 0;
+        min-width: 0;
+      }
+
+      select {
+        width: 100%;
+        padding-inline: 8px 2px;
+      }
+    }
+
     table.data {
       th,
       td {
@@ -125,7 +161,8 @@
       }
 
       td.num,
-      td.end {
+      td.end,
+      td.month {
         white-space: nowrap;
       }
 
@@ -153,12 +190,28 @@
     }
   }
 
-  // On a window of middling width the columns close in so that the last one is not cut.
+  // On a window of middling width the columns close in, and a long heading takes a second line,
+  // so that the last one is not cut.
   @include viewport.strip {
     table.data {
       th,
       td {
         padding-inline: 7px;
+      }
+
+      thead th {
+        white-space: normal;
+        vertical-align: bottom;
+      }
+    }
+  }
+
+  // A tablet standing up closes them as much as a phone does.
+  @include viewport.medium-down {
+    table.data {
+      th,
+      td {
+        padding-inline: 5px;
       }
     }
   }

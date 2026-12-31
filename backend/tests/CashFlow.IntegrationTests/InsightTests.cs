@@ -207,22 +207,24 @@ public class InsightTests(ApiFactory api)
    }
 
    [Fact]
-   public async Task Net_worth_says_what_moved_it()
+   public async Task Net_worth_says_where_the_money_is_and_how_each_account_changed()
    {
       var ana = await api.RegisterAsync();
       var account = await ana.Account("Conta");
       var savings = await ana.Account("Reserva", AccountType.Investment);
+      await ana.Account("Nunca usada");
       await ana.Income(account.Id, 1000m, new DateOnly(2025, 10, 5), paid: true);
       await ana.Income(account.Id, 500m, new DateOnly(2025, 11, 5), paid: true);
       await ana.Expense(account.Id, 200m, new DateOnly(2025, 11, 20), "Mercado", paid: true);
       await ana.Expense(account.Id, 50m, new DateOnly(2025, 12, 20), "Ainda não pago");
       await ana.Post<TransferDto>("transfers", new TransferInput(account.Id, savings.Id, 300m, new DateOnly(2025, 12, 1)));
 
-      var report = await ana.Get<NetWorthReportDto>("reports/net-worth?from=2025-10-01&to=2025-12-31");
+      var report = await ana.Get<NetWorthReportDto>("reports/net-worth?from=2025-11-01&to=2025-12-31");
 
-      // Money moved between the person's own accounts is neither income nor expense; what is not paid has not moved yet.
-      Assert.Equal([(1000m, 1000m, 0m), (1300m, 500m, 200m), (1300m, 0m, 0m)], report.Months.Select(x => (x.Balance, x.Income, x.Expense)));
-      Assert.Equal(300m, report.Change);
+      // Money moved between the person's own accounts changes where it is, not how much; what is not paid has not moved yet.
+      Assert.Equal([1300m, 1300m], report.Months.Select(x => x.Balance));
+      Assert.Equal((1000m, 300m), (report.Opening, report.Change));
+      Assert.Equal([("Conta", 1000m, 1000m), ("Reserva", 0m, 300m)], report.Accounts.Select(x => (x.Text, x.Opening, x.Balance)));
    }
 
    [Fact]
@@ -258,16 +260,14 @@ public class InsightTests(ApiFactory api)
 
       var commitments = await ana.Get<CommitmentsDto>("reports/commitments?months=6");
       Assert.Equal(6, commitments.Months.Count);
-      Assert.Equal((200m, 100m), (commitments.Months[0].Installments, commitments.Months[0].Fixed));
-      Assert.Equal(800m, commitments.InstallmentsRemaining);
-      Assert.Equal(0m, commitments.Months[4].Installments);
-      Assert.Equal(100m, commitments.Months[5].Fixed);
+      // Four installments, and a bill without end that goes on in the months it is not scheduled for yet.
+      Assert.Equal([300m, 300m, 300m, 300m, 100m, 100m], commitments.Months.Select(x => x.Expense));
+      Assert.Equal((0m, 1400m), (commitments.Income, commitments.Expense));
       // Between two dates the months are those the dates touch, wherever they start.
       var later = ThisMonth.AddMonths(2);
       var between = await ana.Get<CommitmentsDto>($"reports/commitments?from={later:yyyy-MM-dd}&to={later.AddMonths(3).AddDays(-1):yyyy-MM-dd}");
       Assert.Equal(3, between.Months.Count);
       Assert.Equal((later.Year, later.Month), (between.Months[0].Year, between.Months[0].Month));
-      Assert.Equal([200m, 200m, 0m], between.Months.Select(x => x.Installments));
-      Assert.Equal(400m, between.InstallmentsRemaining);
+      Assert.Equal([-300m, -300m, -100m], between.Months.Select(x => x.Net));
    }
 }

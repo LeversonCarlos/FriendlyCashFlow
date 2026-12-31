@@ -73,8 +73,8 @@ The first question of this rewrite was whether to keep the schema. It was kept.
   Version 7 writes what version 6 expects to read, including the balance rows and the hour the
   old version stores on a due date.
 * Everything new is additive, in tables of its own (no prefix): workspaces and members, credentials in the new
-  hash, refresh tokens, API tokens, category budgets and the audit log. The old version does not
-  know they exist.
+  hash, refresh tokens, API tokens, category budgets, what is known of statements and the audit
+  log. The old version does not know they exist.
 * A password typed in version 7 is verified against the new hash or, the first time, against
   the legacy one, and then upgraded. `Compatibility:SyncLegacyPasswordHash` keeps the legacy
   hash in step so that the same password still opens version 6.
@@ -130,6 +130,11 @@ Built to the usual secure-development practice (OWASP ASVS as the checklist):
 * Bulk editing: select entries, change category, account, date, description or value in one
   transaction, with a preview.
 * A month statement with a running balance, and a search across months.
+* Credit card invoices, paid as one payment, and checked against the statement of the bank (CSV,
+  OFX, PDF or text). What a description of the statement means is learned from what was recorded
+  and can be written as rules, by amount and day of the week. A statement of another month or
+  card is told by the due date it prints, the days of its purchases, the digits of the card
+  (learned as well) and what each card has recorded; the person is asked before it is compared.
 * A budget ceiling per category, with a suggestion from the average of the last twelve months.
 * Reports: cash flow, categories with drill-down, net worth, commitments ahead.
 * Insights computed on the server: overdue bills, spending above the average.
@@ -141,11 +146,8 @@ Built to the usual secure-development practice (OWASP ASVS as the checklist):
 
 In rough order of value for a household:
 
-1. Bank statement import (OFX and the CSV of the main banks) with matching against what is
-   already recorded.
-2. Credit card invoices as a first-class thing: closing day, invoice total, paying the invoice.
-3. Savings goals, shown next to the budget.
-4. Attaching a receipt to an entry.
-5. Reminders of bills about to fall due (e-mail or push through the PWA).
-6. Two-factor sign-in and passkeys.
-7. An MCP server in front of the API, so an AI assistant can use it without custom glue.
+1. Savings goals, shown next to the budget.
+2. Attaching a receipt to an entry.
+3. Reminders of bills about to fall due (e-mail or push through the PWA).
+4. Two-factor sign-in and passkeys.
+5. An MCP server in front of the API, so an AI assistant can use it without custom glue.

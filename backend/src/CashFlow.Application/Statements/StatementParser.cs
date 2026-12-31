@@ -23,7 +23,9 @@ public sealed record StatementLine(DateOnly Date, string Description, decimal Am
 /// <param name="Format"><c>csv</c>, <c>ofx</c>, <c>text</c> or <c>pdf</c>.</param>
 /// <param name="Total">Sum of the amounts, payments excluded.</param>
 /// <param name="Skipped">Lines that did not look like a movement.</param>
-public sealed record ParsedStatement(string Format, IReadOnlyList<StatementLine> Lines, decimal Total, int Skipped, IReadOnlyList<string> Warnings);
+/// <param name="DueDate">The due date the invoice prints, when it does.</param>
+public sealed record ParsedStatement(
+   string Format, IReadOnlyList<StatementLine> Lines, decimal Total, int Skipped, IReadOnlyList<string> Warnings, DateOnly? DueDate = null);
 
 /// <summary>
 /// Reads the movements out of a statement: an OFX file, a CSV export, or the text copied from a PDF.
@@ -41,6 +43,9 @@ public static partial class StatementParser
       var lines = new List<StatementLine>();
       var warnings = new List<string>();
       int skipped;
+      // The day the invoice says it is due knows the year of a purchase better than the month it was sent for.
+      var dueDate = PrintedDueDate(content);
+      reference = dueDate ?? reference;
 
       if (OfxTransaction().IsMatch(content))
       {
@@ -58,18 +63,18 @@ public static partial class StatementParser
          skipped = ReadText(content, reference, lines);
       }
 
-      return Result(format, lines, skipped, warnings);
+      return Result(format, lines, skipped, warnings, dueDate);
    }
 
    /// <summary>The lines as a statement: capped, and totalled without the payments.</summary>
-   internal static ParsedStatement Result(string format, List<StatementLine> lines, int skipped, List<string> warnings)
+   internal static ParsedStatement Result(string format, List<StatementLine> lines, int skipped, List<string> warnings, DateOnly? dueDate = null)
    {
       if (lines.Count > MaxLines)
       {
          warnings.Add(Common.Loc.T("O extrato tem mais de {0} linhas; as demais foram ignoradas.", MaxLines));
          lines.RemoveRange(MaxLines, lines.Count - MaxLines);
       }
-      return new ParsedStatement(format, lines, lines.Where(x => x.Kind != StatementLine.Payment).Sum(x => x.Amount), skipped, warnings);
+      return new ParsedStatement(format, lines, lines.Where(x => x.Kind != StatementLine.Payment).Sum(x => x.Amount), skipped, warnings, dueDate);
    }
 
    /// <summary>
@@ -255,6 +260,12 @@ public static partial class StatementParser
       return skipped;
    }
 
+   /// <summary>The due date an invoice prints, with its year: the one it repeats the most.</summary>
+   internal static DateOnly? PrintedDueDate(string content) =>
+      DueDate().Matches(content)
+         .Select(x => TryDate(Spaces().Replace(x.Groups["date"].Value, " "), default, out var date) ? date : (DateOnly?)null)
+         .OfType<DateOnly>().GroupBy(x => x).OrderByDescending(x => x.Count()).Select(x => (DateOnly?)x.Key).FirstOrDefault();
+
    // ---- pieces --------------------------------------------------------------------------------
 
    private static StatementLine Line(DateOnly date, string description, decimal amount, StatementInstallment? installment)
@@ -387,6 +398,9 @@ public static partial class StatementParser
 
    [GeneratedRegex(@"^\s*(?<date>\d{1,2}[/.\-]\d{1,2}(?:[/.\-]\d{2,4})?|\d{4}-\d{2}-\d{2}|\d{1,2}\s+(?:de\s+)?[A-Za-zçÇ]{3,9}\.?(?:\s+(?:de\s+)?\d{4})?)\s+(?<text>.*?)\s+(?<amount>[-+]?\s?(?:R\$\s?)?[-+]?\d+(?:\.\d{3})*,\d{2}|[-+]?\d+\.\d{2})\s?(?<suffix>-|CR|C|D)?\s*$", RegexOptions.IgnoreCase)]
    private static partial Regex TextLine();
+
+   [GeneratedRegex(@"\bvenc(?:imento|to)\b[^\d]{0,40}(?<date>\d{1,2}[/.\-]\d{1,2}[/.\-]\d{4}|\d{1,2}\s+(?:de\s+)?[A-Za-zçÇ]{3,9}\.?\s+(?:de\s+)?\d{4})", RegexOptions.IgnoreCase)]
+   private static partial Regex DueDate();
 
    [GeneratedRegex(@"^(TOTAL|SUBTOTAL|SALDO|LIMITE|VALOR TOTAL|PAGAMENTO MINIMO|ENCARGOS PREVISTOS)\b")]
    private static partial Regex Summaries();

@@ -134,32 +134,58 @@ Reconciling a statement takes three calls. Only the last one writes.
    `?year=&month=`. The answer is a list of lines: `date`, `description`, `amount` (positive is a
    charge, negative a credit), `kind` (`purchase`, `refund`, `payment`), `installment` when
    the description says "PARCELA 03/10" and `card`, the last four digits of the card, when the
-   statement prints them (one invoice may hold the purchases of several cards). `year`/`month` are the invoice: they give the year to
-   dates written as `dd/mm`. Add `"assisted": true` (or `?assisted=true` with a file) to have the
+   statement prints them (one invoice may hold the purchases of several cards). `dueDate` is the
+   one the invoice prints, when it does. `year`/`month` are the invoice: without a printed due
+   date, they give the year to dates written as `dd/mm`. Add `"assisted": true` (or `?assisted=true` with a file) to have the
    language model of the workspace read it instead of the rules: the text of the statement is then
    sent to the host `GET /assistant` names, the answer says `format: "assistant"`, and the call
    fails with a validation error on `assisted` when no model is set. Use it when the rules return
    no lines, and tell the person where the text went.
-2. **Compare**: `POST /statements/reconcile` with `{ accountId, year, month, lines }`. Each line
-   comes back as `matched` (with the entry and what applying would change), `new` (with a proposed
-   description and category, and how confident the proposal is), `ambiguous` (several entries
-   could be it: choose one) or `ignored` (the payment of the previous invoice). `missing` lists
-   what is recorded for that invoice and is not on the statement. Every line carries a
-   `decision` ready to be sent back.
+2. **Compare**: `POST /statements/reconcile` with `{ accountId, year, month, lines, dueDate }`. Each
+   line comes back as `matched` (with the entry and what applying would change), `new` (with a
+   proposed description and category, and how confident the proposal is), `ambiguous` (several
+   entries could be it: choose one), `elsewhere` (a purchase of another card that comes in the same
+   invoice: `owner` is that card, and `entry` its entry when it is recorded there; do not create it
+   here) or `ignored` (the payment of the previous invoice). `missing` lists what is recorded for
+   that invoice and is not on the statement. Every line carries a `decision` ready to be sent back.
+
+   `doubt` comes when the statement does not seem to be the one of that invoice. With `reason`
+   `otherInvoice` it seems to be the one of the `accountId`, `year` and `month` given in it; with
+   `fewFound` it has less than half of what the invoice has recorded. Do not apply: ask the person,
+   then compare again with that account and month, or with `"confirmed": true` when it is this one
+   after all.
 3. **Apply**: `POST /statements/apply` with `{ accountId, year, month, decisions }`. A decision is
    `create`, `settle` (mark as paid), `update` (fix value, description or category, and mark as
-   paid) or `ignore`. Review the suggested decisions, change what you know better, keep
-   `statementText` so the workspace learns how it calls that description, and send them all at
-   once: it is one round, all or nothing, and the answer has the `operationId` that undoes it.
+   paid unless `paid` is false), `remove` (delete an entry of the invoice that the statement does
+   not have) or `ignore`. Review the suggested decisions, change what you know better, keep
+   `statementText`, `statementDate` and `card` so the workspace learns how it calls that
+   description and whose digits those are, and send them all at once: it is one round, all or nothing, and the answer has the `operationId`
+   that undoes it. An `ignore` with an `entryId` changes nothing in the entry and is learned from
+   too: it says the line and the entry are the same thing.
+
+The same description on the statement can be more than one kind of expense: a bakery is bread on a
+weekday morning and dinner on a Saturday. What tells one from the other is the amount and the day
+of the week, and that is what a rule says.
+
+| Call | What it does |
+| --- | --- |
+| `GET /statements/rules?text=BAKERY&type=expense` | the rules of a description; when nobody wrote any, what follows from the statements already applied |
+| `PUT /statements/rules` | `{ "text": "BAKERY", "type": "expense", "rules": [{ "maxValue": 50, "days": [1,2,3,4,5], "text": "Bread", "categoryId": 12 }] }` writes them in place of the ones it has |
+
+`days` go from 0 (Sunday) to 6 (Saturday), and a limit left out is no limit. Two rules cannot be for
+the same day and amount. Rules are used from the next `reconcile` on and change nothing already
+recorded; an empty list forgets the description.
 
 Send `X-Operation-Id` and `X-Operation-Note` on the apply call, and when in doubt leave a line as
-`ignore` and tell the person: a wrong match changes the value of a real entry.
+`ignore`, without an `entryId`, and tell the person: a wrong match changes the value of a real entry.
+Nothing in `missing` is removed unless you ask for it: ask the person first.
 
 ## Reports
 
 `GET /reports/cashflow`, `/reports/categories`, `/reports/net-worth` and
 `/reports/commitments` return the numbers behind the screens of the same name, and
-`GET /budgets` the ceiling and the spending of each category in a month.
+`GET /budgets` the ceiling and the spending of each category in a month. Each month of
+`/reports/commitments` has the `income` and the `expense` still to happen, and the `net` of the two.
 
 Every figure, here and on the dashboard, counts the accounts in use. An account taken out of use
 keeps its entries on the statement and in the search, and leaves totals and charts. It takes no
@@ -175,15 +201,19 @@ In the cash flow, `openingBalance` is what the accounts in use held before the p
 month has its `balance` at the end, counting what is still to be paid or received, besides
 `accumulated`, which starts from zero at the first month.
 
-To compare over time (all take `from` and `to` and use whole months; transfers never count):
+`averageIncome` and `averageExpense` are per month, over the months between `averageFrom` and
+`averageTo`: neither the ones before the first entry nor the ones still to come.
+
+`GET /reports/categories?from=&to=&type=expense` answers with one item per category and its value in
+each month, beside the same period before. `parentId=` opens a category into its subcategories, and
+`by=description` lists the descriptions instead, the smaller ones added up in the last item. The
+months are there to be put together as you need: by year, or as the average of each month of the
+year.
+
+Two more take `from` and `to`, use whole months and never count transfers:
 
 | Call | Answers |
 | --- | --- |
-| `GET /reports/years` | each year side by side: income, expense and result |
-| `GET /reports/category-share?type=expense&categoryId=` | how much of the income of each year every category took |
-| `GET /reports/compare?a.from=&a.to=&b.from=&b.to=` | two periods category by category, with the change in money, in percent and per month |
-| `GET /reports/seasonality` | what each month of the year usually looks like (median, average, range) |
-| `GET /reports/recurring?months=12&minMonths=9` | what shows up almost every month: the floor of the budget |
 | `GET /reports/yield` | what the investment accounts paid each year, in money and over the average balance they held |
 | `GET /reports/budget` | spending against today's ceilings month by month: which categories go over, how often and by how much, and in `unplanned` what was spent in categories that no ceiling covers |
 

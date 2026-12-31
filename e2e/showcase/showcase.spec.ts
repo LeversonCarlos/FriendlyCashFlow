@@ -153,7 +153,7 @@ async function seed(api: APIRequestContext, token: string) {
     }
     add('expense', 'Cinema', amount(30, 70), day(back, 19), checking, leisure);
     add('expense', 'Streaming', 15.9, day(back, 20), where, leisure);
-    // The holidays: the month the seasonality report is there to show.
+    // The holidays: the month that stands out in the reports.
     if (day(back, 1).getMonth() === 6) {
       add('expense', 'Summer trip', 1850, day(back, 16), checking, leisure);
     }

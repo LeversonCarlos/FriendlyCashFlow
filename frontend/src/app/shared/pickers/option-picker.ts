@@ -59,6 +59,9 @@ import { PickerOption, fold, matching } from './option';
       font-size: 0.86rem;
       font-variant-numeric: tabular-nums;
     }
+    input {
+      text-overflow: ellipsis;
+    }
     fcf-icon[matIconPrefix] {
       margin: 0 8px 0 12px;
       color: var(--fcf-ink-soft);

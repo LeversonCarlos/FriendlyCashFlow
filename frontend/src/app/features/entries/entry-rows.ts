@@ -24,6 +24,7 @@ import { Formatter } from '../../core/format/formatter';
 import { Catalog } from '../../core/ledger/catalog';
 import { Preferences } from '../../core/preferences';
 import { ACCOUNT_ICON } from '../../shared/account-types';
+import { EntryStateMark } from '../../shared/entry-state';
 import { Icon, IconName } from '../../shared/icon';
 import {
   AccountFilter,
@@ -67,6 +68,7 @@ const NO_SELECTION: ReadonlySet<number> = new Set();
     CategoryFilter,
     DescriptionFilter,
     StateFilter,
+    EntryStateMark,
     Icon,
   ],
   templateUrl: './entry-rows.html',
@@ -252,10 +254,5 @@ export class EntryRows {
   /** An entry of an account out of use moves no figure, unless the person asked to count those accounts. */
   protected leftOut(entry: Entry): boolean {
     return entry.accountActive === false && !this.preferences.countInactive();
-  }
-
-  protected stateLabel(entry: Entry): string {
-    if (!entry.paid) return 'entries.stateOpen';
-    return entry.type === 'income' ? 'entries.stateReceived' : 'entries.statePaid';
   }
 }

@@ -3,8 +3,9 @@ using CashFlow.Domain.Common;
 namespace CashFlow.Domain.Statements;
 
 /// <summary>
-/// How the workspace calls something that a bank or card statement describes in its own words:
-/// "PAG*PADARIAPAOQUENTE 0123" is "Padaria", under Alimentação. Learned when a statement is applied.
+/// One of the things that a description of a bank or card statement turned out to be:
+/// "PAG*PADARIAPAOQUENTE 0123" is "Padaria", under Alimentação. The same description may have several,
+/// each with the amounts and the days it was seen at. Learned when a statement is applied.
 /// </summary>
 public class StatementAlias : ITenantOwned
 {
@@ -23,18 +24,24 @@ public class StatementAlias : ITenantOwned
    public int Uses { get; private set; }
    public DateTime UpdatedAt { get; private set; }
 
-   public static StatementAlias Learn(string resourceId, string key, EntryType type, string text, long? categoryId)
-   {
-      var alias = new StatementAlias { ResourceID = resourceId, Key = key.Length > KeyMaxLength ? key[..KeyMaxLength] : key, Type = (short)type };
-      alias.Confirm(text, categoryId);
-      return alias;
-   }
+   /// <summary>The smallest amount seen; null when it was learned before amounts were kept.</summary>
+   public decimal? LowestValue { get; private set; }
+   public decimal? HighestValue { get; private set; }
 
-   /// <summary>The last answer wins: a correction replaces what was learned before.</summary>
-   public void Confirm(string text, long? categoryId)
+   /// <summary>The days of the week it was seen on.</summary>
+   public WeekDays Days { get; private set; }
+
+   public static StatementAlias Learn(string resourceId, string key, EntryType type, string text) =>
+      new() { ResourceID = resourceId, Key = key.Length > KeyMaxLength ? key[..KeyMaxLength] : key, Type = (short)type, Text = text };
+
+   /// <summary>Seen once more. The last category wins; the amounts and the days add up.</summary>
+   public void Confirm(string text, long? categoryId, decimal value, DateOnly? date)
    {
       Text = text;
       CategoryID = categoryId;
+      LowestValue = LowestValue is { } low && low < value ? low : value;
+      HighestValue = HighestValue is { } high && high > value ? high : value;
+      if (date is { } day) Days |= day.WeekDay();
       Uses++;
       UpdatedAt = DateTime.UtcNow;
    }

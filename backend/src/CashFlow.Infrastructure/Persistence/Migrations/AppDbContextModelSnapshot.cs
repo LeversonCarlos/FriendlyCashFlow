@@ -914,11 +914,20 @@ namespace CashFlow.Infrastructure.Persistence.Migrations
                     b.Property<long?>("CategoryID")
                         .HasColumnType("bigint");
 
+                    b.Property<byte>("Days")
+                        .HasColumnType("tinyint");
+
+                    b.Property<decimal?>("HighestValue")
+                        .HasColumnType("decimal(15,2)");
+
                     b.Property<string>("Key")
                         .IsRequired()
                         .HasMaxLength(200)
                         .IsUnicode(false)
                         .HasColumnType("varchar(200)");
+
+                    b.Property<decimal?>("LowestValue")
+                        .HasColumnType("decimal(15,2)");
 
                     b.Property<string>("ResourceID")
                         .IsRequired()
@@ -943,10 +952,77 @@ namespace CashFlow.Infrastructure.Persistence.Migrations
 
                     b.HasKey("StatementAliasID");
 
-                    b.HasIndex("ResourceID", "Type", "Key")
-                        .IsUnique();
+                    b.HasIndex("ResourceID", "Type", "Key");
 
                     b.ToTable("StatementAliases", (string)null);
+                });
+
+            modelBuilder.Entity("CashFlow.Domain.Statements.StatementCard", b =>
+                {
+                    b.Property<string>("ResourceID")
+                        .HasMaxLength(128)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(128)");
+
+                    b.Property<string>("Ending")
+                        .HasMaxLength(4)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(4)");
+
+                    b.Property<long>("AccountID")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("ResourceID", "Ending");
+
+                    b.ToTable("StatementCards", (string)null);
+                });
+
+            modelBuilder.Entity("CashFlow.Domain.Statements.StatementRule", b =>
+                {
+                    b.Property<long>("StatementRuleID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("StatementRuleID"));
+
+                    b.Property<long?>("CategoryID")
+                        .HasColumnType("bigint");
+
+                    b.Property<byte>("Days")
+                        .HasColumnType("tinyint");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<decimal?>("MaxValue")
+                        .HasColumnType("decimal(15,2)");
+
+                    b.Property<decimal?>("MinValue")
+                        .HasColumnType("decimal(15,2)");
+
+                    b.Property<string>("ResourceID")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(128)");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<short>("Type")
+                        .HasColumnType("smallint");
+
+                    b.HasKey("StatementRuleID");
+
+                    b.HasIndex("ResourceID", "Type", "Key");
+
+                    b.ToTable("StatementRules", (string)null);
                 });
 
             modelBuilder.Entity("CashFlow.Domain.Auditing.AuditChange", b =>

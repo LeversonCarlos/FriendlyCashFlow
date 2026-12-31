@@ -46,9 +46,8 @@ const OUTCOMES: UndoItem['outcome'][] = ['undone', 'conflict', 'notUndoable'];
   `,
   template: `
     <ng-container *transloco="let t">
-      <h2 mat-dialog-title>
-        {{ t(target.operationId ? 'audit.undoRoundTitle' : 'audit.undoRecordsTitle') }}
-      </h2>
+      @let title = t(target.operationId ? 'audit.undoRoundTitle' : 'audit.undoRecordsTitle');
+      <h2 mat-dialog-title>{{ title }}</h2>
 
       <mat-dialog-content>
         @if (preview(); as plan) {

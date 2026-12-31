@@ -1,42 +1,4 @@
-// Where the person is: reading the statement, reviewing it, done.
-.steps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 28px;
-  margin: 0 0 14px;
-  padding: 0;
-  list-style: none;
-  color: var(--fcf-ink-soft);
-
-  li {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .number {
-    display: grid;
-    place-items: center;
-    width: 26px;
-    height: 26px;
-    border-radius: 50%;
-    box-shadow: inset 0 0 0 1px var(--fcf-line-strong);
-    font-size: 0.86rem;
-    font-weight: 600;
-  }
-
-  .current {
-    color: var(--fcf-ink);
-    font-weight: 600;
-  }
-
-  .current .number,
-  .done .number {
-    background: var(--fcf-brand);
-    box-shadow: none;
-    color: var(--fcf-on-brand);
-  }
-}
+@use 'styles/viewport';
 
 mat-progress-bar {
   margin-bottom: 12px;
@@ -152,124 +114,231 @@ mat-progress-bar {
   }
 }
 
-.summary {
-  margin: 0 0 4px;
-}
+// The check: what the statement says, what the invoice has and what it will have, side by side,
+// in the table of the reports.
+.check {
+  table-layout: fixed;
 
-// One line of the statement per row: what the bank says at the left, what will be done with
-// it at the right.
-.review {
-  margin-top: 10px;
-
-  th,
-  td {
-    padding-block: 5px;
+  th:first-child,
+  td:first-child {
+    padding-left: 0;
   }
 
-  .box {
-    width: 28px;
-    padding-right: 0;
-
-    input {
-      display: block;
-      width: 17px;
-      height: 17px;
-      margin: 0;
-      accent-color: var(--fcf-brand);
-      cursor: pointer;
-    }
+  // In sight while the list goes by: it is what gives each column its meaning.
+  thead th {
+    position: sticky;
+    z-index: 1;
+    top: -8px;
+    background: var(--fcf-surface-raised);
+    box-shadow: inset 0 -1px 0 var(--fcf-line);
   }
 
-  .when {
-    width: 10ch;
+  .section th {
+    padding: 20px 0 6px;
+    border-top: 0;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  .count {
+    margin-left: 6px;
     color: var(--fcf-ink-soft);
-    white-space: nowrap;
+    font-weight: 400;
   }
 
-  .said {
-    max-width: 280px;
-  }
-
-  td.end {
-    white-space: nowrap;
-  }
-
-  .outcome {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 8px;
-    min-width: 380px;
-    min-height: 40px;
-  }
-
-  // Left alone: the line stays readable, only quieter.
-  .off td {
-    color: var(--fcf-ink-faint);
-  }
-
-  .verb {
-    color: var(--fcf-ink-soft);
-  }
-
-  .words {
-    flex: 1 1 170px;
-    min-width: 0;
-    height: 40px;
-    padding: 0 10px;
-    border: 1px solid var(--fcf-line-strong);
-    border-radius: var(--fcf-radius-control);
-    background: var(--fcf-surface);
-    color: var(--fcf-ink);
-    font: inherit;
-
-    &:focus {
-      border-color: var(--fcf-brand);
-      outline: 0;
-    }
-
-    &:disabled {
-      color: var(--fcf-ink-faint);
-    }
-  }
-
-  // Wide enough for "Group / Category" with the button that empties it.
-  // The category sits beside the description: the two fields are one line of the same text.
-  fcf-category-picker {
-    flex: 1.3 1 250px;
-    min-width: 0;
-    --mat-form-field-container-text-size: 1em;
-    --mat-form-field-outlined-label-text-size: 1em;
-  }
-
-  select {
-    max-width: 100%;
-  }
-}
-
-.missing {
-  margin-top: 22px;
-
-  .list > li {
-    min-height: 36px;
-    padding-inline: 0;
-  }
-
-  .when {
-    width: 10ch;
-  }
-
-  button {
-    padding: 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    font: inherit;
-    text-align: left;
+  .item {
     cursor: pointer;
 
     &:hover {
-      text-decoration: underline;
+      background: var(--fcf-surface-sunken);
+    }
+
+    // What one line of each column says is read across, however many lines the others take.
+    td:not(.act) {
+      vertical-align: top;
+    }
+  }
+
+  .act {
+    width: 44px;
+    padding: 0;
+
+    button {
+      color: var(--fcf-ink-soft);
+    }
+  }
+
+  .leaves {
+    color: var(--fcf-critical-ink);
+  }
+}
+
+.cell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 1px 10px;
+
+  &.stands {
+    grid-template-columns: 16px minmax(0, 1fr) auto;
+
+    .under {
+      grid-column: 2 / -1;
+    }
+  }
+
+  // The mark is shorter than the line it opens.
+  fcf-entry-state {
+    margin-top: 2px;
+  }
+
+  // Checking is reading: a long name goes on to the next line instead of being cut.
+  .text {
+    overflow-wrap: break-word;
+  }
+
+  .num {
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .under {
+    font-weight: 400;
+  }
+
+  // Only what will be different from today, each piece on its own.
+  .new-value,
+  .new-value ::ng-deep .settled {
+    color: var(--fcf-income-ink);
+  }
+}
+
+// Three columns on a tablet are narrow: what it is takes the whole line, and the value goes down
+// beside the category, or below it when the two do not fit in one line.
+@include viewport.medium-down {
+  .cell:not(.stands) {
+    .text {
+      grid-column: 1 / -1;
+    }
+
+    .num:not(.under) {
+      grid-row: 2;
+      grid-column: 2;
+    }
+  }
+
+  .cell.stands {
+    display: flex;
+    flex-wrap: wrap;
+
+    .text:not(.under) {
+      flex: 1 0 calc(100% - 26px);
+      width: 0;
+    }
+
+    .under {
+      padding-left: 26px;
+    }
+
+    .num {
+      order: 1;
+      margin-left: auto;
+    }
+  }
+}
+
+// On a phone the three columns are three blocks of the line, each with its name beside it. What
+// only repeats the name of the part ("does not exist", "the same") has no room and no need.
+@include viewport.phone {
+  .check {
+    display: block;
+
+    thead {
+      display: none;
+    }
+
+    tbody,
+    .section,
+    .section th {
+      display: block;
+    }
+
+    tbody:first-of-type .section th {
+      padding-top: 0;
+    }
+
+    .item {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 44px;
+      padding: 10px 0;
+      border-top: 1px solid var(--fcf-line);
+    }
+
+    td {
+      display: block;
+      grid-column: 1;
+      padding: 0;
+      border: 0;
+    }
+
+    .act {
+      grid-row: 1;
+      grid-column: 2;
+      margin: -8px 0;
+    }
+
+    .today,
+    .after {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: 64px minmax(0, 1fr);
+      align-items: baseline;
+      padding: 6px 12px 0 0;
+
+      &::before {
+        content: attr(data-label);
+        color: var(--fcf-ink-faint);
+        font-size: 0.82rem;
+      }
+
+      // The values of a line end where the one of the statement does, short of the pencil.
+      .num:not(.under) {
+        margin-right: 32px;
+      }
+    }
+
+    .new .today,
+    .same .after,
+    .elsewhere .after,
+    .removed .said,
+    .removed .after {
+      display: none;
+    }
+
+    .removed .today {
+      grid-column: 1;
+      grid-template-columns: minmax(0, 1fr);
+      padding: 0;
+
+      &::before {
+        content: none;
+      }
+
+      .num:not(.under) {
+        margin-right: 0;
+      }
+    }
+  }
+}
+
+// Three answers do not fit in one line of a phone: each takes a line, the likeliest on top.
+.answers {
+  @include viewport.phone {
+    flex-direction: column-reverse;
+    align-items: stretch;
+
+    .spacer {
+      display: none;
     }
   }
 }
@@ -283,6 +352,14 @@ mat-progress-bar {
 
   > fcf-icon {
     color: var(--fcf-income-ink);
+  }
+
+  &.asked > fcf-icon {
+    color: var(--fcf-warning-ink);
+  }
+
+  h3 {
+    text-wrap: balance;
   }
 
   .meta {

@@ -26,6 +26,14 @@ describe('link to the search', () => {
     expect(start.status).toBe('all');
   });
 
+  it('opens on one description, whatever its words are part of', () => {
+    const start = arrive({ type: 'expense', texts: ['Despesas do Mês'], categoryId: 42 });
+
+    expect(start.texts).toEqual(['Despesas do Mês']);
+    expect(start.categoryIds).toEqual([42]);
+    expect(start.text).toBe('');
+  });
+
   it('asks for what has no category as one more category', () => {
     expect(arrive({ categoryId: null }).categoryIds).toEqual([NO_CATEGORY]);
   });

@@ -5,6 +5,7 @@ import {
   effect,
   inject,
   input,
+  model,
   untracked,
 } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
@@ -17,13 +18,17 @@ import { Loadable } from '../../core/loadable';
 import { Translator } from '../../core/translator';
 import { Chart } from '../../shared/charts/chart';
 import { LoadState } from '../../shared/load-state';
+import { Grouping, GroupingPicker, amountIn, groupingOf, medianIn, slotsOf } from './grouping';
 import { ReportCharts } from './report-charts';
 
-/** How much came in, went out and was left in each month of the period. */
+/**
+ * How much came in, went out and was left, and the balance that made: month by month, or, over
+ * a long period, by year and by month of the year.
+ */
 @Component({
   selector: 'fcf-cashflow-report',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoDirective, Chart, LoadState],
+  imports: [TranslocoDirective, Chart, GroupingPicker, LoadState],
   styles: `
     tr.opening td {
       color: var(--fcf-ink-soft);
@@ -31,6 +36,7 @@ import { ReportCharts } from './report-charts';
   `,
   template: `
     <div class="report" *transloco="let t">
+      <fcf-grouping [range]="range()" [value]="grouping()" (chosen)="chosen.set($event)" />
       <fcf-load-state [of]="data" (retry)="load()" />
       @if (data.value(); as r) {
         <section class="figures one-line">
@@ -62,36 +68,42 @@ import { ReportCharts } from './report-charts';
           <table class="data">
             <thead>
               <tr>
-                <th>{{ t('common.month') }}</th>
+                <th>{{ t(grouping() === 'year' ? 'common.year' : 'common.month') }}</th>
                 <th class="end">{{ t('entries.income') }}</th>
                 <th class="end">{{ t('entries.expense') }}</th>
                 <th class="end">{{ t('reports.net') }}</th>
-                <th class="end beyond-phone">{{ t('reports.accumulated') }}</th>
-                <th class="end beyond-phone">{{ t('reports.balance') }}</th>
+                @if (averaged()) {
+                  <th class="end beyond-phone">{{ t('reports.medianExpense') }}</th>
+                } @else {
+                  <th class="end beyond-phone">{{ t('reports.forecastBalance') }}</th>
+                }
               </tr>
             </thead>
             <tbody>
-              <!-- What there was before the first month: where the balance of the period starts. -->
-              <tr class="opening beyond-phone">
-                <td colspan="5">{{ t('reports.openingBalance') }}</td>
-                <td class="end num" [class.critical]="r.openingBalance < 0">
-                  {{ fmt.tight(r.openingBalance) }}
-                </td>
-              </tr>
-              @for (row of r.months; track row.year * 100 + row.month) {
+              @if (!averaged()) {
+                <!-- What there was before the first month: where the balance of the period starts. -->
+                <tr class="opening beyond-phone">
+                  <td colspan="4">{{ t('reports.openingBalance') }}</td>
+                  <td class="end num" [class.critical]="r.openingBalance < 0">
+                    {{ fmt.tight(r.openingBalance) }}
+                  </td>
+                </tr>
+              }
+              @for (row of rows(); track row.key) {
                 <tr>
-                  <td>{{ fmt.monthCell(row) }}</td>
+                  <td>{{ row.name }}</td>
                   <td class="end num">{{ fmt.tight(row.income) }}</td>
                   <td class="end num">{{ fmt.tight(row.expense) }}</td>
                   <td class="end num" [class.critical]="row.net < 0">
                     {{ fmt.tightSigned(row.net) }}
                   </td>
-                  <td class="end num beyond-phone" [class.critical]="row.accumulated < 0">
-                    {{ fmt.tightSigned(row.accumulated) }}
-                  </td>
-                  <td class="end num beyond-phone" [class.critical]="row.balance < 0">
-                    {{ fmt.tight(row.balance) }}
-                  </td>
+                  @if (averaged()) {
+                    <td class="end num muted beyond-phone">{{ fmt.tight(row.medianExpense) }}</td>
+                  } @else {
+                    <td class="end num beyond-phone" [class.critical]="row.balance < 0">
+                      {{ fmt.tight(row.balance) }}
+                    </td>
+                  }
                 </tr>
               }
             </tbody>
@@ -109,22 +121,62 @@ export class CashflowReport {
   protected readonly fmt = inject(Formatter);
 
   readonly range = input.required<DateRange>();
+  /** The grouping the person asked for, kept from one report to the other. */
+  readonly chosen = model<Grouping | null>(null);
+  protected readonly grouping = computed(() => groupingOf(this.range(), this.chosen()));
+  protected readonly averaged = computed(() => this.grouping() === 'monthOfYear');
   protected readonly data = new Loadable<Cashflow>();
 
+  protected readonly rows = computed(() => {
+    const report = this.data.value();
+    if (!report) return [];
+    const { months } = report;
+    const grouping = this.grouping();
+    const incomes = months.map((month) => month.income);
+    const expenses = months.map((month) => month.expense);
+    const average = { from: report.averageFrom, to: report.averageTo };
+    return slotsOf(months, grouping, average).map((slot) => {
+      const income = amountIn(slot, incomes, grouping);
+      const expense = amountIn(slot, expenses, grouping);
+      return {
+        key: slot.key,
+        name: this.charts.nameOf(slot),
+        short: this.charts.shortNameOf(slot, months),
+        income,
+        expense,
+        net: income - expense,
+        balance: months[slot.at[slot.at.length - 1]].balance,
+        medianExpense: medianIn(slot, expenses),
+      };
+    });
+  });
+
   protected readonly chart = computed(() => {
-    const months = this.data.value()?.months ?? [];
-    return this.charts.overMonths(months, [
-      {
-        name: this.translator.text('entries.income'),
-        values: months.map((month) => month.income),
-        color: 0,
-      },
-      {
-        name: this.translator.text('entries.expense'),
-        values: months.map((month) => month.expense),
-        color: 1,
-      },
-    ]);
+    const rows = this.rows();
+    return this.charts.over(
+      rows.map((row) => row.short),
+      [
+        {
+          name: this.translator.text('entries.income'),
+          values: rows.map((row) => row.income),
+          color: 0,
+        },
+        {
+          name: this.translator.text('entries.expense'),
+          values: rows.map((row) => row.expense),
+          color: 1,
+        },
+      ],
+      this.averaged()
+        ? []
+        : [
+            {
+              name: this.translator.text('reports.forecastBalance'),
+              values: rows.map((row) => row.balance),
+              color: 2,
+            },
+          ],
+    );
   });
 
   constructor() {

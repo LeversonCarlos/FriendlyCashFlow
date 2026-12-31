@@ -4,13 +4,16 @@ using CashFlow.Application.Abstractions;
 using CashFlow.Application.Common;
 using CashFlow.Application.Invoices;
 using CashFlow.Application.Statements;
+using CashFlow.Domain;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CashFlow.Api.Endpoints;
 
 public sealed record PayInvoiceRequest(long FromAccountId, decimal? Amount = null, DateOnly? Date = null);
 public sealed record ParseStatementRequest(string? Text, int? Year = null, int? Month = null, bool Assisted = false);
-public sealed record ReconcileStatementRequest(long AccountId, int Year, int Month, IReadOnlyList<StatementLine> Lines);
+public sealed record ReconcileStatementRequest(
+   long AccountId, int Year, int Month, IReadOnlyList<StatementLine> Lines, DateOnly? DueDate = null, bool Confirmed = false);
+public sealed record StatementRulesRequest(string Text, IReadOnlyList<StatementRuleDto> Rules, EntryType Type = EntryType.Expense);
 public sealed record ApplyStatementRequest(long AccountId, int Year, int Month, IReadOnlyList<StatementDecision> Decisions);
 
 /// <summary>Credit card invoices and the reconciliation of statements against the ledger.</summary>
@@ -50,14 +53,24 @@ internal static class StatementEndpoints
          .WithDescription("Send JSON `{ text, year?, month? }` with the text copied from the statement, `multipart/form-data` with a `file` (CSV, OFX, TXT or PDF) and optional `year`/`month`, or the file itself as the body with `?year=&month=`. Nothing is stored. `assisted=true` (JSON property, form field or query string) hands the text to the language model of `GET /assistant` in place of the rules; it is refused when none is configured.");
 
       statements.MapPost("/reconcile", (ReconcileStatementRequest body, IDispatcher dispatcher, CancellationToken ct) =>
-            dispatcher.Send(new ReconcileStatementQuery(body.AccountId, body.Year, body.Month, body.Lines), ct))
+            dispatcher.Send(new ReconcileStatementQuery(body.AccountId, body.Year, body.Month, body.Lines, body.DueDate, body.Confirmed), ct))
          .WithSummary("Compare statement lines with the entries of an invoice and propose what to do with each one")
-         .WithDescription("Nothing is written. Each line comes back as `matched`, `new`, `ambiguous` or `ignored`, with a suggested decision for `apply`.");
+         .WithDescription("Nothing is written. Each line comes back as `matched`, `new`, `ambiguous`, `elsewhere` (of another card, named in `owner`) or `ignored`, with a suggested decision for `apply`. `doubt` comes when the statement does not seem to be the one of this invoice: ask the person, then send `confirmed: true`, or the account and month it gives. `dueDate` is the one `parse` read from the statement.");
 
       statements.MapPost("/apply", (ApplyStatementRequest body, IDispatcher dispatcher, CancellationToken ct) =>
             dispatcher.Send(new ApplyStatementCommand(body.AccountId, body.Year, body.Month, body.Decisions), ct))
          .WithSummary("Apply the decisions of a reconciliation in one operation")
-         .WithDescription("Creates, confirms and fixes entries. The answer carries the `operationId` to undo the whole round in the audit trail.");
+         .WithDescription("Creates, confirms, fixes and removes entries. `ignore` with an `entryId` leaves the entry alone and still remembers what the description turned out to be. The answer carries the `operationId` to undo the whole round in the audit trail.");
+
+      statements.MapGet("/rules", (string text, string? type, IDispatcher dispatcher, CancellationToken ct) =>
+            dispatcher.Send(new GetStatementRulesQuery(text, ApiV1.ParseEnum(type, EntryType.Expense, "type")), ct))
+         .WithSummary("What a statement description means, by amount and day of the week")
+         .WithDescription("`text` is the description as the statement words it. When nobody wrote rules for it, the answer is what follows from the statements already applied. The first rule that covers the amount and the day is the one used.");
+
+      statements.MapPut("/rules", (StatementRulesRequest body, IDispatcher dispatcher, CancellationToken ct) =>
+            dispatcher.Send(new SaveStatementRulesCommand(body.Text, body.Type, body.Rules), ct))
+         .WithSummary("Write the rules of a statement description, in place of the ones it has")
+         .WithDescription("They are used from the next reconciliation on; nothing already recorded changes. Limits left out are no limit; days go from 0 (Sunday) to 6 (Saturday). Two rules cannot be for the same day and amount. An empty list forgets the description.");
    }
 
    private static async Task<ParseStatementQuery> ReadAsync(HttpRequest request, CancellationToken ct)

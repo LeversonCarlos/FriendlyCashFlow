@@ -322,7 +322,7 @@ public class StatementMatcherTests
       var matches = StatementMatcher.Match(
          [Line("SUPERM XYZ 99", 80m)],
          [Expense(1, "Farmácia", 80m), Expense(2, "Mercado", 80m)],
-         line => line.Description.StartsWith("SUPERM") ? "Mercado" : null);
+         (line, text) => line.Description.StartsWith("SUPERM") && text == "Mercado" ? 1m : null);
 
       Assert.Equal(("matched", (long?)2, 1m), (matches[0].Status, matches[0].EntryId, matches[0].Similarity));
    }

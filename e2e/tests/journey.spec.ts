@@ -262,17 +262,49 @@ test('the bank statement of a card is read, reviewed, recorded and undone as one
   await page.goto(`/cards?m=${invoiceMonth()}`);
   await page.getByRole('button', { name: 'Conferir fatura' }).click();
   const check = page.getByRole('dialog');
+
+  // The invoice of another month is said to be before anything is compared.
+  await check
+    .getByRole('textbox', { name: 'Ou cole aqui o texto da fatura' })
+    .fill('Vencimento 28/03/2025\n02/03 LIVRARIA 80,00');
+  await check.getByRole('button', { name: 'Ler fatura' }).click();
+  await expect(check.getByText('Esta fatura parece ser de março de 2025')).toBeVisible();
+  await check.getByRole('button', { name: 'Conferir essa' }).click();
+  await expect(check.getByRole('heading', { name: /fatura de março de 2025/ })).toBeVisible();
+  await check.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(check).toBeHidden();
+
+  await page.getByRole('button', { name: 'Conferir fatura' }).click();
   await check
     .getByRole('textbox', { name: 'Ou cole aqui o texto da fatura' })
     .fill(`${day} LIVRARIA 80,00\n${day} POSTO DA ESQUINA 150,00`);
   await check.getByRole('button', { name: 'Ler fatura' }).click();
 
-  // One line is the purchase already recorded; the other is new. Nothing is written yet.
-  await expect(check.getByText('Conferem: 1')).toBeVisible();
-  await expect(check.getByText('Novas: 1')).toBeVisible();
-  await check.getByRole('button', { name: /Gravar \d+ alteraç/ }).click();
+  // One line is the purchase already recorded, still open; the other is new. Nothing is written yet.
+  const part = (name: string) => check.getByRole('rowheader', { name });
+  await expect(part('Modificados 1')).toBeVisible();
+  await expect(part('Novos 1')).toBeVisible();
+
+  // The same place on the statement can be two things: the amount and the day tell which.
+  await check.getByRole('button', { name: 'Editar POSTO DA ESQUINA' }).click();
+  const line = page.getByRole('dialog').last();
+  await line.getByRole('combobox', { name: 'Descrição' }).first().fill('Combustível');
+  await line.getByRole('button', { name: 'Adicionar regra' }).click();
+  await line.getByRole('button', { name: 'Adicionar regra' }).click();
+  const rules = line.getByRole('group');
+  await line.getByRole('button', { name: 'Salvar' }).click();
+  await expect(line.getByRole('alert')).toContainText('valem para o mesmo dia e valor');
+  await rules.nth(0).getByRole('textbox', { name: 'até' }).fill('60,00');
+  await rules.nth(0).getByRole('combobox', { name: 'Descrição' }).fill('Lanche');
+  await rules.nth(1).getByRole('textbox', { name: 'Valor de' }).fill('60,01');
+  await line.getByRole('button', { name: 'Salvar' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(1);
+  await expect(check.getByText('Combustível')).toBeVisible();
+
+  await check.getByRole('button', { name: 'Gravar 2 alterações' }).click();
   await expect(check.getByText('Fatura conferida')).toBeVisible();
   await expect(check.getByText('Criados: 1')).toBeVisible();
+  await expect(check.getByText('Confirmados: 1')).toBeVisible();
 
   await check.getByRole('button', { name: 'Desfazer tudo' }).click();
   // The link lands on the records of that round alone; ticking them all undoes the round.
@@ -286,7 +318,7 @@ test('the bank statement of a card is read, reviewed, recorded and undone as one
 
   await page.goto(`/cards?m=${invoiceMonth()}`);
   await expect(page.getByText('Livraria')).toBeVisible();
-  await expect(page.getByText('POSTO DA ESQUINA')).toBeHidden();
+  await expect(page.getByText('Combustível')).toBeHidden();
 });
 
 test('a report follows the period, ready-made or any two dates', async () => {
@@ -308,15 +340,7 @@ test('a report follows the period, ready-made or any two dates', async () => {
 });
 
 test('every report answers without an error', async () => {
-  for (const tab of [
-    'Ano a ano',
-    'Categorias',
-    'Comparar períodos',
-    'Sazonalidade',
-    'Custos fixos',
-    'Patrimônio',
-    'Compromissos',
-  ]) {
+  for (const tab of ['Categorias', 'Orçamento', 'Patrimônio', 'Compromissos', 'Fluxo de caixa']) {
     await page.getByRole('tab', { name: tab }).click();
     // A report is there once nothing in it is still loading; a new account may have no table to show.
     await expect(page.getByRole('tab', { name: tab })).toHaveAttribute('aria-selected', 'true');
@@ -453,6 +477,7 @@ test('the workspace is kept in one currency, and its owner changes it', async ()
   await page.getByRole('tab', { name: 'Espaço e pessoas' }).click();
   await page.getByRole('combobox', { name: 'Moeda' }).click();
   await page.getByRole('option', { name: 'BRL' }).click();
+  await expect(page.getByText('Moeda alterada')).toBeVisible();
   await expect(page.getByRole('combobox', { name: 'Moeda' })).toContainText('BRL');
   await page.goto('/');
   await expect(page.getByText(/(?<!US)R\$\s/).first()).toBeVisible();

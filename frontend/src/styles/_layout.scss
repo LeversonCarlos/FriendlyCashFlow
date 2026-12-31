@@ -369,7 +369,8 @@ main > :not(router-outlet, .offline) {
   }
 }
 
-// And what only a wide one shows: the words for what those columns are filtering.
+// And what only a wide one shows: the words for what those columns are filtering, or a column
+// that the ones beside it already account for.
 .wide-only {
   @include viewport.medium-down {
     display: none !important;

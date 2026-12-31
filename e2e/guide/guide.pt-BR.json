@@ -83,14 +83,25 @@
     },
     {
       "title": "Cartões: fatura, pagamento e conferência",
-      "screens": ["cartoes", "pagar-fatura", "conferir-fatura", "conferir-fatura-revisao"],
+      "screens": [
+        "cartoes",
+        "pagar-fatura",
+        "conferir-fatura",
+        "conferir-fatura-outra",
+        "conferir-fatura-revisao",
+        "conferir-fatura-regras"
+      ],
       "text": [
         "Cada cartão é visto pela fatura do mês: total, quanto já foi pago, quanto está em aberto, quando fecha e quando vence.",
         "Pagar fatura pergunta com qual conta e quanto. Por baixo é uma transferência da conta para o cartão, mas na tela e no extrato aparece como pagamento de fatura.",
-        "Conferir fatura lê o arquivo que o banco emite (CSV, OFX, texto ou PDF) ou o texto colado, e propõe o que fazer com cada linha: confirmar o lançamento que já existe, criar o que falta com a categoria sugerida pelo histórico, ou ignorar. Nada é gravado antes de você revisar."
+        "Conferir fatura lê o arquivo que o banco emite (CSV, OFX, texto ou PDF) ou o texto colado, e separa o resultado em quatro partes: Modificados, Novos, A remover e Sem mudança. Cada linha mostra o que está no extrato, como o lançamento está hoje e como vai ficar, com o que muda em verde. Nada é gravado antes de você revisar."
       ],
       "points": [
+        "Se o arquivo parece ser de outro mês ou de outro cartão, ou se tem menos da metade do que a fatura tem, a tela pergunta antes de comparar. O mês sai do vencimento impresso ou das datas das compras; o cartão, dos quatro últimos dígitos, que o sistema aprende a cada conferência gravada, e do que já está lançado.",
+        "Quando o banco junta dois cartões em uma fatura e cada um é uma conta sua, as compras do outro cartão ficam à parte, em De outro cartão, e não são lançadas de novo.",
         "Na fatura, a marca de cada compra diz se ela já foi baixada; a compra continua no vencimento da fatura.",
+        "O lápis abre o lançamento para acertar descrição, valor, categoria e situação, ou para deixar como está, não criar ou não remover.",
+        "No mesmo formulário ficam as regras daquele nome do extrato. Se o mesmo lugar é mais de um tipo de gasto, separe pelos dias da semana e pelo valor: a regra que vale para a linha aberta aparece contornada. As regras valem para as próximas faturas.",
         "Quando as regras não entendem o arquivo de um banco, o botão Ler com IA manda o texto da fatura para o modelo configurado no espaço e devolve as mesmas linhas para revisão. A tela diz para onde o texto vai antes de enviar.",
         "Ao gravar, tudo entra como uma rodada só, que pode ser desfeita inteira.",
         "As mesmas três chamadas (ler, conciliar, gravar) estão na API, para um agente de IA fazer a conferência com um token."
@@ -110,30 +121,23 @@
       "screens": [
         "relatorio-fluxo",
         "relatorio-periodo",
-        "relatorio-ano-a-ano",
-        "relatorio-ano-a-ano-real",
+        "relatorio-fluxo-por-ano",
         "relatorio-categorias",
-        "relatorio-peso-na-renda",
-        "relatorio-comparar",
-        "relatorio-sazonalidade",
-        "relatorio-custos-fixos",
+        "relatorio-categorias-por-ano",
         "relatorio-orcamento",
         "relatorio-patrimonio",
         "relatorio-compromissos"
       ],
       "text": [
-        "Uma pergunta por aba. O período fica no cabeçalho e aceita os prontos (últimos 6, 12 ou 24 meses, este ano, ano passado) ou quaisquer duas datas."
+        "Uma pergunta por aba. O período fica no cabeçalho e aceita os prontos (de um mês a dez anos) ou quaisquer duas datas."
       ],
       "points": [
         "Fluxo de caixa: quanto entrou, saiu e sobrou em cada mês. A primeira linha é o saldo anterior ao período e a coluna Saldo mostra o saldo das contas no fim de cada mês.",
-        "Ano a ano: receitas, despesas e resultado de cada ano lado a lado, e uma categoria acompanhada pelos anos.",
-        "Categorias: o ranking do período com abertura em subcategorias e, na visão ano a ano, o peso de cada categoria na receita de cada ano.",
-        "Comparar períodos: o período em tela contra o mesmo do ano anterior, o imediatamente anterior ou outro qualquer, com o que cresceu e o que encolheu.",
-        "Sazonalidade: quanto cada mês do ano costuma custar, pela mediana dos anos.",
-        "Custos fixos: o que voltou em pelo menos dez dos últimos doze meses, e quanto da receita constante isso consome.",
+        "Categorias: o ranking do período, com abertura em subcategorias e até as descrições, contra o mesmo tempo antes dele.",
+        "Com mais de um ano, Fluxo de caixa e Categorias podem ser lidos mês a mês, por ano ou pela média de cada mês do ano.",
         "Orçamento: o gasto de cada mês contra os tetos de hoje, com as categorias que mais estouram.",
-        "Patrimônio: o saldo somado de todas as contas mês a mês e o rendimento dos investimentos em cada ano.",
-        "Compromissos: parcelas, contas fixas e avulsos já lançados para os próximos meses."
+        "Patrimônio: o saldo somado das contas mês a mês, o de cada conta no início e no fim do período e o rendimento dos investimentos em cada ano.",
+        "Compromissos: a receita e a despesa previstas para cada um dos próximos meses, e o que deve sobrar."
       ]
     },
     {
