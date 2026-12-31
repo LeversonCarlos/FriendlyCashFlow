@@ -15,11 +15,7 @@
     </div>
   </header>
 
-  <fcf-filter-line
-    class="screen-strip filters"
-    [label]="t('search.filters')"
-    [narrowed]="narrowed()"
-  >
+  <fcf-filter-line [label]="t('search.filters')" [narrowed]="narrowed()">
     <label class="words">
       <fcf-icon name="search" [size]="16" />
       <input
@@ -39,9 +35,9 @@
         [options]="statuses()"
         [(value)]="status"
       />
-      <!-- On a wide window these two live in the head of the columns they filter. -->
+      <!-- Each of these lives in the head of the column it filters, where there is that column. -->
       <fcf-category-filter
-        class="narrow-only"
+        class="phone-only"
         [facets]="facets()"
         [type]="type()"
         [(value)]="categoryIds"
@@ -227,13 +223,6 @@
       <span class="num income phone-only">{{ fmt.tightSigned(result.income) }}</span>
       <span class="num phone-only">{{ fmt.tight(-result.expense) }}</span>
       <div class="end">
-        <!-- A tablet has no head of columns to click: the order is chosen here. -->
-        <fcf-choice
-          class="narrow-only beyond-phone"
-          [label]="t('entries.sort')"
-          [options]="sorts()"
-          [(value)]="sort"
-        />
         <button
           matIconButton
           type="button"

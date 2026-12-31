@@ -9,9 +9,9 @@ export interface ChartColors {
   line: string;
   /** Categorical colours, in the fixed order validated for colour-vision deficiency. */
   series: string[];
-  good: string;
-  warning: string;
-  critical: string;
+  /** Money that comes in and money that goes out: the same colours the lists and the bars use. */
+  flowIn: string;
+  flowOut: string;
 }
 
 const SERIES_COUNT = 8;
@@ -56,9 +56,8 @@ export class ChartTheme {
         inkSoft: resolve('ink-soft'),
         line: resolve('line'),
         series: Array.from({ length: SERIES_COUNT }, (_, index) => resolve(`series-${index + 1}`)),
-        good: resolve('good'),
-        warning: resolve('warning'),
-        critical: resolve('critical'),
+        flowIn: resolve('flow-in'),
+        flowOut: resolve('flow-out'),
       };
     } finally {
       probe.remove();

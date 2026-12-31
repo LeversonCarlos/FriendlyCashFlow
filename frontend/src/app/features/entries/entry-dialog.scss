@@ -3,13 +3,10 @@
 // Shared by the forms of an entry and of a transfer.
 
 h2 {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-
   // The one thing that says at a glance which form this is: money going out or coming in.
   .kind {
-    color: var(--fcf-critical-ink);
+    margin-left: -5px;
+    color: var(--fcf-flow-out);
   }
 
   .series {
@@ -19,7 +16,7 @@ h2 {
 }
 
 :host(.income) h2 .kind {
-  color: var(--fcf-income-ink);
+  color: var(--fcf-flow-in);
 }
 
 // Whether it was paid and on which day are one line, on every size: the two halves of the form
@@ -39,7 +36,7 @@ h2 {
 .repeat {
   padding: 12px 12px 2px;
   border: 1px solid var(--fcf-line);
-  border-radius: 10px;
+  border-radius: var(--fcf-radius-control);
   background: var(--fcf-surface-sunken);
 
   .form-grid {

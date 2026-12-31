@@ -3,7 +3,7 @@ import { IsoDate } from '../api/models';
 import { Session } from '../auth/session';
 import { Preferences } from '../preferences';
 import { Viewport } from '../viewport';
-import { YearMonth, fromIso } from './dates';
+import { YearMonth, fromIso, monthOf } from './dates';
 
 /** Writes money, dates and percentages for the language of the person and the currency of the workspace. */
 @Injectable({ providedIn: 'root' })
@@ -195,6 +195,16 @@ export class Formatter {
 
   dayOfWeek(iso: IsoDate): string {
     return this.weekday().format(fromIso(iso));
+  }
+
+  /**
+   * What is written beside the number of a day: the day of the week in a list of one month, the
+   * month in a list of several, "dez/25" once it goes past a year.
+   */
+  besideDay(iso: IsoDate, covers: 'day' | 'month' | 'year'): string {
+    if (covers === 'day') return this.weekdayShort(iso);
+    const month = this.monthShort(monthOf(iso));
+    return covers === 'month' ? month : `${month}/${iso.slice(2, 4)}`;
   }
 
   /** "qui", "Thu": beside the number of the day in a statement. */

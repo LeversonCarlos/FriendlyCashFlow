@@ -19,7 +19,7 @@ import {
   EntryState,
   EntryType,
 } from '../../core/api/models';
-import { fromIso } from '../../core/format/dates';
+import { today } from '../../core/format/dates';
 import { Formatter } from '../../core/format/formatter';
 import { Catalog } from '../../core/ledger/catalog';
 import { Preferences } from '../../core/preferences';
@@ -43,7 +43,7 @@ interface Line {
    * Set on the first line of a day, which is the one that shows it, with the balance the day
    * ended on: a phone writes the two together, as the heading of the lines of the day.
    */
-  day: { number: string; weekday: string; balance: number | null } | null;
+  day: { number: string; beside: string; today: boolean; balance: number | null } | null;
   /** Set on the last line of a day: the balance the day ended with. */
   closesDay: boolean;
   accountIcon: IconName;
@@ -77,7 +77,6 @@ const NO_SELECTION: ReadonlySet<number> = new Set();
     '[class.statement]': '!selectable()',
     '[class.with-balance]': 'showBalance()',
     '[class.one-account]': 'oneAccount()',
-    '[class.long-days]': "days() !== 'day'",
   },
 })
 export class EntryRows {
@@ -105,8 +104,8 @@ export class EntryRows {
   /** Paid, open or both, chosen in the head of the column that says which. */
   readonly status = model<EntryState>('all');
   /**
-   * In a statement: how much of its date a day has to say. The day alone when the statement is
-   * of one month, with the month when it is of one year, and the whole date beyond that.
+   * In a statement: what stands beside the number of a day. The day of the week when the
+   * statement is of one month, the month when it is of one year, and both month and year beyond.
    */
   readonly days = input<'day' | 'month' | 'year'>('day');
   /** In a statement: turns the description, category and account headings into filters. */
@@ -130,13 +129,6 @@ export class EntryRows {
     return { active: descending ? sort.slice(1) : sort, direction: descending ? 'desc' : 'asc' };
   });
 
-  private dayOf(iso: IsoDate, date: Date): string {
-    const days = this.days();
-    if (days === 'year') return this.fmt.dateShort(iso);
-    const day = String(date.getDate()).padStart(2, '0');
-    return days === 'month' ? `${day}/${String(date.getMonth() + 1).padStart(2, '0')}` : day;
-  }
-
   protected readonly lines = computed<Line[]>(() => {
     const byDay = !this.selectable();
     const shown = byDay
@@ -144,20 +136,21 @@ export class EntryRows {
       : this.entries().map((entry) => this.line(entry));
     // The balance a day ended on is the one after its last line.
     const closing = new Map(shown.map((line) => [line.entry.date, line.balance]));
+    const now = today();
     return shown.map((line, index) => {
-      const date = fromIso(line.entry.date);
-      const firstOfDay = byDay && shown[index - 1]?.entry.date !== line.entry.date;
+      const date = line.entry.date;
+      const firstOfDay = byDay && shown[index - 1]?.entry.date !== date;
       return {
         ...line,
         day: firstOfDay
           ? {
-              number: this.dayOf(line.entry.date, date),
-              weekday: this.fmt.weekdayShort(line.entry.date),
-              balance:
-                this.dayBalances()?.get(line.entry.date) ?? closing.get(line.entry.date) ?? null,
+              number: date.slice(8),
+              beside: this.fmt.besideDay(date, this.days()),
+              today: date === now,
+              balance: this.dayBalances()?.get(date) ?? closing.get(date) ?? null,
             }
           : null,
-        closesDay: byDay && shown[index + 1]?.entry.date !== line.entry.date,
+        closesDay: byDay && shown[index + 1]?.entry.date !== date,
       };
     });
   });

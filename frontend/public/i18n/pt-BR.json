@@ -137,7 +137,7 @@
     "showInactive": "Mostrar fora de uso",
     "entryCount": "Lançamentos: {{count}}",
     "pendingTooltip": "A pagar e a receber ainda não realizado nesta conta",
-    "total": "Soma em uso:",
+    "total": "Soma em uso",
     "saved": "Conta salva",
     "deleted": "Conta excluída",
     "emptyTitle": "Nenhuma conta ainda",
@@ -344,7 +344,9 @@
     "title": "Orçamento",
     "spent": "Gasto",
     "ceiling": "Teto",
-    "ofCeiling": "de {{value}} planejados",
+    "planned": "Planejado",
+    "leftTotal": "Sobram",
+    "overTotal": "Acima do teto",
     "left": "sobram {{value}}",
     "over": "{{value}} acima do teto",
     "average": "média de 12 meses: {{value}}",
@@ -540,7 +542,6 @@
     "countInactive": "Contar em totais, gráficos e indicadores"
   },
   "tokens": {
-    "title": "Tokens de API",
     "openDocs": "Abrir a documentação da API",
     "newTitle": "Novo token",
     "name": "Para que serve",
@@ -840,11 +841,7 @@
     "startImport": "Importar planilha",
     "startEntry": "Lançar uma despesa",
     "endOfMonth": "Fim do mês",
-    "ahead": "Próximos 30 dias",
-    "aheadHint": "Saldo das contas dia a dia nos próximos 30 dias, se tudo o que está em aberto for pago no vencimento",
-    "aheadBalance": "Saldo previsto",
-    "lowest": "Menor saldo",
-    "lowestOn": "Menor saldo: {{value}} em {{date}}",
+    "dayBalance": "Saldo do dia",
     "seeAll": "Ver todos os {{count}}",
     "invoiceOf": "Fatura {{card}}",
     "purchases": "{{count}} compras",
@@ -976,7 +973,6 @@
     "pickMonthAndYear": "Escolher o mês e o ano"
   },
   "assistant": {
-    "title": "Inteligência artificial",
     "inUse": "Em uso neste espaço",
     "inUseShared": "Em uso, configurado por quem mantém esta instalação",
     "sentTo": "O texto vai para",

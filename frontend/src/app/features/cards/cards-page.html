@@ -145,14 +145,17 @@
 
         @if (invoice.payments.length > 0) {
           <section class="payments" [attr.aria-label]="t('cards.payments')">
-            <h2>{{ t('cards.payments') }}</h2>
+            <h2 class="section-head">{{ t('cards.payments') }}</h2>
             @for (payment of invoice.payments; track payment.transferId) {
               <button type="button" class="payment" (click)="openPayment(payment)">
-                <span class="num when">{{ fmt.date(payment.date) }}</span>
-                <span class="what">
-                  <fcf-icon name="transfer" [size]="16" />
-                  {{ t('cards.paidWith', { account: payment.fromAccountText }) }}
+                <span class="when">
+                  <b class="day-number">{{ payment.date.slice(8) }}</b>
+                  {{ fmt.besideDay(payment.date, 'month') }}
                 </span>
+                <fcf-icon name="transfer" [size]="16" />
+                <span class="what">{{
+                  t('cards.paidWith', { account: payment.fromAccountText })
+                }}</span>
                 <span class="num">{{ fmt.money(payment.value) }}</span>
               </button>
             }
