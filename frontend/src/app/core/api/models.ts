@@ -483,14 +483,11 @@ export interface Commitments {
     year: number;
     month: number;
     income: number;
-    installments: number;
-    fixed: number;
-    oneOff: number;
+    expense: number;
     net: number;
   }[];
   income: number;
   expense: number;
-  installmentsRemaining: number;
 }
 
 export interface ImportResult {

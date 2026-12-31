@@ -48,7 +48,7 @@ internal static class InsightEndpoints
 
       reports.MapGet("/commitments", (IDispatcher dispatcher, CancellationToken ct, int months = 12, DateOnly? from = null, DateOnly? to = null) =>
             dispatcher.Send(new GetCommitmentsQuery(months, from, to), ct))
-         .WithSummary("What is already scheduled for the coming months: installments, fixed bills and one-off entries")
+         .WithSummary("What is already scheduled for the coming months: income, expenses and what is left")
          .WithDescription("`months` counts from the current month. `from` and `to` together choose the months instead, whole ones, up to ten years.");
    }
 }

@@ -428,11 +428,7 @@
     "balanceNow": "Closing balance",
     "changeInPeriod": "Change",
     "balanceOverTime": "Balance at the end of each month",
-    "committed": "Already committed",
     "expectedIncome": "Expected income",
-    "installments": "Installments",
-    "fixed": "Fixed bills",
-    "oneOff": "One-off",
     "whatIsLeft": "Expected to be left",
     "net": "Result",
     "monthsOnly": "{{count}} months",
@@ -465,8 +461,6 @@
       "onCeiling": "on the ceiling",
       "over": "above the ceiling"
     },
-    "inInstallments": "{{value}} in instalments",
-    "allInstallments": "all in instalments",
     "grouping": {
       "label": "Group",
       "month": "Month by month",
@@ -491,7 +485,8 @@
         "year": "Year",
         "monthOfYear": "Average"
       }
-    }
+    },
+    "expectedExpense": "Expected expenses"
   },
   "import": {
     "exportAll": "Export everything as CSV",
@@ -921,7 +916,8 @@
         "changed": "Changed",
         "new": "New",
         "removed": "To remove",
-        "same": "No change"
+        "same": "No change",
+        "elsewhere": "Of another card"
       },
       "notInStatement": "not in the statement",
       "absent": "does not exist",
@@ -936,7 +932,15 @@
       "removed": "Removed: {{count}}",
       "expense": "Expense",
       "income": "Income",
-      "entry": "Entry"
+      "entry": "Entry",
+      "seemsOther": "This invoice seems to be the one of {{month}}, {{card}}",
+      "noneFound": "The statement has none of the {{count}} entries of this invoice",
+      "fewFound": "The statement has only {{found}} of the {{count}} entries of this invoice",
+      "checkThat": "Check that one",
+      "itIsThis": "It is this one",
+      "another": "Use another statement",
+      "inCard": "is on {{card}}",
+      "notInCard": "missing from {{card}}"
     },
     "invoiceActions": "Invoice actions",
     "ofTotal": "of {{value}}",

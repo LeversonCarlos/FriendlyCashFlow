@@ -260,16 +260,14 @@ public class InsightTests(ApiFactory api)
 
       var commitments = await ana.Get<CommitmentsDto>("reports/commitments?months=6");
       Assert.Equal(6, commitments.Months.Count);
-      Assert.Equal((200m, 100m), (commitments.Months[0].Installments, commitments.Months[0].Fixed));
-      Assert.Equal(800m, commitments.InstallmentsRemaining);
-      Assert.Equal(0m, commitments.Months[4].Installments);
-      Assert.Equal(100m, commitments.Months[5].Fixed);
+      // Four installments, and a bill without end that goes on in the months it is not scheduled for yet.
+      Assert.Equal([300m, 300m, 300m, 300m, 100m, 100m], commitments.Months.Select(x => x.Expense));
+      Assert.Equal((0m, 1400m), (commitments.Income, commitments.Expense));
       // Between two dates the months are those the dates touch, wherever they start.
       var later = ThisMonth.AddMonths(2);
       var between = await ana.Get<CommitmentsDto>($"reports/commitments?from={later:yyyy-MM-dd}&to={later.AddMonths(3).AddDays(-1):yyyy-MM-dd}");
       Assert.Equal(3, between.Months.Count);
       Assert.Equal((later.Year, later.Month), (between.Months[0].Year, between.Months[0].Month));
-      Assert.Equal([200m, 200m, 0m], between.Months.Select(x => x.Installments));
-      Assert.Equal(400m, between.InstallmentsRemaining);
+      Assert.Equal([-300m, -300m, -100m], between.Months.Select(x => x.Net));
    }
 }

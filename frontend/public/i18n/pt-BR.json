@@ -428,11 +428,7 @@
     "balanceNow": "Saldo final",
     "changeInPeriod": "Variação",
     "balanceOverTime": "Saldo ao fim de cada mês",
-    "committed": "Já comprometido",
     "expectedIncome": "Receita prevista",
-    "installments": "Parcelas",
-    "fixed": "Contas fixas",
-    "oneOff": "Avulsas",
     "whatIsLeft": "Sobra prevista",
     "net": "Resultado",
     "monthsOnly": "{{count}} meses",
@@ -465,8 +461,6 @@
       "onCeiling": "no teto",
       "over": "acima do teto"
     },
-    "inInstallments": "{{value}} em parcelas",
-    "allInstallments": "tudo em parcelas",
     "grouping": {
       "label": "Agrupar",
       "month": "Mês a mês",
@@ -491,7 +485,8 @@
         "year": "Ano",
         "monthOfYear": "Média"
       }
-    }
+    },
+    "expectedExpense": "Despesa prevista"
   },
   "import": {
     "exportAll": "Exportar tudo em CSV",
@@ -921,7 +916,8 @@
         "changed": "Modificados",
         "new": "Novos",
         "removed": "A remover",
-        "same": "Sem mudança"
+        "same": "Sem mudança",
+        "elsewhere": "De outro cartão"
       },
       "notInStatement": "não está no extrato",
       "absent": "não existe",
@@ -936,7 +932,15 @@
       "removed": "Removidos: {{count}}",
       "expense": "Despesa",
       "income": "Receita",
-      "entry": "Lançamento"
+      "entry": "Lançamento",
+      "seemsOther": "Esta fatura parece ser de {{month}}, do {{card}}",
+      "noneFound": "O extrato não tem nenhum dos {{count}} lançamentos desta fatura",
+      "fewFound": "O extrato só tem {{found}} dos {{count}} lançamentos desta fatura",
+      "checkThat": "Conferir essa",
+      "itIsThis": "É esta mesmo",
+      "another": "Trocar o extrato",
+      "inCard": "está no {{card}}",
+      "notInCard": "falta no {{card}}"
     },
     "invoiceActions": "Ações da fatura",
     "ofTotal": "de {{value}}",

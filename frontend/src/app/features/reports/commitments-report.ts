@@ -19,7 +19,7 @@ import { Chart } from '../../shared/charts/chart';
 import { LoadState } from '../../shared/load-state';
 import { ReportCharts } from './report-charts';
 
-/** What is already promised for the months ahead: installments, fixed bills and one-off entries. */
+/** What is already scheduled for the months ahead: what comes in, what goes out and what is left. */
 @Component({
   selector: 'fcf-commitments-report',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -30,19 +30,12 @@ import { ReportCharts } from './report-charts';
       @if (data.value(); as r) {
         <section class="figures one-line">
           <div class="figure half">
-            <span class="label">{{ t('reports.committed') }}</span>
-            <span class="value">{{ fmt.tight(r.expense) }}</span>
-            @if (r.installmentsRemaining > 0) {
-              <span class="note keep num">{{
-                r.installmentsRemaining === r.expense
-                  ? t('reports.allInstallments')
-                  : t('reports.inInstallments', { value: fmt.tight(r.installmentsRemaining) })
-              }}</span>
-            }
-          </div>
-          <div class="figure half">
             <span class="label">{{ t('reports.expectedIncome') }}</span>
             <span class="value income">{{ fmt.tight(r.income) }}</span>
+          </div>
+          <div class="figure half">
+            <span class="label">{{ t('reports.expectedExpense') }}</span>
+            <span class="value">{{ fmt.tight(r.expense) }}</span>
           </div>
         </section>
 
@@ -54,24 +47,16 @@ import { ReportCharts } from './report-charts';
               <tr>
                 <th>{{ t('common.month') }}</th>
                 <th class="end">{{ t('reports.expectedIncome') }}</th>
-                <th class="end phone-only">{{ t('entries.expense') }}</th>
-                <th class="end beyond-phone">{{ t('reports.installments') }}</th>
-                <th class="end beyond-phone">{{ t('reports.fixed') }}</th>
-                <th class="end beyond-phone">{{ t('reports.oneOff') }}</th>
+                <th class="end">{{ t('reports.expectedExpense') }}</th>
                 <th class="end">{{ t('reports.whatIsLeft') }}</th>
               </tr>
             </thead>
             <tbody>
               @for (row of r.months; track row.year * 100 + row.month) {
                 <tr>
-                  <td>{{ fmt.monthCell(row) }}</td>
+                  <td class="month">{{ fmt.monthCell(row) }}</td>
                   <td class="end num">{{ fmt.tight(row.income) }}</td>
-                  <td class="end num phone-only">
-                    {{ fmt.tight(row.installments + row.fixed + row.oneOff) }}
-                  </td>
-                  <td class="end num beyond-phone">{{ fmt.tight(row.installments) }}</td>
-                  <td class="end num beyond-phone">{{ fmt.tight(row.fixed) }}</td>
-                  <td class="end num beyond-phone">{{ fmt.tight(row.oneOff) }}</td>
+                  <td class="end num">{{ fmt.tight(row.expense) }}</td>
                   <td class="end num" [class.critical]="row.net < 0">
                     {{ fmt.tightSigned(row.net) }}
                   </td>
@@ -97,23 +82,15 @@ export class CommitmentsReport {
 
   protected readonly chart = computed(() => {
     const months = this.data.value()?.months ?? [];
-    const stacked = (key: 'installments' | 'fixed' | 'oneOff', color: number) => ({
-      name: this.translator.text(`reports.${key}`),
+    const of = (key: 'income' | 'expense', name: string, color: number) => ({
+      name: this.translator.text(name),
       values: months.map((month) => month[key]),
       color,
-      stack: 'out',
     });
-    return this.charts.overMonths(
-      months,
-      [stacked('installments', 1), stacked('fixed', 2), stacked('oneOff', 3)],
-      [
-        {
-          name: this.translator.text('reports.expectedIncome'),
-          values: months.map((month) => month.income),
-          color: 0,
-        },
-      ],
-    );
+    return this.charts.overMonths(months, [
+      of('income', 'reports.expectedIncome', 0),
+      of('expense', 'reports.expectedExpense', 1),
+    ]);
   });
 
   constructor() {

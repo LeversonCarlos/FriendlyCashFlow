@@ -321,12 +321,11 @@ internal sealed class GetYieldReportHandler(IAppDbContext db, CountedAccounts co
 /// <param name="To">Any day of the last month to look at.</param>
 public sealed record GetCommitmentsQuery(int Months = 12, DateOnly? From = null, DateOnly? To = null) : IQuery<CommitmentsDto>;
 
-/// <param name="Installments">Pending expenses that belong to a series with an end.</param>
-/// <param name="Fixed">Pending expenses of open-ended series (rent, subscriptions), with the months they have not scheduled yet.</param>
-/// <param name="OneOff">Pending expenses that do not repeat.</param>
-public sealed record CommitmentMonthDto(int Year, int Month, decimal Income, decimal Installments, decimal Fixed, decimal OneOff, decimal Net);
+/// <param name="Income">What is still to come in.</param>
+/// <param name="Expense">What is still to be paid: installments, one-off entries and bills without end, with the months these have not scheduled yet.</param>
+public sealed record CommitmentMonthDto(int Year, int Month, decimal Income, decimal Expense, decimal Net);
 
-public sealed record CommitmentsDto(IReadOnlyList<CommitmentMonthDto> Months, decimal Income, decimal Expense, decimal InstallmentsRemaining);
+public sealed record CommitmentsDto(IReadOnlyList<CommitmentMonthDto> Months, decimal Income, decimal Expense);
 
 internal sealed class GetCommitmentsHandler(IAppDbContext db, DateConvention dates, CountedAccounts counted) : IRequestHandler<GetCommitmentsQuery, CommitmentsDto>
 {
@@ -346,13 +345,12 @@ internal sealed class GetCommitmentsHandler(IAppDbContext db, DateConvention dat
       var pending = await db.Entries.AsNoTracking()
          .Counted(counted)
          .Where(x => !x.Paid && x.DueDate >= start && x.DueDate < end)
-         .Select(x => new { x.DueDate, x.Type, x.EntryValue, x.RecurrencyID })
+         .Select(x => new { x.DueDate, x.Type, x.EntryValue })
          .ToListAsync(ct);
       var accounts = counted.Query;
       var running = await db.Recurrencies.AsNoTracking().Where(x => x.Count == 0 && accounts.Any(account => account.AccountID == x.AccountID))
-         .Join(db.Patterns, x => x.PatternID, x => x.PatternID, (series, pattern) => new { series.RecurrencyID, series.EntryDate, series.Type, series.EntryValue, Kind = pattern.Type })
+         .Join(db.Patterns, x => x.PatternID, x => x.PatternID, (series, pattern) => new { series.EntryDate, series.Type, series.EntryValue, Kind = pattern.Type })
          .ToListAsync(ct);
-      var openEnded = running.Select(x => x.RecurrencyID).ToHashSet();
 
       // A bill without end is scheduled only a few months ahead: past that, it is still to come.
       foreach (var series in running)
@@ -360,21 +358,17 @@ internal sealed class GetCommitmentsHandler(IAppDbContext db, DateConvention dat
          {
             var due = LedgerRules.Occurrence(series.EntryDate, (RecurrenceType)series.Type, index);
             if (due >= end) break;
-            if (due >= start) pending.Add(new { DueDate = due, Type = series.Kind, series.EntryValue, RecurrencyID = (long?)series.RecurrencyID });
+            if (due >= start) pending.Add(new { DueDate = due, Type = series.Kind, series.EntryValue });
          }
 
       var months = DateConvention.EachMonth(start, end).Select(month =>
       {
          var rows = pending.Where(x => x.DueDate.Year == month.Year && x.DueDate.Month == month.Month).ToList();
-         var expenses = rows.Where(x => x.Type == (short)EntryType.Expense).ToList();
          var income = rows.Where(x => x.Type == (short)EntryType.Income).Sum(x => x.EntryValue);
-         var fixedBills = expenses.Where(x => x.RecurrencyID.HasValue && openEnded.Contains(x.RecurrencyID.Value)).Sum(x => x.EntryValue);
-         var installments = expenses.Where(x => x.RecurrencyID.HasValue && !openEnded.Contains(x.RecurrencyID.Value)).Sum(x => x.EntryValue);
-         var oneOff = expenses.Where(x => !x.RecurrencyID.HasValue).Sum(x => x.EntryValue);
-         return new CommitmentMonthDto(month.Year, month.Month, income, installments, fixedBills, oneOff, income - installments - fixedBills - oneOff);
+         var expense = rows.Where(x => x.Type == (short)EntryType.Expense).Sum(x => x.EntryValue);
+         return new CommitmentMonthDto(month.Year, month.Month, income, expense, income - expense);
       }).ToList();
 
-      return new CommitmentsDto(
-         months, months.Sum(x => x.Income), months.Sum(x => x.Installments + x.Fixed + x.OneOff), months.Sum(x => x.Installments));
+      return new CommitmentsDto(months, months.Sum(x => x.Income), months.Sum(x => x.Expense));
    }
 }
