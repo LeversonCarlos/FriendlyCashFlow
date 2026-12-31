@@ -167,8 +167,11 @@ test('a search picks entries and changes them in one go', async () => {
 
   await page.getByRole('button', { name: /^Contas:/ }).click();
   const facet = page.getByRole('dialog', { name: 'Contas' });
-  const counts = await facet.locator('.option .hint').allInnerTexts();
-  expect(counts.map(Number).reduce((sum, count) => sum + count, 0)).toBe(2);
+  const hints = facet.locator('.option .hint');
+  await expect
+    .poll(async () => (await hints.allInnerTexts()).reduce((sum, count) => sum + Number(count), 0))
+    .toBe(2);
+  const counts = await hints.allInnerTexts();
   await facet.locator('.option').first().click();
   await facet.getByRole('button', { name: 'Pronto' }).click();
   await expect(page.getByText(`Encontrados: ${counts[0]}`)).toBeVisible();
@@ -220,6 +223,7 @@ test('a card has an invoice, and paying it is said as paying it', async () => {
 
   await page.getByRole('button', { name: 'Pagar fatura' }).click();
   const payment = page.getByRole('dialog');
+  await expect(payment.getByLabel('Valor')).toBeFocused();
   await pick(payment, 'Pagar com', 'Conta corrente');
   await payment.getByLabel('Data').fill(invoiceDue());
   await payment.getByRole('button', { name: 'Pagar fatura', exact: true }).click();

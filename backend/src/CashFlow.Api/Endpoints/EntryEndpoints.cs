@@ -24,6 +24,7 @@ public sealed class EntrySearchParameters
    /// <summary>Categories to include; their subcategories come along. <c>0</c> adds the entries without a category.</summary>
    [FromQuery] public long[]? CategoryIds { get; init; }
 
+   /// <summary><c>expense</c> or <c>income</c>.</summary>
    [FromQuery] public string? Type { get; init; }
    [FromQuery] public bool? Paid { get; init; }
    [FromQuery] public DateOnly? From { get; init; }
