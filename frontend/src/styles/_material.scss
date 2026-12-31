@@ -1,4 +1,5 @@
 @use '@angular/material' as mat;
+@use 'display';
 
 // Angular Material 3, dressed in the tokens of the application: the components keep their
 // behaviour and accessibility, the colours, shapes and type come from `_tokens.scss`.
@@ -6,10 +7,10 @@
 html {
   @include mat.theme(
     (
-      color: mat.$cyan-palette,
+      color: mat.$yellow-palette,
       typography: (
-        plain-family: var(--fcf-font-text),
-        brand-family: var(--fcf-font-display),
+        plain-family: var(--fcf-font),
+        brand-family: var(--fcf-font),
         bold-weight: 600,
         medium-weight: 500,
         regular-weight: 400,
@@ -25,8 +26,8 @@ html {
   --mat-sys-secondary: var(--fcf-brand);
   --mat-sys-secondary-container: var(--fcf-brand-soft);
   --mat-sys-on-secondary-container: var(--fcf-brand-strong);
-  --mat-sys-tertiary: var(--fcf-accent);
-  --mat-sys-background: var(--fcf-paper);
+  --mat-sys-tertiary: var(--fcf-brand);
+  --mat-sys-background: var(--fcf-surface);
   --mat-sys-on-background: var(--fcf-ink);
   --mat-sys-surface: var(--fcf-surface);
   --mat-sys-on-surface: var(--fcf-ink);
@@ -40,15 +41,15 @@ html {
   --mat-sys-outline: var(--fcf-line-strong);
   --mat-sys-outline-variant: var(--fcf-line);
   --mat-sys-error: var(--fcf-critical-ink);
-  --mat-sys-inverse-surface: light-dark(#13202a, #e7eef2);
-  --mat-sys-inverse-on-surface: light-dark(#f1f4f6, #13202a);
-  --mat-sys-inverse-primary: light-dark(#7fcde2, #0b5266);
+  --mat-sys-inverse-surface: light-dark(#1c1a12, #f2efe3);
+  --mat-sys-inverse-on-surface: light-dark(#f2efe3, #1c1a12);
+  --mat-sys-inverse-primary: light-dark(#f6c84a, #6b4f00);
 
-  --mat-sys-corner-extra-small: 6px;
+  --mat-sys-corner-extra-small: var(--fcf-radius-control);
   --mat-sys-corner-small: var(--fcf-radius-control);
-  --mat-sys-corner-medium: 10px;
+  --mat-sys-corner-medium: var(--fcf-radius-panel);
   --mat-sys-corner-large: var(--fcf-radius-panel);
-  --mat-sys-corner-extra-large: 18px;
+  --mat-sys-corner-extra-large: 8px;
 
   @include mat.button-overrides(
     (
@@ -57,8 +58,115 @@ html {
       text-container-shape: var(--fcf-radius-control),
       tonal-container-shape: var(--fcf-radius-control),
       protected-container-shape: var(--fcf-radius-control),
+      // What is filled is in the yellow, with ink on it; words and edges keep `--fcf-brand`.
+      filled-container-color: var(--fcf-brand-fill),
     )
   );
+
+  @include mat.checkbox-overrides(
+    (
+      selected-icon-color: var(--fcf-brand-fill),
+      selected-hover-icon-color: var(--fcf-brand-fill),
+      selected-focus-icon-color: var(--fcf-brand-fill),
+      selected-pressed-icon-color: var(--fcf-brand-fill),
+      selected-checkmark-color: var(--fcf-on-brand),
+      unselected-icon-color: var(--fcf-ink-faint),
+    )
+  );
+
+  // The option in force is on the soft yellow in every list there is; so is the one under the
+  // pointer or the arrow keys.
+  @include mat.option-overrides(
+    (
+      selected-state-layer-color: var(--fcf-brand-soft),
+      selected-state-label-text-color: var(--fcf-brand-strong),
+      hover-state-layer-color: var(--fcf-brand-soft),
+      focus-state-layer-color: var(--fcf-brand-soft),
+    )
+  );
+
+  @include mat.menu-overrides(
+    (
+      item-hover-state-layer-color: var(--fcf-brand-soft),
+      item-focus-state-layer-color: var(--fcf-brand-soft),
+    )
+  );
+
+  @include mat.datepicker-overrides(
+    (
+      calendar-date-selected-state-background-color: var(--fcf-brand-fill),
+      calendar-date-selected-state-text-color: var(--fcf-on-brand),
+      calendar-date-today-selected-state-outline-color: var(--fcf-brand-fill),
+    )
+  );
+
+  @include mat.progress-bar-overrides(
+    (
+      active-indicator-color: var(--fcf-brand-fill),
+      track-color: var(--fcf-line),
+    )
+  );
+}
+
+// The box of a form is the box of a list: square corners, a mark in ink.
+.mdc-checkbox .mdc-checkbox__background {
+  border-radius: 3px;
+}
+
+// The boxes and the rounds of a form start at the edge its fields start at.
+.mat-mdc-dialog-content :is(.mat-mdc-checkbox, .mat-mdc-radio-button) {
+  margin-left: -9px;
+}
+
+// A list of options is never narrower than what it takes to read one, however narrow its field.
+@media (min-width: 600px) {
+  .cdk-overlay-pane:has(.mat-mdc-autocomplete-panel) {
+    min-width: 300px;
+  }
+}
+
+// The option in force of a menu that takes one out of a few.
+.mat-mdc-menu-item[aria-checked='true'] {
+  background: var(--fcf-brand-soft);
+
+  .mat-mdc-menu-item-text {
+    color: var(--fcf-brand-strong);
+  }
+}
+
+// The name of a form is set as the name of a section, a little larger: it opens a surface of its
+// own. What comes beside it in small keeps the width of text.
+// The same height with and without an icon before it: Material keeps the height with an empty box
+// that, in a row, pushes the icon away from the edge.
+.mat-mdc-dialog-container .mat-mdc-dialog-title {
+  @include display.face;
+
+  // Said through its tokens: the style of the dialog comes after this one and would win.
+  --mat-dialog-subhead-size: 1.5rem;
+  --mat-dialog-subhead-weight: 750;
+  --mat-dialog-subhead-line-height: 1.15;
+
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 60px;
+  padding: 12px 24px 4px;
+
+  &::before {
+    content: none;
+  }
+
+  // The drawing of an icon has air around it: its ink starts where the fields do.
+  > fcf-icon {
+    margin-left: -3px;
+  }
+
+  small,
+  .muted {
+    font-weight: 400;
+    font-stretch: 94%;
+    word-spacing: 0;
+  }
 }
 
 // A button with an icon beside its words is one centred row, in every button there is.
@@ -74,6 +182,12 @@ html {
   display: inline-grid;
   place-items: center;
   padding: 0;
+
+  // Nor does it draw it at 24px over the size the icon was asked for.
+  svg {
+    width: 100%;
+    height: 100%;
+  }
 }
 
 // Material lays an invisible 48px area over buttons, boxes and radios for fingers. It is wider
@@ -122,6 +236,20 @@ html {
   white-space: nowrap;
 }
 
+// A list of a form opens under the same arrow as every other control that chooses. The drawing
+// is only a stencil: its colour is Material's, which follows the state of the field.
+.mat-mdc-select .mat-mdc-select-trigger .mat-mdc-select-arrow {
+  width: 14px;
+  height: 14px;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+
+  svg {
+    display: none;
+  }
+}
+
 // The words of an option take the width of the list, so what is inside them gives way instead
 // of being cut at its edge.
 .mat-mdc-option .mdc-list-item__primary-text {
@@ -168,10 +296,10 @@ div.mat-mdc-autocomplete-panel,
   --mat-slide-toggle-unselected-hover-handle-color: var(--fcf-ink-soft);
   --mat-slide-toggle-unselected-focus-handle-color: var(--fcf-ink-soft);
   --mat-slide-toggle-unselected-pressed-handle-color: var(--fcf-ink-soft);
-  --mat-slide-toggle-selected-track-color: var(--fcf-brand);
-  --mat-slide-toggle-selected-hover-track-color: var(--fcf-brand);
-  --mat-slide-toggle-selected-focus-track-color: var(--fcf-brand);
-  --mat-slide-toggle-selected-pressed-track-color: var(--fcf-brand);
+  --mat-slide-toggle-selected-track-color: var(--fcf-brand-fill);
+  --mat-slide-toggle-selected-hover-track-color: var(--fcf-brand-fill);
+  --mat-slide-toggle-selected-focus-track-color: var(--fcf-brand-fill);
+  --mat-slide-toggle-selected-pressed-track-color: var(--fcf-brand-fill);
   --mat-slide-toggle-selected-track-outline-color: var(--fcf-brand);
   --mat-slide-toggle-selected-handle-color: var(--fcf-on-brand);
   --mat-slide-toggle-selected-hover-handle-color: var(--fcf-on-brand);
@@ -237,6 +365,20 @@ div.mat-mdc-autocomplete-panel,
   .mat-mdc-button-base + .mat-mdc-button-base {
     margin-left: 0;
   }
+
+  // A button of words alone has air on both sides: at an end of the line it is its words that
+  // meet the edge of the fields.
+  > .mat-mdc-button:first-child:has(~ .spacer) {
+    margin-left: -12px;
+  }
+
+  > .mat-mdc-button:last-child {
+    margin-right: -12px;
+  }
+}
+
+.mat-mdc-dialog-content.stack {
+  display: flex;
 }
 
 .mat-mdc-dialog-content .form-grid {
@@ -249,6 +391,22 @@ div.mat-mdc-autocomplete-panel,
 
 .mat-mdc-form-field {
   width: 100%;
+}
+
+// What is read in a field, and its name, are set as the text around it.
+.mat-mdc-form-field {
+  --mat-form-field-container-text-tracking: 0;
+  --mat-form-field-outlined-label-text-tracking: 0;
+  --mat-form-field-subscript-text-tracking: 0;
+
+  // What cannot be changed can still be read: only its outline goes faint.
+  --mat-form-field-outlined-disabled-label-text-color: var(--fcf-ink-soft);
+  --mat-form-field-outlined-disabled-input-text-color: var(--fcf-ink-soft);
+}
+
+// What a field explains is quieter than what is written in it; what it refuses is not.
+.mat-mdc-form-field-hint:not(.critical) {
+  color: var(--fcf-ink-soft);
 }
 
 // Text fields are the commonest control here: one notch more compact than the rest.

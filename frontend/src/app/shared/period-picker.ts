@@ -52,7 +52,7 @@ const pad = (value: number) => String(value).padStart(2, '0');
   },
   styles: `
     // As wide as its two dates ask for; in the sheet of a phone, as wide as the screen.
-    .panel.wide {
+    .wide {
       width: 380px;
     }
     .walk {
@@ -92,6 +92,7 @@ const pad = (value: number) => String(value).padStart(2, '0');
         }
 
         &[aria-pressed='true'] {
+          background: var(--fcf-brand-soft);
           color: var(--fcf-brand-strong);
           font-weight: 600;
         }
@@ -128,7 +129,7 @@ const pad = (value: number) => String(value).padStart(2, '0');
       </button>
 
       <fcf-drop #drop [origin]="origin" [label]="t('ranges.label')">
-        <div class="panel" [class.wide]="!viewport.phone()">
+        <div [class.wide]="!viewport.phone()">
           <div class="walk">
             <button
               matIconButton

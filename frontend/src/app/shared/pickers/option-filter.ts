@@ -59,7 +59,7 @@ const UNDER_COLUMN: ConnectedPosition[] = [
       margin-left: -6px;
       padding: 0 6px;
       border: 0;
-      border-radius: 6px;
+      border-radius: 3px;
       background: none;
       color: inherit;
       font: inherit;
@@ -129,11 +129,8 @@ const UNDER_COLUMN: ConnectedPosition[] = [
         background: var(--fcf-surface-sunken);
       }
 
-      input {
-        width: 16px;
-        height: 16px;
-        margin: 0;
-        accent-color: var(--fcf-brand);
+      &:has(input:checked) {
+        background: var(--fcf-brand-soft);
       }
 
       fcf-icon {
@@ -149,7 +146,7 @@ const UNDER_COLUMN: ConnectedPosition[] = [
       }
 
       .hint {
-        color: var(--fcf-ink-faint);
+        color: var(--fcf-ink-soft);
         font-size: 0.86rem;
         font-variant-numeric: tabular-nums;
       }

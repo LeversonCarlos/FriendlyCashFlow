@@ -15,7 +15,7 @@ import { Icon } from './icon';
       color: var(--fcf-ink-faint);
     }
     .settled {
-      color: var(--fcf-brand);
+      color: var(--fcf-ink-soft);
     }
   `,
   template: `

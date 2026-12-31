@@ -15,22 +15,24 @@ import { Icon } from './icon';
 /**
  * The filters of a screen, always on one line. What is used the most is the content and stays
  * in sight; the other filters come in a template and follow on the line where there is room
- * for them. On a phone there is not: they wait behind the button at the end of the line.
+ * for them. On a tablet standing up or on a phone there is not: they wait behind the button at
+ * the end of the line.
  */
 @Component({
   selector: 'fcf-filter-line',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgTemplateOutlet, Drop, Icon],
-  host: { role: 'search' },
+  host: { role: 'search', class: 'screen-strip filter-line' },
   styles: `
     .more {
       flex: none;
+      margin-left: auto;
       padding-inline: 8px;
     }
   `,
   template: `
     <ng-content />
-    @if (viewport.phone()) {
+    @if (viewport.mediumDown()) {
       <button
         #more
         type="button"

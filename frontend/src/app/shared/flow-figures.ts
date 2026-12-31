@@ -28,19 +28,19 @@ import { Translator } from '../core/translator';
     <ng-container *transloco="let t">
       <div class="figure">
         <span class="label">{{ t('entries.income') }}</span>
-        <span class="value income">{{ money(income()) }}</span>
+        <span class="value num">{{ money(income()) }}</span>
         <span class="note num">{{ incomeNote() }}</span>
       </div>
       <div class="figure">
         <span class="label">{{ t('entries.expense') }}</span>
-        <span class="value">{{ money(expense()) }}</span>
+        <span class="value num">{{ money(expense()) }}</span>
         <span class="note num">{{ expenseNote() }}</span>
       </div>
       <div class="figure">
         <span class="label">{{
           t(period() ? 'entries.periodResult' : 'entries.monthResult')
         }}</span>
-        <span class="value" [class.critical]="result() < 0">{{
+        <span class="value num" [class.critical]="result() < 0">{{
           period() ? fmt.tightSigned(result()) : fmt.signed(result())
         }}</span>
       </div>

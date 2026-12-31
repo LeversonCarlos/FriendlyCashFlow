@@ -1,5 +1,7 @@
-// Building blocks shared by every screen: the page frame, panels, rows of data and small markers.
+// Building blocks shared by every screen: the page frame, the field at its top, sections, rows of
+// data and small markers. Nothing is boxed: a section is a heading, a rule and its lines.
 
+@use 'display';
 @use 'viewport';
 
 // Lists scroll inside the screen, so a scrollbar is always near the data: a thin one in the
@@ -28,23 +30,55 @@ main > :not(router-outlet, .offline) {
   min-height: 0;
 }
 
+@mixin bar {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+
+  // Where the screen scrolls whole, the scrollbar is beside all of it.
+  @include viewport.flowing {
+    overflow: visible;
+    scrollbar-gutter: auto;
+  }
+}
+
+// The field: the title of the screen, its selectors, its tabs and its figures, on one band of
+// yellow. What sits on it is drawn in its ink, and a control is a darker patch of it.
+.screen-head,
+.screen-strip {
+  flex: none;
+  padding-inline: var(--fcf-gutter);
+  background: var(--fcf-field);
+  color: var(--fcf-field-ink);
+
+  // The body under it keeps room for its scrollbar at the right edge; the bars around it keep the
+  // same, so that what closes a line does it at one place from the top of the screen to its foot.
+  @include bar;
+
+  .figure :is(.label, .note) {
+    color: color-mix(in srgb, var(--fcf-field-ink) 86%, transparent);
+  }
+
+  .critical,
+  .figure .critical {
+    color: var(--fcf-field-critical);
+  }
+}
+
 .screen-head {
   display: flex;
-  flex: none;
   align-items: center;
   gap: 10px;
   min-height: var(--fcf-head-height);
-  padding: 8px var(--fcf-gutter);
-  border-bottom: 1px solid var(--fcf-line);
-  background: var(--fcf-surface);
+  padding-top: 10px;
 
   h1 {
     margin-right: 6px;
     white-space: nowrap;
   }
 
-  .back {
-    margin-left: -8px;
+  .muted,
+  .mat-mdc-icon-button {
+    color: inherit;
   }
 
   // Filters first, the month last: its place does not change from screen to screen.
@@ -59,13 +93,14 @@ main > :not(router-outlet, .offline) {
 
   // On a phone the bar is one line: the name of the screen and, at its end, what it is about.
   @include viewport.phone {
-    gap: 4px;
-    padding: 0 6px 0 var(--fcf-gutter);
+    gap: 8px;
+    padding-top: 4px;
 
     h1 {
       flex: 0 1 auto;
       overflow: hidden;
       margin-right: 0;
+      font-size: 1.7rem;
       text-overflow: ellipsis;
     }
 
@@ -77,30 +112,25 @@ main > :not(router-outlet, .offline) {
   }
 }
 
-.screen-strip {
-  flex: none;
-  padding: 0 var(--fcf-gutter);
-  border-bottom: 1px solid var(--fcf-line);
-  background: var(--fcf-surface);
-}
-
 .screen-body {
   flex: 1;
   min-height: 0;
   overflow: auto;
   scrollbar-gutter: stable;
 
-  // Screens that are a document rather than a list keep a comfortable measure.
+  // Screens made of sections, one under the other.
   &.padded {
-    padding: 20px var(--fcf-gutter) 32px;
+    padding: 0 var(--fcf-gutter) 32px;
 
     @include viewport.phone {
-      padding-block: 14px 24px;
+      padding-bottom: 24px;
     }
   }
 }
 
 .screen-foot {
+  @include bar;
+
   display: flex;
   flex: none;
   flex-wrap: wrap;
@@ -158,26 +188,25 @@ main > :not(router-outlet, .offline) {
   }
 }
 
-.page {
-  width: min(100%, var(--fcf-page-width));
-}
-
 // A bar with something to choose besides the period (an account, a card) gives it a line of
 // its own under the title on a phone: what is chosen is read in full there, and what is done
 // with it sits at the end of that line.
 @include viewport.phone {
   .screen:has(> .screen-head .second) {
-    --fcf-sticky-top: calc(var(--fcf-head-height) + 48px);
+    --fcf-sticky-top: calc(var(--fcf-head-height) + 42px);
   }
 
   .screen-head:has(.second) {
     flex-wrap: wrap;
+    row-gap: 0;
 
     .tools {
       display: contents;
     }
 
+    // The first line is as high as the whole bar of a screen that has only one.
     fcf-period-picker {
+      margin-block: 6px;
       margin-left: auto;
     }
 
@@ -201,10 +230,8 @@ main > :not(router-outlet, .offline) {
       .bar-control {
         flex: 1;
         min-width: 0;
-        padding: 0 10px;
 
         .chevron {
-          display: inline-flex;
           margin-left: auto;
         }
       }
@@ -223,58 +250,44 @@ main > :not(router-outlet, .offline) {
   }
 }
 
-// Figures side by side in a strip: a label over its amount, separated by hairlines.
+// Figures side by side on the field: a label over its amount, set apart by space.
 .figures {
   display: flex;
   flex-wrap: wrap;
   align-items: stretch;
+  gap: 0 38px;
+  padding-block: 4px 14px;
 
-  > .figure {
-    padding: 10px 22px 10px 0;
-    margin-right: 22px;
-    border-right: 1px solid var(--fcf-line);
+  .value {
+    @include display.face(78%, 700);
 
-    &:last-child {
-      margin-right: 0;
-      border-right: 0;
-    }
+    font-size: 1.75rem;
+  }
 
-    &.end {
-      margin-left: auto;
-      padding-right: 0;
-      text-align: right;
-    }
+  > .figure.end {
+    margin-left: auto;
+    text-align: right;
   }
 
   // Three figures that are read together fill the line: the last one closes it against the
-  // edge, on every size, and no rule is left standing before the gap.
+  // edge, on every size.
   @include viewport.beyond-phone {
     &.one-line > .figure:nth-child(3):last-child {
       margin-left: auto;
-      padding-right: 0;
       text-align: right;
-    }
-
-    &.one-line > .figure:nth-child(2):nth-last-child(2) {
-      margin-right: 0;
-      border-right: 0;
     }
   }
 
-  // On a phone the figures do not fit a line. Two columns, without the rules between them: a
-  // line that wraps leaves a rule standing at the end of each row, next to nothing. Each is a
-  // name over its amount and no more: a note stays only where it is a warning.
+  // On a phone the figures do not fit a line: they take two columns. Each is a name over its
+  // amount and no more: a note stays only where it is a warning.
   @include viewport.phone {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px 16px;
-    padding-block: 10px;
+    padding-block: 2px 12px;
 
     > .figure {
       gap: 0;
-      margin-right: 0;
-      padding: 0;
-      border-right: 0;
 
       .label,
       .note {
@@ -282,7 +295,7 @@ main > :not(router-outlet, .offline) {
       }
 
       .value {
-        font-size: 1.07rem;
+        font-size: 1.24rem;
       }
 
       .note:not(.critical, .warning, .keep) {
@@ -322,7 +335,6 @@ main > :not(router-outlet, .offline) {
         }
 
         .value {
-          font-size: 1rem;
           white-space: nowrap;
         }
       }
@@ -353,15 +365,6 @@ main > :not(router-outlet, .offline) {
   }
 }
 
-// A control that sits on the bar of a screen: the same height and shape whatever it opens.
-// A filter of a bar that is narrowing what the screen shows wears the colour of the brand, so
-// that a glance at the bar says which ones are on.
-.bar-control.chosen {
-  border-color: var(--fcf-brand);
-  background: var(--fcf-brand-soft);
-  color: var(--fcf-brand-strong);
-}
-
 // What only a narrow window shows: a filter that, on a wide one, lives in the head of a column.
 .narrow-only {
   @include viewport.beyond-medium {
@@ -390,22 +393,24 @@ main > :not(router-outlet, .offline) {
   }
 }
 
+// A control that chooses: the same height and shape whatever it opens. On the sheet it is an
+// outline; on the field, a darker patch of it.
 .bar-control {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   height: var(--fcf-control-height);
-  padding: 0 10px;
+  padding-inline: 10px;
   border: 1px solid var(--fcf-line-strong);
   border-radius: var(--fcf-radius-control);
-  background: var(--fcf-surface);
+  background-color: transparent;
   color: var(--fcf-ink);
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
 
   &:hover {
-    background: var(--fcf-surface-sunken);
+    background-color: var(--fcf-surface-sunken);
   }
 
   &[aria-expanded='true'] {
@@ -415,27 +420,149 @@ main > :not(router-outlet, .offline) {
   .chevron {
     color: var(--fcf-ink-faint);
   }
-}
 
-// On the bar of a phone a control is what it takes to recognise it: a filter is its icon, which
-// wears the colour of the brand while it is narrowing the list.
-@include viewport.phone {
-  .screen-head .bar-control {
-    gap: 6px;
-    padding: 0 8px;
+  // A filter that is narrowing what the screen shows wears the yellow, so that a glance at the
+  // bar says which ones are on.
+  &.chosen {
+    border-color: var(--fcf-brand);
+    background-color: var(--fcf-brand-soft);
+    color: var(--fcf-brand-strong);
 
     .chevron {
-      display: none;
+      color: inherit;
     }
   }
+}
 
+.screen-head .bar-control {
+  padding-inline: 12px;
+  border: 0;
+  background-color: var(--fcf-field-control);
+  color: inherit;
+  font-size: 0.95rem;
+  font-weight: 650;
+
+  &:hover,
+  &[aria-expanded='true'] {
+    background-color: var(--fcf-field-control-hover);
+  }
+
+  .chevron {
+    color: inherit;
+  }
+
+  &.chosen {
+    background-color: var(--fcf-field-chosen);
+    color: var(--fcf-on-field-chosen);
+  }
+
+  // On the bar of a phone a control is what it takes to recognise it: a filter is its icon,
+  // which wears the yellow while it is narrowing the list.
+  @include viewport.phone {
+    gap: 6px;
+    height: 34px;
+    padding-inline: 10px;
+  }
+}
+
+@include viewport.phone {
   .screen-head fcf-option-filter .bar-control .summary {
     display: none;
   }
 }
 
-// The filters a phone keeps behind the button at the end of their line: one under the other,
-// each as wide as the sheet.
+// The field that chooses a card, on the bar, is the same patch as the controls beside it.
+.screen-head .compact-field {
+  --mat-form-field-outlined-outline-color: transparent;
+  --mat-form-field-outlined-hover-outline-color: transparent;
+  --mat-form-field-outlined-focus-outline-color: var(--fcf-field-ink);
+  --mat-form-field-outlined-input-text-color: var(--fcf-field-ink);
+  --mat-form-field-outlined-caret-color: var(--fcf-field-ink);
+  --mat-form-field-leading-icon-color: var(--fcf-field-ink);
+  --mat-form-field-trailing-icon-color: var(--fcf-field-ink);
+
+  .mdc-text-field--outlined {
+    --mat-form-field-container-height: var(--fcf-control-height);
+    --mat-form-field-container-vertical-padding: 6px;
+
+    border-radius: var(--fcf-radius-control);
+    background: var(--fcf-field-control);
+
+    @include viewport.phone {
+      --mat-form-field-container-height: 34px;
+      --mat-form-field-container-vertical-padding: 5px;
+    }
+  }
+
+  input {
+    font-weight: 650;
+
+    @include viewport.beyond-phone {
+      font-size: 0.95rem;
+    }
+  }
+
+  fcf-icon {
+    color: inherit;
+  }
+}
+
+// The filters of a list: one line of controls, on the sheet, under the band. Setting one never
+// takes a second row from the list: what types into it gives way, and a narrow window keeps the
+// rest behind the button at the end of the line.
+.filter-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-block: 10px 8px;
+  background: var(--fcf-surface);
+  color: var(--fcf-ink);
+
+  > * {
+    flex: none;
+  }
+
+  > .words {
+    flex: 1 1 220px;
+    min-width: 110px;
+    max-width: 420px;
+
+    @include viewport.medium-down {
+      max-width: none;
+    }
+  }
+}
+
+// A box that finds by words, with its drawing inside the edge.
+:is(.filter-line, .filter-stack) .words {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--fcf-control-height);
+  padding: 0 10px;
+  border: 1px solid var(--fcf-line-strong);
+  border-radius: var(--fcf-radius-control);
+  color: var(--fcf-ink-faint);
+
+  &:focus-within {
+    border-color: var(--fcf-brand);
+  }
+
+  // Without a width of its own a text box asks for twenty characters and pushes the line.
+  input {
+    flex: 1;
+    width: 0;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: none;
+    color: var(--fcf-ink);
+    font: inherit;
+  }
+}
+
+// The filters a narrow window keeps behind the button at the end of their line: one under the
+// other, each as wide as the sheet.
 .filter-stack {
   display: flex;
   flex-direction: column;
@@ -464,6 +591,11 @@ main > :not(router-outlet, .offline) {
       text-align: left;
     }
   }
+
+  // One that is not inside a picker has the height of the others, not what is left of the sheet.
+  > .bar-control {
+    flex: none;
+  }
 }
 
 // What a bar control opens: a small sheet anchored to it.
@@ -486,81 +618,82 @@ main > :not(router-outlet, .offline) {
   gap: 8px;
 }
 
-.panel {
-  background: var(--fcf-surface);
-  border: 1px solid var(--fcf-line);
-  border-radius: var(--fcf-radius-panel);
-}
+// A section of a screen. No frame around it: its heading and the rule under the heading say where
+// it starts, and the space after it where it ends.
+.section {
+  margin-bottom: 26px;
 
-// What comes after the one sheet a screen is about is written straight on the page, under a
-// rule: boxing every section the same way would say they all weigh the same.
-.panel.plain {
-  border: 0;
-  border-top: 1px solid var(--fcf-ink);
-  border-radius: 0;
-  background: none;
-
-  > .panel-head {
-    padding: 12px 0 0;
-  }
-
-  > .panel-body {
-    padding-inline: 0;
-  }
-
-  .list > li,
-  .list > .list-row {
-    padding-inline: 0;
-  }
-
-  // A strip of figures starts at the margin, like the text around it.
-  > .figure:first-child {
-    padding-left: 0;
+  @include viewport.phone {
+    margin-bottom: 14px;
   }
 }
 
-.panel-head {
+// The heading of a section: its name, what it adds up to and what can be done with it, over one
+// rule. The same on every screen. A heading that is only its name takes the class itself.
+.section-head {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
   gap: 12px;
-  padding: 16px 18px 0;
+  padding: 16px 0 8px;
+  border-bottom: 1px solid var(--fcf-line-strong);
 
-  .hint {
+  > h2 {
+    flex: 1;
+    min-width: 0;
+  }
+
+  h2 > fcf-icon {
+    margin-right: 6px;
     color: var(--fcf-ink-soft);
-    font-size: 0.86rem;
-  }
-}
-
-.panel-body {
-  padding: 14px 18px 18px;
-}
-
-// On a phone a sheet goes from edge to edge: a frame and a margin on each side would take a
-// tenth of the width from what is inside.
-@include viewport.phone {
-  .screen-body.padded .panel:not(.plain) {
-    margin-inline: calc(-1 * var(--fcf-gutter));
-    border-inline: 0;
-    border-radius: 0;
   }
 
-  .panel-head {
-    padding: 12px var(--fcf-gutter) 0;
-  }
+  // A button on the line gives it no height, and its words end where the rule does.
+  > .mat-mdc-button-base {
+    align-self: center;
+    margin-block: -8px;
 
-  .panel-body {
-    padding: 10px var(--fcf-gutter) 14px;
-  }
-
-  .panel .list > li,
-  .panel .list > .list-row {
-    padding-inline: var(--fcf-gutter);
-
-    // The button that opens the menu of a line has its own margin around the three dots.
-    &:has(> fcf-row-actions) {
-      padding-right: 2px;
+    &:last-child {
+      margin-right: -12px;
     }
+  }
+
+  @include viewport.phone {
+    padding-top: 12px;
+  }
+}
+
+// A group of lines inside a section (a kind of account, what is late, what a statement adds): the
+// same heading, one size down.
+.group-head {
+  @include display.group;
+
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 14px 0 6px;
+  border-bottom: 1px solid var(--fcf-line-strong);
+
+  .num {
+    font-size: 0.94rem;
+    font-weight: 600;
+    font-stretch: 94%;
+    word-spacing: 0;
+  }
+}
+
+// The number of a day, over or beside what happened on it: the largest thing on a list. Today's
+// is a piece of the field.
+.day-number {
+  @include display.day;
+
+  display: inline-block;
+  min-width: 1.05em;
+
+  &.today {
+    margin-left: -5px;
+    padding: 1px 5px;
+    background: var(--fcf-field);
+    color: var(--fcf-field-ink);
   }
 }
 
@@ -596,7 +729,7 @@ main > :not(router-outlet, .offline) {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 8px 18px;
+    padding: 8px 0;
     border-top: 1px solid var(--fcf-line);
     min-height: 44px;
   }
@@ -612,7 +745,7 @@ main > :not(router-outlet, .offline) {
     cursor: pointer;
 
     &:hover {
-      background: var(--fcf-surface-sunken);
+      background: var(--fcf-hover);
     }
   }
 
@@ -660,8 +793,8 @@ main > :not(router-outlet, .offline) {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 1px 8px;
-  border-radius: 999px;
+  padding: 1px 7px;
+  border-radius: 3px;
   background: var(--fcf-surface-sunken);
   border: 1px solid var(--fcf-line);
   color: var(--fcf-ink-soft);
@@ -707,9 +840,9 @@ main > :not(router-outlet, .offline) {
   }
 
   .value {
-    font-size: 1.2rem;
-    font-weight: 600;
-    letter-spacing: -0.01em;
+    @include display.face(76%);
+
+    font-size: 1.6rem;
     line-height: 1.25;
     font-variant-numeric: tabular-nums;
   }
@@ -720,33 +853,27 @@ main > :not(router-outlet, .offline) {
   }
 }
 
-// Proportion of a whole: spent of a budget, share of a total.
+// Proportion of a whole: spent of a budget, share of a total. In the colour of what was spent, and
+// red only once it is past its limit.
 .meter {
   position: relative;
   height: 8px;
-  border-radius: 4px;
-  background: var(--fcf-surface-sunken);
-  box-shadow: inset 0 0 0 1px var(--fcf-line);
+  background: var(--fcf-line);
   overflow: hidden;
 
   > span {
     position: absolute;
     inset: 0 auto 0 0;
-    border-radius: 4px;
-    background: var(--fcf-series-1);
+    background: var(--fcf-flow-out);
     transition: width 240ms ease;
   }
 
-  &.warning > span {
-    background: var(--fcf-warning);
+  &.income > span {
+    background: var(--fcf-flow-in);
   }
 
   &.critical > span {
     background: var(--fcf-critical);
-  }
-
-  &.expense > span {
-    background: var(--fcf-series-2);
   }
 }
 
@@ -803,20 +930,22 @@ table.data {
   }
 }
 
+// A pair of options, or three: the one in force is a piece of the field.
 .segmented {
   display: inline-flex;
+  width: fit-content;
+  max-width: 100%;
   padding: 3px;
-  border-radius: 10px;
-  background: var(--fcf-surface-sunken);
-  box-shadow: inset 0 0 0 1px var(--fcf-line);
+  border: 1px solid var(--fcf-line-strong);
+  border-radius: var(--fcf-radius-control);
 
   button {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 6px 14px;
+    padding: 4px 14px;
     border: 0;
-    border-radius: 8px;
+    border-radius: 2px;
     background: none;
     color: var(--fcf-ink-soft);
     font-weight: 500;
@@ -826,11 +955,9 @@ table.data {
 
   button[aria-pressed='true'],
   button[aria-selected='true'] {
-    background: var(--fcf-surface);
-    color: var(--fcf-ink);
-    box-shadow:
-      0 0 0 1px var(--fcf-line),
-      0 1px 2px rgb(0 0 0 / 8%);
+    background: var(--fcf-field);
+    color: var(--fcf-field-ink);
+    font-weight: 650;
   }
 }
 
@@ -873,7 +1000,7 @@ table.data {
   display: flex;
   gap: 10px;
   padding: 12px 14px;
-  border-radius: 10px;
+  border-radius: var(--fcf-radius-control);
   background: var(--fcf-brand-soft);
   color: var(--fcf-brand-strong);
 
@@ -896,7 +1023,7 @@ table.data {
 code,
 .code {
   padding: 1px 6px;
-  border-radius: 6px;
+  border-radius: 3px;
   background: var(--fcf-surface-sunken);
   border: 1px solid var(--fcf-line);
   font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
@@ -920,23 +1047,22 @@ pre.code {
 
   button {
     flex: none;
-    padding: 12px 0 10px;
+    padding: 10px 0 8px;
     border: 0;
-    border-bottom: 2px solid transparent;
+    border-bottom: 3px solid transparent;
     background: none;
-    color: var(--fcf-ink-soft);
-    font: inherit;
+    color: color-mix(in srgb, var(--fcf-field-ink) 80%, transparent);
     white-space: nowrap;
     cursor: pointer;
   }
 
   button:hover {
-    color: var(--fcf-ink);
+    color: var(--fcf-field-ink);
   }
 
   button[aria-selected='true'] {
-    border-bottom-color: var(--fcf-brand);
-    color: var(--fcf-ink);
-    font-weight: 600;
+    border-bottom-color: var(--fcf-field-chosen);
+    color: var(--fcf-field-ink);
+    font-weight: 700;
   }
 }

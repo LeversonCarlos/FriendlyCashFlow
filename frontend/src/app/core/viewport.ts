@@ -5,6 +5,7 @@ import { map } from 'rxjs';
 
 // The same sizes `styles/_viewport.scss` gives the styles.
 const PHONE = '(max-width: 599.98px)';
+const MEDIUM = '(max-width: 959.98px)';
 const STRIP = '(min-width: 600px) and (max-width: 1099.98px)';
 
 /**
@@ -17,6 +18,8 @@ export class Viewport {
 
   /** One column and a bar at the bottom. */
   readonly phone = this.matches(PHONE);
+  /** A tablet standing up or less: a line has no room for everything a wide window puts on it. */
+  readonly mediumDown = this.matches(MEDIUM);
   /** Wider than a phone, not wide enough for the menu with its words. */
   readonly strip = this.matches(STRIP);
 

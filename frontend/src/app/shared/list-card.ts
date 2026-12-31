@@ -4,9 +4,9 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { Icon } from './icon';
 
 /**
- * A list in a card of its own: what it is and how many it holds at the head, a field to find
- * a line in it, and a button to close it. The list scrolls inside the card, so that a long one
- * does not push the cards after it out of the screen.
+ * A list as a section of its own: what it is and how many it holds at the head, a field to find
+ * a line in it, and a button to close it. The list scrolls inside the section, so that a long one
+ * does not push the sections after it out of the screen.
  */
 @Component({
   selector: 'fcf-list-card',
@@ -20,35 +20,36 @@ import { Icon } from './icon';
       min-width: 0;
       container-type: inline-size;
     }
-    .panel-head {
-      align-items: center;
+    .section-head {
       gap: 4px 12px;
-      min-height: 52px;
-      padding-block: 8px;
     }
-    // What the card is called is never cut: the field beside it is what gives way.
+    // What the list is called is never cut: the field beside it is what gives way.
     h2 {
       flex: 1 0 auto;
       white-space: nowrap;
 
       span {
         margin-left: 6px;
+        font-weight: 400;
+        font-stretch: 94%;
       }
     }
     .find {
       display: flex;
       flex: 0 1 240px;
       align-items: center;
+      align-self: center;
       gap: 8px;
       min-width: 0;
-      height: 34px;
+      height: 32px;
+      margin-block: -6px;
       padding: 0 10px;
-      border: 1px solid var(--fcf-line);
+      border: 1px solid var(--fcf-line-strong);
       border-radius: var(--fcf-radius-control);
       color: var(--fcf-ink-faint);
 
       &:focus-within {
-        border-color: var(--fcf-accent);
+        border-color: var(--fcf-brand);
       }
 
       input {
@@ -58,24 +59,22 @@ import { Icon } from './icon';
         outline: 0;
         background: none;
         color: var(--fcf-ink);
-        font: inherit;
       }
     }
-    // A narrow card has no room for the three in a line: the field takes the next one.
+    // A narrow list has no room for the three in a line: the field takes the next one.
     @container (max-width: 480px) {
-      .panel-head {
+      .section-head {
         flex-wrap: wrap;
       }
       .find {
         flex-basis: 100%;
         order: 1;
-        margin-bottom: 4px;
+        margin-block: 4px 0;
       }
     }
     .lines {
       max-height: max(280px, calc(100dvh - 330px));
       overflow-y: auto;
-      border-top: 1px solid var(--fcf-line);
 
       @include viewport.phone {
         max-height: 60dvh;
@@ -83,16 +82,12 @@ import { Icon } from './icon';
     }
     .none {
       margin: 0;
-      padding: 14px 18px;
-
-      @include viewport.phone {
-        padding-inline: var(--fcf-gutter);
-      }
+      padding: 14px 0;
     }
   `,
   template: `
-    <section class="panel" *transloco="let t">
-      <div class="panel-head">
+    <section class="section" *transloco="let t">
+      <div class="section-head">
         <h2>
           {{ title() }}
           <span class="muted small num">{{ count() }}</span>

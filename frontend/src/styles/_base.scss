@@ -1,3 +1,5 @@
+@use 'display';
+
 *,
 *::before,
 *::after {
@@ -13,34 +15,28 @@ body {
   margin: 0;
   // The window never scrolls: each screen decides which of its parts does.
   overflow: hidden;
-  background: var(--fcf-paper);
+  background: var(--fcf-surface);
   color: var(--fcf-ink);
-  font: 400 14px/1.45 var(--fcf-font-text);
+  font: 400 14px/1.45 var(--fcf-font);
+  font-stretch: 94%;
+  word-spacing: 0.05em;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
-// Headings name a part of a working screen; they are not display type. The display face is
-// kept for the name of the product.
 h1,
 h2,
 h3 {
+  @include display.section;
+
   margin: 0;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  line-height: 1.25;
 }
 
 h1 {
-  font-size: 1.2rem;
-}
+  @include display.face(72%);
 
-h2 {
-  font-size: 1rem;
-}
-
-h3 {
-  font-size: 0.94rem;
+  font-size: 2.1rem;
+  line-height: 1.1;
 }
 
 p {
@@ -63,9 +59,58 @@ a.to-entries {
   }
 }
 
-button {
+button,
+input,
+textarea {
   font: inherit;
+  word-spacing: inherit;
+}
+
+button {
   color: inherit;
+}
+
+// Ticked is a filled square, in every list and filter. How an entry stands (paid, still open) is
+// a quiet round mark, so that one is never taken for the other.
+input[type='checkbox'] {
+  display: inline-grid;
+  flex: none;
+  place-content: center;
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  border: 1.5px solid var(--fcf-ink-faint);
+  border-radius: 3px;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--fcf-brand);
+  }
+
+  &:checked,
+  &:indeterminate {
+    border-color: var(--fcf-brand);
+    background: var(--fcf-brand-fill);
+  }
+
+  &:checked::before {
+    width: 5px;
+    height: 9px;
+    margin-top: -2px;
+    border: solid var(--fcf-on-brand);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+    content: '';
+  }
+
+  &:indeterminate::before {
+    width: 9px;
+    height: 2px;
+    background: var(--fcf-on-brand);
+    content: '';
+  }
 }
 
 :focus-visible {
@@ -74,8 +119,8 @@ button {
 }
 
 ::selection {
-  background: var(--fcf-accent);
-  color: var(--fcf-on-accent);
+  background: var(--fcf-brand-fill);
+  color: var(--fcf-on-brand);
 }
 
 // Figures line up in columns everywhere money is shown.

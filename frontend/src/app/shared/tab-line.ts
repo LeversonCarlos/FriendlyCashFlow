@@ -38,28 +38,25 @@ const EDGE = 36;
     .edge {
       position: absolute;
       top: 0;
-      bottom: 1px;
+      bottom: 0;
       z-index: 1;
       display: flex;
       align-items: center;
       width: calc(var(--fcf-gutter) + 26px);
       padding: 0 8px;
       border: 0;
-      color: var(--fcf-ink-soft);
+      color: inherit;
       cursor: pointer;
-    }
-    .edge:hover {
-      color: var(--fcf-ink);
     }
     .edge.start {
       left: 0;
       justify-content: flex-start;
-      background: linear-gradient(to right, var(--fcf-surface) 62%, transparent);
+      background: linear-gradient(to right, var(--fcf-field) 62%, transparent);
     }
     .edge.end {
       right: 0;
       justify-content: flex-end;
-      background: linear-gradient(to left, var(--fcf-surface) 62%, transparent);
+      background: linear-gradient(to left, var(--fcf-field) 62%, transparent);
     }
 
     // A finger slides the line itself: there the edge only fades, to say there is more.

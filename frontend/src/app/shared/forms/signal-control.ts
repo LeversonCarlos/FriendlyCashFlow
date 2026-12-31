@@ -1,6 +1,17 @@
-import { Directive, booleanAttribute, computed, inject, input, model, signal } from '@angular/core';
+import {
+  Directive,
+  booleanAttribute,
+  computed,
+  effect,
+  inject,
+  input,
+  model,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { ControlValueAccessor, NgControl } from '@angular/forms';
 import { ErrorStateMatcher } from '@angular/material/core';
+import { MatInput } from '@angular/material/input';
 
 /**
  * The part every field of the application shares: it holds a value as a signal, works with
@@ -9,6 +20,7 @@ import { ErrorStateMatcher } from '@angular/material/core';
 @Directive()
 export abstract class SignalControl<T> implements ControlValueAccessor {
   private readonly control = inject(NgControl, { self: true, optional: true });
+  private readonly box = viewChild(MatInput);
   private readonly disabledByForm = signal(false);
 
   private changed: (value: T | null) => void = () => undefined;
@@ -30,6 +42,12 @@ export abstract class SignalControl<T> implements ControlValueAccessor {
 
   constructor() {
     if (this.control) this.control.valueAccessor = this;
+
+    // Material looks again at what is wrong only in fields with a form control of their own.
+    effect(() => {
+      this.error();
+      this.box()?.updateErrorState();
+    });
   }
 
   writeValue(value: T | null): void {

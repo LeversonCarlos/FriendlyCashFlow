@@ -1,0 +1,37 @@
+// The display face: Archivo drawn narrow and heavy, as the numbers of a wall calendar are. It is
+// for what names or counts something (a screen, a section, a day, a total); what is read is set
+// in the same family at its text width. The narrower it gets the closer the words come, so the
+// space between them is given back here.
+
+@mixin face($stretch: 74%, $weight: 750) {
+  font-weight: $weight;
+  font-stretch: $stretch;
+  letter-spacing: 0;
+  word-spacing: 0.13em;
+}
+
+// The heading of a section, which is the same on every screen, inside a list or over a form.
+@mixin section {
+  @include face;
+
+  font-size: 1.3rem;
+  line-height: 1.25;
+}
+
+// One size down: a group of lines inside a section.
+@mixin group {
+  @include face(76%);
+
+  font-size: 1.1rem;
+  line-height: 1.25;
+}
+
+// The number of a day, over or beside what happened on it.
+@mixin day {
+  @include face(68%);
+
+  color: var(--fcf-ink);
+  font-size: 2.1rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}

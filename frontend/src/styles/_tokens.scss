@@ -2,80 +2,100 @@
 
 // Design tokens. Every colour is a role, declared once for the light and the dark appearance.
 //
-// Palette: cool paper, blue-black ink, petrol as the brand and the yellow of an ipê in bloom
-// as the single accent, kept for what is selected. Chart series and status colours come from a
-// palette validated for colour-vision deficiency, in a fixed order (income first, expenses second).
+// The look is the one of a wall calendar: a field in the yellow of an ipê in bloom at the top of
+// every screen, the day as the largest thing on the sheet, and ink for all the rest. Each colour
+// says one thing, everywhere:
+//
+//   ipê     what can be touched, what is chosen, and what was spent
+//   green   what comes in
+//   red     a warning: a negative balance, a ceiling gone past, something late
+//
+// The categorical series come from a palette validated for colour-vision deficiency, in a fixed
+// order, against the surface of each appearance.
 
 :root {
   color-scheme: light dark;
 
-  --fcf-paper: light-dark(#f1f4f6, #0d1317);
-  --fcf-surface: light-dark(#ffffff, #151c22);
-  --fcf-surface-sunken: light-dark(#f6f8f9, #111920);
-  --fcf-surface-raised: light-dark(#ffffff, #1c262e);
-  --fcf-ink: light-dark(#13202a, #e7eef2);
-  --fcf-ink-soft: light-dark(#4d5c69, #a3b2be);
-  --fcf-ink-faint: light-dark(#768593, #74838f);
-  --fcf-line: light-dark(#dce2e7, #26323b);
-  --fcf-line-strong: light-dark(#b9c3cc, #3b4a56);
+  --fcf-surface: light-dark(#ffffff, #1b1a15);
+  --fcf-surface-sunken: light-dark(#f5f4f0, #27251e);
+  --fcf-surface-raised: light-dark(#ffffff, #2a2820);
+  --fcf-ink: light-dark(#1c1a12, #f2efe3);
+  --fcf-ink-soft: light-dark(#5e5b4f, #b5b1a0);
+  --fcf-ink-faint: light-dark(#726e5d, #9a9682);
+  --fcf-line: light-dark(#e7e5dc, #35332a);
+  --fcf-line-strong: light-dark(#bdb9a8, #5c5848);
 
-  --fcf-brand: light-dark(#0b5266, #7fcde2);
-  --fcf-brand-strong: light-dark(#073b4a, #b4e4f0);
-  --fcf-on-brand: light-dark(#ffffff, #05252e);
-  --fcf-brand-soft: light-dark(#e1eef2, #15303a);
+  // A line under the pointer.
+  --fcf-hover: color-mix(in srgb, var(--fcf-ink) 5%, transparent);
 
-  --fcf-accent: #f2b01e;
-  --fcf-on-accent: #2a1f00;
-  --fcf-accent-soft: light-dark(#fdf3d7, #3a2f10);
+  // The field: the band under the title of a screen, with its selectors, tabs and figures.
+  --fcf-field: light-dark(#f6b91b, #4b3b0c);
+  --fcf-field-ink: light-dark(#1c1a12, #fbe7b0);
+  --fcf-field-critical: light-dark(#8c1414, #ff9c8f);
+  --fcf-field-control: color-mix(in srgb, var(--fcf-field-ink) 12%, transparent);
+  --fcf-field-control-hover: color-mix(in srgb, var(--fcf-field-ink) 22%, transparent);
+  // A filter that is narrowing the screen and the tab in view: the opposite of the field.
+  --fcf-field-chosen: light-dark(#1c1a12, #f6c84a);
+  --fcf-on-field-chosen: light-dark(#ffffff, #1c1a12);
 
-  // Text that carries a meaning. Marks (bars, dots, icons) use the status colours below.
-  --fcf-income-ink: light-dark(#0a6a34, #62d18c);
+  // Ipê as something to touch. On white the yellow cannot be read as text: there the words and
+  // the edges take its ochre, and the yellow stays for what is filled.
+  --fcf-brand: light-dark(#7a5300, #f6c84a);
+  --fcf-brand-strong: light-dark(#5f4100, #f6d67d);
+  --fcf-brand-fill: light-dark(#f6b91b, #f6c84a);
+  --fcf-on-brand: #1c1a12;
+  --fcf-brand-soft: light-dark(#fdf0cc, #3a2f10);
+
+  // Text that carries a meaning. Marks (bars, dots, icons) use the colours below.
+  --fcf-income-ink: light-dark(#0c6b3a, #7fd3a0);
   --fcf-critical-ink: light-dark(#b42a2b, #f08a8a);
-  --fcf-warning-ink: light-dark(#8a5a00, #f3c24f);
+  --fcf-warning-ink: var(--fcf-brand-strong);
 
-  --fcf-good: #0aac23;
-  --fcf-warning: #fbb315;
-  --fcf-serious: #f18a59;
-  --fcf-critical: #dc3c3d;
-  --fcf-good-soft: light-dark(#e3f5e6, #12301a);
-  --fcf-warning-soft: light-dark(#fff3d6, #3a2e0e);
-  --fcf-critical-soft: light-dark(#fbe6e6, #3a1819);
+  // Money that comes in and money that goes out, wherever it is drawn.
+  --fcf-flow-in: light-dark(#2f8a57, #4fae7a);
+  --fcf-flow-out: light-dark(#b87c00, #d28e05);
 
-  --fcf-series-1: light-dark(#257de0, #338ced);
-  --fcf-series-2: light-dark(#f47230, #e76624);
-  --fcf-series-3: light-dark(#00b894, #00a888);
-  --fcf-series-4: light-dark(#f2a600, #d28e05);
-  --fcf-series-5: light-dark(#ee7fac, #e24d8b);
-  --fcf-series-6: light-dark(#008a17, #0aac23);
-  --fcf-series-7: light-dark(#6a4ce2, #9887ef);
-  --fcf-series-8: light-dark(#ec4647, #eb6263);
+  --fcf-good: light-dark(#2f8a57, #4fae7a);
+  --fcf-critical: light-dark(#d23536, #dc4a4b);
+  // Behind white words, on the one button that does what cannot be undone.
+  --fcf-critical-fill: #c23334;
+  --fcf-good-soft: light-dark(#e3f3e9, #16301f);
+  --fcf-warning-soft: var(--fcf-brand-soft);
+  --fcf-critical-soft: light-dark(#fbe6e6, #3a1a19);
 
-  --fcf-font-text: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --fcf-font-display: 'Bricolage Grotesque Variable', var(--fcf-font-text);
+  --fcf-series-1: light-dark(#b87c00, #d28e05);
+  --fcf-series-2: light-dark(#2a79b5, #3f8fc9);
+  --fcf-series-3: light-dark(#d4532d, #e0603a);
+  --fcf-series-4: light-dark(#14957d, #1fa58c);
+  --fcf-series-5: light-dark(#d9524e, #e86a66);
+  --fcf-series-6: light-dark(#6f5cd6, #9483e8);
+  --fcf-series-7: light-dark(#cc4680, #dd5a90);
+  --fcf-series-8: light-dark(#3b8632, #4f9f45);
 
-  --fcf-radius-control: 8px;
-  --fcf-radius-panel: 12px;
+  --fcf-font: 'Archivo Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --fcf-radius-control: 4px;
+  --fcf-radius-panel: 6px;
   --fcf-rail-width: 220px;
-  --fcf-page-width: 1180px;
   // Heights that repeat: the bar at the top of every screen and the controls that sit on it.
-  --fcf-head-height: 56px;
+  --fcf-head-height: 62px;
   --fcf-control-height: 36px;
   --fcf-gutter: 24px;
   // What floats over the page (dialogs, menus, lists of options, calendars) is told apart from
   // what is under it by an edge and by a shadow in two layers: a tight one that draws the
   // outline and a wide one that lifts it. On a dark page the shadow barely shows, so the edge
   // is lighter there.
-  --fcf-float-edge: light-dark(#aab6c1, #4d6070);
+  --fcf-float-edge: light-dark(#a39f8d, #5c5848);
   --fcf-shadow-float:
-    0 2px 6px -1px light-dark(rgb(19 32 42 / 16%), rgb(0 0 0 / 55%)),
-    0 18px 44px -10px light-dark(rgb(19 32 42 / 34%), rgb(0 0 0 / 85%));
-  --fcf-scrim: light-dark(rgb(19 32 42 / 42%), rgb(2 6 9 / 66%));
+    0 2px 6px -1px light-dark(rgb(28 26 18 / 16%), rgb(0 0 0 / 55%)),
+    0 18px 44px -10px light-dark(rgb(28 26 18 / 34%), rgb(0 0 0 / 85%));
+  --fcf-scrim: light-dark(rgb(28 26 18 / 42%), rgb(8 7 3 / 66%));
 }
 
 // A phone: tighter margins and a lower bar, so that the list gets the room.
 @include viewport.phone {
   :root {
-    --fcf-head-height: 48px;
+    --fcf-head-height: 50px;
     --fcf-gutter: 14px;
   }
 }

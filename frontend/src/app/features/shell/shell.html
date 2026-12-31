@@ -58,7 +58,7 @@
         class="who"
         type="button"
         matTooltipPosition="right"
-        [matTooltip]="(session.workspace()?.name ?? '') + ' · ' + (session.user()?.name ?? '')"
+        [matTooltip]="(session.workspace()?.name ?? '') + ', ' + (session.user()?.name ?? '')"
         [matTooltipDisabled]="!compact()"
         [attr.aria-label]="t('shell.account')"
         [matMenuTriggerFor]="accountMenu"
@@ -179,8 +179,10 @@
       <button
         mat-menu-item
         type="button"
-        [disabled]="workspace.current"
-        (click)="switchTo(workspace.id)"
+        role="menuitemradio"
+        [class.current]="workspace.current"
+        [attr.aria-checked]="workspace.current"
+        (click)="workspace.current || switchTo(workspace.id)"
       >
         <fcf-icon [name]="workspace.current ? 'check' : 'company'" />
         <span class="name">{{ workspace.name }}</span>

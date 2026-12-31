@@ -1,3 +1,4 @@
+@use 'styles/display';
 @use 'styles/viewport';
 
 .shell {
@@ -12,8 +13,8 @@
   left: 12px;
   z-index: 10;
   padding: 8px 14px;
-  border-radius: 8px;
-  background: var(--fcf-brand);
+  border-radius: var(--fcf-radius-control);
+  background: var(--fcf-brand-fill);
   color: var(--fcf-on-brand);
 
   &:focus {
@@ -26,10 +27,13 @@
   align-items: center;
   gap: 9px;
   color: inherit;
-  font-family: var(--fcf-font-display);
-  font-size: 0.98rem;
-  font-weight: 600;
   text-decoration: none;
+
+  .label {
+    @include display.face(76%);
+
+    font-size: 1.14rem;
+  }
   white-space: nowrap;
 }
 
@@ -39,7 +43,7 @@
   gap: 14px;
   min-height: 0;
   padding: 14px 10px 10px;
-  border-right: 1px solid var(--fcf-line);
+  background: var(--fcf-surface-sunken);
 
   .brand {
     min-width: 0;
@@ -52,7 +56,7 @@
     align-items: center;
     gap: 2px;
     padding-top: 8px;
-    border-top: 1px solid var(--fcf-line);
+    border-top: 1px solid var(--fcf-line-strong);
   }
 
   .fold {
@@ -63,7 +67,7 @@
     height: 32px;
     padding: 0;
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--fcf-radius-control);
     background: none;
     color: var(--fcf-ink-faint);
     cursor: pointer;
@@ -97,7 +101,7 @@
       height: 50px;
       padding: 0;
       border: 0;
-      border-radius: 8px;
+      border-radius: var(--fcf-radius-control);
       background: var(--fcf-surface-raised);
       color: var(--fcf-ink-soft);
       font-size: 0.74rem;
@@ -127,7 +131,7 @@
 
     & + .group {
       padding-top: 10px;
-      border-top: 1px solid var(--fcf-line);
+      border-top: 1px solid var(--fcf-line-strong);
     }
   }
 
@@ -138,7 +142,7 @@
     gap: 11px;
     height: 34px;
     padding: 0 10px;
-    border-radius: 7px;
+    border-radius: var(--fcf-radius-control);
     color: var(--fcf-ink-soft);
     text-decoration: none;
 
@@ -147,16 +151,10 @@
       color: var(--fcf-ink);
     }
 
-    // Where you are is said in the colour of the brand: a tinted line with a mark at its edge.
-    // The buttons that record something are outlined boxes; a place is never drawn as one.
+    // Where you are is in full ink, and heavier than the rest.
     &.current {
-      background: var(--fcf-brand-soft);
-      color: var(--fcf-brand-strong);
-      font-weight: 600;
-
-      fcf-icon {
-        color: var(--fcf-brand);
-      }
+      color: var(--fcf-ink);
+      font-weight: 750;
     }
   }
 }
@@ -238,7 +236,7 @@
   min-width: 0;
   padding: 6px 8px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--fcf-radius-control);
   background: none;
   color: inherit;
   cursor: pointer;
@@ -254,7 +252,7 @@
     place-items: center;
     width: 28px;
     height: 28px;
-    border-radius: 7px;
+    border-radius: var(--fcf-radius-control);
     background: var(--fcf-surface-raised);
     box-shadow: inset 0 0 0 1px var(--fcf-line-strong);
     color: var(--fcf-ink);
@@ -331,11 +329,12 @@ main {
 
 .role {
   margin-left: auto;
-  color: var(--fcf-ink-faint);
+  color: var(--fcf-ink-soft);
   font-size: 0.82rem;
 }
 
 [mat-menu-item].current {
+  background: var(--fcf-brand-soft);
   color: var(--fcf-brand-strong);
   font-weight: 600;
 
@@ -354,17 +353,18 @@ kbd {
   margin-left: auto;
   padding: 0 6px;
   border: 1px solid var(--fcf-line-strong);
-  border-radius: 5px;
+  border-radius: 3px;
   color: var(--fcf-ink-soft);
-  font: 500 0.75rem var(--fcf-font-text);
+  font: 500 0.75rem var(--fcf-font);
 }
 
+// What each kind of entry does with money, in the colours it has in the charts.
 .expense {
-  color: var(--fcf-critical-ink);
+  color: var(--fcf-flow-out);
 }
 
 .income {
-  color: var(--fcf-income-ink);
+  color: var(--fcf-flow-in);
 }
 
 // The line of the menu of a phone that says who is in and opens the account.
@@ -375,7 +375,7 @@ kbd {
     place-items: center;
     width: 24px;
     height: 24px;
-    border-radius: 6px;
+    border-radius: 3px;
     box-shadow: inset 0 0 0 1px var(--fcf-line-strong);
     font-size: 0.86rem;
     font-weight: 600;
@@ -446,8 +446,8 @@ kbd {
       justify-content: center;
       width: 44px;
       height: 44px;
-      border-radius: 14px;
-      background: var(--fcf-brand);
+      border-radius: var(--fcf-radius-control);
+      background: var(--fcf-brand-fill);
       color: var(--fcf-on-brand);
     }
   }

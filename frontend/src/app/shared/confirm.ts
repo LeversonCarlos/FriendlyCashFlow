@@ -17,7 +17,7 @@ interface Question {
   imports: [MatDialogModule, MatButtonModule],
   styles: `
     .destructive {
-      --mat-button-filled-container-color: var(--fcf-critical);
+      --mat-button-filled-container-color: var(--fcf-critical-fill);
       --mat-button-filled-label-text-color: #fff;
     }
   `,

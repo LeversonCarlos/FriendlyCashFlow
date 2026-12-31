@@ -1,31 +1,45 @@
 @use 'viewport';
 
-// What the reports share. Each report is its own component; they are laid out the same way:
-// a line of controls when it has choices, the figures that answer its question, the chart,
-// and the table with every number behind it.
+// What the reports share. Each report is its own component and is laid out the same way: the
+// figures that answer its question on the field, under the tabs, and then its sheet, with a line
+// of controls when it has choices, the chart, and the table with every number behind it.
 
 .report {
+  --gap: 18px;
+
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  width: min(100%, 1180px);
+  gap: var(--gap);
+  padding-top: 14px;
+
+  // The line that says the data is on the way takes no room: it runs right under the field, or
+  // between the controls and what they changed.
+  > fcf-load-state {
+    margin-top: calc(-1 * var(--gap));
+
+    &:first-child {
+      margin-block: -14px calc(14px - var(--gap));
+    }
+  }
+
+  > fcf-grouping:empty {
+    display: none;
+  }
+
+  // A heading already brings its own space above.
+  > .section-head {
+    margin-block: -8px -10px;
+  }
+
+  > fcf-load-state:first-child + .section-head {
+    margin-top: -14px;
+  }
 
   > .controls {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px 14px;
-  }
-
-  > .figures {
-    border-block: 1px solid var(--fcf-line);
-  }
-
-  // A report that starts with its figures has the line of the tabs right above them already.
-  > fcf-load-state:first-child + .figures,
-  > fcf-grouping:empty:first-child + fcf-load-state + .figures {
-    margin-top: -18px;
-    border-top: 0;
   }
 
   .chart {
@@ -49,16 +63,21 @@
     }
   }
 
-  // A category that opens into its subcategories.
+  // A category that opens into its subcategories. It is a name before it is a way in: in ink,
+  // and in the yellow once the pointer is on it.
   .drill {
     padding: 0;
     border: 0;
     background: none;
-    color: var(--fcf-brand-strong);
-    font: inherit;
+    color: inherit;
     font-weight: 500;
     text-align: left;
+    text-decoration-color: var(--fcf-line-strong);
     cursor: pointer;
+
+    &:hover {
+      color: var(--fcf-brand);
+    }
   }
 
   // The way into a category goes on from the choices, in their line while it fits. The first
@@ -73,10 +92,8 @@
     button {
       padding: 2px 6px;
       border: 0;
-      border-radius: 6px;
       background: none;
-      color: var(--fcf-brand-strong);
-      font: inherit;
+      color: var(--fcf-brand);
       cursor: pointer;
     }
 
@@ -105,7 +122,7 @@
   // taking what the figures leave and cut where it does not fit. The columns a phone has no
   // room for are marked `beyond-phone` where the table is written.
   @include viewport.phone {
-    gap: 14px;
+    --gap: 14px;
 
     .chart {
       height: 220px;
@@ -136,15 +153,14 @@
         flex: 0 0 auto;
       }
 
-      > select,
+      > fcf-choice,
       > fcf-grouping {
         flex: 1 1 0;
         min-width: 0;
       }
 
-      select {
-        width: 100%;
-        padding-inline: 8px 2px;
+      fcf-choice .bar-control {
+        padding-inline: 8px;
       }
     }
 
@@ -152,6 +168,11 @@
       th,
       td {
         padding: 8px 5px;
+      }
+
+      // The last column in sight ends where the line does.
+      :is(th, td):not(:has(~ :not(.beyond-phone, .wide-only))) {
+        padding-right: 0;
       }
 
       // A figure never breaks; what gives way is the heading above it and the name beside it.
@@ -186,7 +207,7 @@
       left: 0;
       z-index: 1;
       max-width: 38vw;
-      background: var(--fcf-paper);
+      background: var(--fcf-surface);
     }
   }
 

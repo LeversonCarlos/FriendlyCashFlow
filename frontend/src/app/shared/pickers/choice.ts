@@ -34,6 +34,13 @@ export function injectChoices(): <T>(pairs: readonly (readonly [T, string])[]) =
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MatMenuModule, Icon],
   styles: `
+    .bar-control {
+      width: 100%;
+    }
+    .chevron,
+    .tick {
+      margin-left: auto;
+    }
     .tick {
       color: var(--fcf-brand);
 
@@ -63,8 +70,8 @@ export function injectChoices(): <T>(pairs: readonly (readonly [T, string])[]) =
           [attr.aria-checked]="option.value === value()"
           (click)="value.set(option.value)"
         >
-          <fcf-icon class="tick" name="check" [size]="16" [class.off]="option.value !== value()" />
           <span>{{ option.text }}</span>
+          <fcf-icon class="tick" name="check" [size]="16" [class.off]="option.value !== value()" />
         </button>
       }
     </mat-menu>

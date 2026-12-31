@@ -14,10 +14,13 @@ import { Icon } from './icon';
   styles: `
     :host {
       display: block;
-      min-height: 4px;
+      position: relative;
     }
+    // On the way it takes no room: what is under it does not move when the data arrives.
     mat-progress-bar {
-      border-radius: 2px;
+      position: absolute;
+      z-index: 2;
+      inset: 0 0 auto;
     }
   `,
   template: `

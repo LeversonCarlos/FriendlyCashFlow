@@ -55,7 +55,7 @@ import { PickerOption, fold, matching } from './option';
       white-space: nowrap;
     }
     .hint {
-      color: var(--fcf-ink-faint);
+      color: var(--fcf-ink-soft);
       font-size: 0.86rem;
       font-variant-numeric: tabular-nums;
     }
@@ -65,6 +65,11 @@ import { PickerOption, fold, matching } from './option';
     fcf-icon[matIconPrefix] {
       margin: 0 8px 0 12px;
       color: var(--fcf-ink-soft);
+    }
+    .chevron {
+      margin: 0 12px 0 4px;
+      color: var(--fcf-ink-faint);
+      pointer-events: none;
     }
   `,
   template: `
@@ -100,6 +105,8 @@ import { PickerOption, fold, matching } from './option';
         >
           <fcf-icon name="close" [size]="16" />
         </button>
+      } @else {
+        <fcf-icon matIconSuffix class="chevron" name="chevron-down" [size]="14" />
       }
       <mat-autocomplete
         #panel
@@ -195,6 +202,12 @@ export class OptionPicker {
       this.control();
       const text = this.selected()?.text ?? '';
       untracked(() => this.show(text));
+    });
+
+    // Material looks again at what is wrong only in fields with a form control of their own.
+    effect(() => {
+      this.error();
+      this.control()?.updateErrorState();
     });
   }
 
