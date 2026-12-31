@@ -3,19 +3,28 @@
     <h1>{{ t('accounts.title') }}</h1>
   </header>
 
+  @if (groups().length > 1) {
+    <section class="screen-strip figures one-line" [attr.aria-label]="t('accounts.title')">
+      <div class="figure">
+        <span class="label">{{ t('accounts.total') }}</span>
+        <span class="value num" [class.critical]="total() < 0">{{ fmt.money(total()) }}</span>
+      </div>
+    </section>
+  }
+
   <div class="screen-body padded">
-    <div class="page">
-      @for (group of groups(); track group.type) {
-        <section class="panel group">
-          <div class="panel-head">
-            <h2>
-              <fcf-icon class="type-icon" [name]="icons[group.type]" />
-              {{ t('accountTypes.' + group.type) }}
-            </h2>
-            <span class="num total" [class.critical]="group.balance < 0">{{
-              fmt.money(group.balance)
-            }}</span>
-            @if (session.canEdit()) {
+    @for (group of groups(); track group.type) {
+      <section class="section">
+        <div class="section-head">
+          <h2>
+            <fcf-icon [name]="icons[group.type]" />
+            {{ t('accountTypes.' + group.type) }}
+          </h2>
+          <strong class="num" [class.critical]="group.balance < 0">{{
+            fmt.money(group.balance)
+          }}</strong>
+          @if (session.canEdit()) {
+            <div class="end">
               <button
                 matButton
                 type="button"
@@ -25,95 +34,87 @@
               >
                 <fcf-icon name="plus" [size]="18" /> {{ t('accounts.newShort') }}
               </button>
-            }
-          </div>
-          <ul class="list">
-            @for (account of group.accounts; track account.id) {
-              <li
-                [class.inactive]="!account.active"
-                [class.opens]="session.canEdit()"
-                (click)="open(account)"
-              >
-                <div class="grow">
-                  @if (session.canEdit()) {
-                    <button type="button" class="title open">{{ account.text }}</button>
-                  } @else {
-                    <span class="title">{{ account.text }}</span>
-                  }
-                  <div class="sub meta">
-                    @if (account.entryCount > 0) {
-                      <!-- The one place of the line that does not open its form. -->
-                      <a
-                        class="to-entries beyond-phone"
-                        [routerLink]="search"
-                        [queryParams]="entriesOf(account)"
-                        (click)="$event.stopPropagation()"
-                        >{{ t('accounts.entryCount', { count: account.entryCount }) }}</a
-                      >
-                    } @else {
-                      <span class="beyond-phone">{{
-                        t('accounts.entryCount', { count: account.entryCount })
-                      }}</span>
-                    }
-                    @if (account.type === 'creditCard' && account.dueDay) {
-                      <span>{{ t('accounts.dueDayNote', { day: account.dueDay }) }}</span>
-                    }
-                    @if (!account.active) {
-                      <span class="tag">{{ t('accounts.inactive') }}</span>
-                    }
-                  </div>
-                </div>
-                <div class="amounts">
-                  <span class="num" [class.critical]="account.balance < 0">{{
-                    fmt.money(account.balance)
-                  }}</span>
-                  @if (account.pending) {
-                    <span class="num sub" [matTooltip]="t('accounts.pendingTooltip')">{{
-                      fmt.signed(account.pending)
-                    }}</span>
-                  }
-                </div>
-                @if (session.canEdit()) {
-                  <fcf-row-actions
-                    [actions]="actions"
-                    [about]="account.text"
-                    (chosen)="remove(account)"
-                  />
-                }
-              </li>
-            }
-          </ul>
-        </section>
-      } @empty {
-        @if (catalog.loaded()) {
-          <section class="panel empty">
-            <fcf-icon name="wallet" [size]="30" />
-            <h3>{{ t('accounts.emptyTitle') }}</h3>
-            <p>{{ t('accounts.empty') }}</p>
-            @if (session.canEdit()) {
-              <button matButton="filled" type="button" class="beyond-phone" (click)="edit()">
-                <fcf-icon name="plus" [size]="18" /> {{ t('accounts.new') }}
-              </button>
-            }
-          </section>
-        }
-      }
-
-      <!-- Where the list ends: what the accounts in use add up to, and the way to the others. -->
-      @if (groups().length > 1 || hasInactive()) {
-        <div class="closing">
-          @if (groups().length > 1) {
-            <span class="muted">
-              {{ t('accounts.total') }} <strong class="num">{{ fmt.money(total()) }}</strong>
-            </span>
-          }
-          @if (hasInactive()) {
-            <button matButton type="button" (click)="showInactive.set(!showInactive())">
-              {{ t(showInactive() ? 'accounts.hideInactive' : 'accounts.showInactive') }}
-            </button>
+            </div>
           }
         </div>
+        <ul class="list">
+          @for (account of group.accounts; track account.id) {
+            <li
+              [class.inactive]="!account.active"
+              [class.opens]="session.canEdit()"
+              (click)="open(account)"
+            >
+              <div class="grow">
+                @if (session.canEdit()) {
+                  <button type="button" class="title open">{{ account.text }}</button>
+                } @else {
+                  <span class="title">{{ account.text }}</span>
+                }
+                <div class="sub meta">
+                  @if (account.entryCount > 0) {
+                    <!-- The one place of the line that does not open its form. -->
+                    <a
+                      class="to-entries beyond-phone"
+                      [routerLink]="search"
+                      [queryParams]="entriesOf(account)"
+                      (click)="$event.stopPropagation()"
+                      >{{ t('accounts.entryCount', { count: account.entryCount }) }}</a
+                    >
+                  } @else {
+                    <span class="beyond-phone">{{
+                      t('accounts.entryCount', { count: account.entryCount })
+                    }}</span>
+                  }
+                  @if (account.type === 'creditCard' && account.dueDay) {
+                    <span>{{ t('accounts.dueDayNote', { day: account.dueDay }) }}</span>
+                  }
+                  @if (!account.active) {
+                    <span class="tag">{{ t('accounts.inactive') }}</span>
+                  }
+                </div>
+              </div>
+              <div class="amounts">
+                <span class="num" [class.critical]="account.balance < 0">{{
+                  fmt.money(account.balance)
+                }}</span>
+                @if (account.pending) {
+                  <span class="num sub" [matTooltip]="t('accounts.pendingTooltip')">{{
+                    fmt.signed(account.pending)
+                  }}</span>
+                }
+              </div>
+              @if (session.canEdit()) {
+                <fcf-row-actions
+                  class="end"
+                  [actions]="actions"
+                  [about]="account.text"
+                  (chosen)="remove(account)"
+                />
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    } @empty {
+      @if (catalog.loaded()) {
+        <section class="empty">
+          <fcf-icon name="wallet" [size]="30" />
+          <h3>{{ t('accounts.emptyTitle') }}</h3>
+          <p>{{ t('accounts.empty') }}</p>
+          @if (session.canEdit()) {
+            <button matButton="filled" type="button" class="beyond-phone" (click)="edit()">
+              <fcf-icon name="plus" [size]="18" /> {{ t('accounts.new') }}
+            </button>
+          }
+        </section>
       }
-    </div>
+    }
+
+    <!-- Where the list ends: the way to the accounts out of use. -->
+    @if (hasInactive()) {
+      <button matButton type="button" class="others" (click)="showInactive.set(!showInactive())">
+        {{ t(showInactive() ? 'accounts.hideInactive' : 'accounts.showInactive') }}
+      </button>
+    }
   </div>
 </div>

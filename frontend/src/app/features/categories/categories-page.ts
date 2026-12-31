@@ -33,7 +33,7 @@ import { CategoryDialog, CategoryDraft } from './category-dialog';
     .columns {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 16px;
+      gap: 0 40px;
       align-items: start;
     }
     @include viewport.medium-down {
@@ -49,39 +49,29 @@ import { CategoryDialog, CategoryDraft } from './category-dialog';
         flex-direction: column;
         overflow: hidden;
       }
-      .page {
-        display: flex;
-        flex: 1;
-        flex-direction: column;
-        min-height: 0;
-      }
       .columns {
         flex: 1;
         grid-template-rows: minmax(0, 1fr);
         min-height: 0;
       }
-      .panel {
+      .section {
         display: flex;
         flex-direction: column;
         max-height: 100%;
-        overflow: hidden;
+        margin-bottom: 0;
       }
-      .panel-head {
+      .section-head {
         flex: none;
-        padding-bottom: 8px;
-        border-bottom: 1px solid var(--fcf-line);
       }
       .list {
         flex: 1;
         min-height: 0;
         overflow-y: auto;
-        scrollbar-gutter: stable;
       }
     }
     .list > li {
-      min-height: 46px;
+      min-height: 44px;
       padding-block: 3px;
-      padding-right: 6px;
     }
     // Each level steps in, with a rule down the side tying children to their parent.
     .name {

@@ -47,9 +47,9 @@ function found<T extends Findable>(items: T[], typed: string): T[] {
 }
 
 /**
- * What repeats, a card for each kind: fixed bills with no end and the bills that could be one
+ * What repeats, a list for each kind: fixed bills with no end and the bills that could be one
  * on one side, purchases paid in installments and the series that are over on the other. Every
- * card has the same head and scrolls by itself. A line opens its series.
+ * list has the same head and scrolls by itself. A line opens its series.
  */
 @Component({
   selector: 'fcf-recurrences-page',
@@ -59,12 +59,12 @@ function found<T extends Findable>(items: T[], typed: string): T[] {
   styles: `
     @use 'styles/viewport';
 
-    // Two columns of cards where the window has room for them.
+    // Two columns of lists where the window has room for them.
     .board,
     .column {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
-      gap: 16px;
+      gap: 0 40px;
       align-items: start;
     }
     @include viewport.beyond-medium {
@@ -108,6 +108,11 @@ function found<T extends Findable>(items: T[], typed: string): T[] {
       flex-direction: row;
       align-items: center;
       gap: 8px;
+
+      // The words of the button end where the list does.
+      button {
+        margin-right: -12px;
+      }
 
       @include viewport.phone {
         flex-direction: column;

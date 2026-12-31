@@ -100,105 +100,103 @@
   </ng-template>
 
   <div class="screen-body padded">
-    <div class="page">
-      <fcf-load-state [of]="series" (retry)="reload()" />
+    <fcf-load-state [of]="series" (retry)="reload()" />
 
-      @if (series.value()) {
-        @if (hasFixed() || hasInstallments()) {
-          <!-- Fixed bills and what could be one on one side, installments and what is over on the other. -->
-          <div class="board" [class.two]="hasFixed() && hasInstallments()">
-            @if (hasFixed()) {
-              <div class="column">
-                @if (fixed().length > 0) {
-                  <fcf-list-card
-                    [title]="t('recurrences.fixedTitle')"
-                    [count]="fixedShown().length"
-                    [searchable]="fixed().length > searchFrom"
-                    [(open)]="fixedOpen"
-                    [(search)]="fixedSearch"
-                  >
-                    <ul class="list">
-                      @for (item of fixedShown(); track item.id) {
-                        <ng-container *ngTemplateOutlet="line; context: { $implicit: item }" />
-                      }
-                    </ul>
-                  </fcf-list-card>
-                }
-
-                @if (suggestions().length > 0) {
-                  <fcf-list-card
-                    [title]="t('recurrences.suggest.title')"
-                    [count]="suggestionsShown().length"
-                    [searchable]="suggestions().length > searchFrom"
-                    [(open)]="suggestionsOpen"
-                    [(search)]="suggestionsSearch"
-                  >
-                    <ul class="list">
-                      @for (bill of suggestionsShown(); track bill.patternId) {
-                        <ng-container *ngTemplateOutlet="offer; context: { $implicit: bill }" />
-                      }
-                    </ul>
-                  </fcf-list-card>
-                }
-              </div>
-            }
-
-            @if (hasInstallments()) {
-              <div class="column">
-                @if (installments().length > 0) {
-                  <fcf-list-card
-                    [title]="t('recurrences.installmentsTitle')"
-                    [count]="installmentsShown().length"
-                    [searchable]="installments().length > searchFrom"
-                    [(open)]="installmentsOpen"
-                    [(search)]="installmentsSearch"
-                  >
-                    <ul class="list">
-                      @for (item of installmentsShown(); track item.id) {
-                        <ng-container *ngTemplateOutlet="line; context: { $implicit: item }" />
-                      }
-                    </ul>
-                  </fcf-list-card>
-                }
-
-                <!-- What is over is history: closed until asked for, a page at a time. -->
-                @if (hasEnded()) {
-                  <fcf-list-card
-                    [title]="t('recurrences.endedTitle')"
-                    [count]="endedTotal()"
-                    [(open)]="endedOpen"
-                    [(search)]="endedSearch"
-                  >
-                    <ul class="list">
-                      @for (item of ended(); track item.id) {
-                        <ng-container *ngTemplateOutlet="line; context: { $implicit: item }" />
-                      }
-                    </ul>
-                    @if (ended().length < endedTotal()) {
-                      <div class="more">
-                        <button
-                          matButton
-                          type="button"
-                          [disabled]="loadingMore()"
-                          (click)="moreEnded()"
-                        >
-                          {{ t('common.showMore') }}
-                        </button>
-                      </div>
+    @if (series.value()) {
+      @if (hasFixed() || hasInstallments()) {
+        <!-- Fixed bills and what could be one on one side, installments and what is over on the other. -->
+        <div class="board" [class.two]="hasFixed() && hasInstallments()">
+          @if (hasFixed()) {
+            <div class="column">
+              @if (fixed().length > 0) {
+                <fcf-list-card
+                  [title]="t('recurrences.fixedTitle')"
+                  [count]="fixedShown().length"
+                  [searchable]="fixed().length > searchFrom"
+                  [(open)]="fixedOpen"
+                  [(search)]="fixedSearch"
+                >
+                  <ul class="list">
+                    @for (item of fixedShown(); track item.id) {
+                      <ng-container *ngTemplateOutlet="line; context: { $implicit: item }" />
                     }
-                  </fcf-list-card>
-                }
-              </div>
-            }
-          </div>
-        } @else if (!series.loading()) {
-          <section class="panel empty">
-            <fcf-icon name="recurrence" [size]="30" />
-            <h3>{{ t('recurrences.emptyTitle') }}</h3>
-            <p>{{ t('recurrences.empty') }}</p>
-          </section>
-        }
+                  </ul>
+                </fcf-list-card>
+              }
+
+              @if (suggestions().length > 0) {
+                <fcf-list-card
+                  [title]="t('recurrences.suggest.title')"
+                  [count]="suggestionsShown().length"
+                  [searchable]="suggestions().length > searchFrom"
+                  [(open)]="suggestionsOpen"
+                  [(search)]="suggestionsSearch"
+                >
+                  <ul class="list">
+                    @for (bill of suggestionsShown(); track bill.patternId) {
+                      <ng-container *ngTemplateOutlet="offer; context: { $implicit: bill }" />
+                    }
+                  </ul>
+                </fcf-list-card>
+              }
+            </div>
+          }
+
+          @if (hasInstallments()) {
+            <div class="column">
+              @if (installments().length > 0) {
+                <fcf-list-card
+                  [title]="t('recurrences.installmentsTitle')"
+                  [count]="installmentsShown().length"
+                  [searchable]="installments().length > searchFrom"
+                  [(open)]="installmentsOpen"
+                  [(search)]="installmentsSearch"
+                >
+                  <ul class="list">
+                    @for (item of installmentsShown(); track item.id) {
+                      <ng-container *ngTemplateOutlet="line; context: { $implicit: item }" />
+                    }
+                  </ul>
+                </fcf-list-card>
+              }
+
+              <!-- What is over is history: closed until asked for, a page at a time. -->
+              @if (hasEnded()) {
+                <fcf-list-card
+                  [title]="t('recurrences.endedTitle')"
+                  [count]="endedTotal()"
+                  [(open)]="endedOpen"
+                  [(search)]="endedSearch"
+                >
+                  <ul class="list">
+                    @for (item of ended(); track item.id) {
+                      <ng-container *ngTemplateOutlet="line; context: { $implicit: item }" />
+                    }
+                  </ul>
+                  @if (ended().length < endedTotal()) {
+                    <div class="more">
+                      <button
+                        matButton
+                        type="button"
+                        [disabled]="loadingMore()"
+                        (click)="moreEnded()"
+                      >
+                        {{ t('common.showMore') }}
+                      </button>
+                    </div>
+                  }
+                </fcf-list-card>
+              }
+            </div>
+          }
+        </div>
+      } @else if (!series.loading()) {
+        <section class="empty">
+          <fcf-icon name="recurrence" [size]="30" />
+          <h3>{{ t('recurrences.emptyTitle') }}</h3>
+          <p>{{ t('recurrences.empty') }}</p>
+        </section>
       }
-    </div>
+    }
   </div>
 </div>

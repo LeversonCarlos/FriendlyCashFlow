@@ -26,11 +26,36 @@ import { ACCOUNT_ICON, ACCOUNT_TYPES } from '../../shared/account-types';
   imports: [RouterLink, MatButtonModule, MatTooltipModule, TranslocoDirective, Icon, RowActions],
   templateUrl: './accounts-page.html',
   styles: `
-    .group {
-      margin-bottom: 16px;
+    @use 'styles/viewport';
+
+    // What ends a line, in the heading of a group (a new account) and in each account (take it
+    // away), has one width: the amounts before it share their right edge.
+    .end {
+      display: flex;
+      flex: none;
+      align-items: center;
+      align-self: center;
+      justify-content: flex-end;
+      width: 76px;
+      margin-block: -8px;
+
+      .mat-mdc-button-base {
+        flex: none;
+        margin-right: -12px;
+      }
+
+      @include viewport.phone {
+        width: 28px;
+      }
     }
-    .type-icon {
-      color: var(--fcf-ink-soft);
+    fcf-row-actions.end {
+      margin-right: -8px;
+      padding-left: 8px;
+      box-sizing: content-box;
+
+      .mat-mdc-button-base {
+        margin-right: 0;
+      }
     }
     .inactive .title {
       color: var(--fcf-ink-soft);
@@ -41,30 +66,8 @@ import { ACCOUNT_ICON, ACCOUNT_TYPES } from '../../shared/account-types';
       align-items: flex-end;
       line-height: 1.3;
     }
-    .list a.title {
-      color: inherit;
-      text-decoration: none;
-    }
-    .list a.title:hover {
-      text-decoration: underline;
-    }
-    // The last line: the sum at one end, the accounts out of use at the other.
-    .closing {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 4px 16px;
-    }
-    .total {
-      font-family: var(--fcf-font-display);
-      font-weight: 600;
-    }
-    .panel-head {
-      align-items: center;
-    }
-    .panel-head h2 {
-      margin-right: auto;
+    .others {
+      margin-left: -12px;
     }
   `,
 })
