@@ -137,7 +137,7 @@
     "showInactive": "Show accounts out of use",
     "entryCount": "Entries: {{count}}",
     "pendingTooltip": "Still to pay and to receive in this account",
-    "total": "In use:",
+    "total": "In use",
     "saved": "Account saved",
     "deleted": "Account deleted",
     "emptyTitle": "No accounts yet",
@@ -344,7 +344,9 @@
     "title": "Budget",
     "spent": "Spent",
     "ceiling": "Ceiling",
-    "ofCeiling": "of {{value}} planned",
+    "planned": "Planned",
+    "leftTotal": "Left",
+    "overTotal": "Over the ceiling",
     "left": "{{value}} left",
     "over": "{{value}} over the ceiling",
     "average": "12-month average: {{value}}",
@@ -540,7 +542,6 @@
     "countInactive": "Count in totals, charts and indicators"
   },
   "tokens": {
-    "title": "API tokens",
     "openDocs": "Open the API documentation",
     "newTitle": "New token",
     "name": "What it is for",
@@ -840,11 +841,7 @@
     "startImport": "Import a spreadsheet",
     "startEntry": "Record an expense",
     "endOfMonth": "End of month",
-    "ahead": "Next 30 days",
-    "aheadHint": "Balance of the accounts day by day over the next 30 days, if everything open is settled on its due date",
-    "aheadBalance": "Expected balance",
-    "lowest": "Lowest balance",
-    "lowestOn": "Lowest balance: {{value}} on {{date}}",
+    "dayBalance": "Balance of the day",
     "seeAll": "See all {{count}}",
     "invoiceOf": "{{card}} invoice",
     "purchases": "{{count}} purchases",
@@ -976,7 +973,6 @@
     "pickMonthAndYear": "Choose the month and the year"
   },
   "assistant": {
-    "title": "Artificial intelligence",
     "inUse": "In use in this workspace",
     "inUseShared": "In use, set by whoever runs this installation",
     "sentTo": "The text goes to",

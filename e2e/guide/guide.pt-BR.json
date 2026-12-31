@@ -24,11 +24,11 @@
       "title": "Início",
       "screens": ["inicio", "menu-recolhido"],
       "text": [
-        "A primeira tela é sempre hoje, e responde sem rolar: como está o mês (receitas, despesas e resultado), o que está vencido ou vence nos próximos 30 dias, quanto há em cada conta hoje e no fim do mês, e para onde o saldo vai nos próximos 30 dias se tudo for pago.",
+        "A primeira tela é sempre hoje, e responde sem rolar: como está o mês (receitas, despesas e resultado), o que está vencido ou vence nos próximos 30 dias, com quanto o saldo termina em cada um desses dias, e quanto há em cada conta hoje e no fim do mês.",
         "Clicar em uma linha abre o lançamento, onde o pagamento é registrado com a sua data. Clicar em uma conta abre os lançamentos dela; em um cartão, a fatura."
       ],
       "points": [
-        "O gráfico dos próximos 30 dias parte do saldo de hoje e desce ou sobe a cada conta a pagar ou a receber; o menor saldo do período fica escrito acima dele.",
+        "O saldo do dia, no fim da linha, é o que sobra depois do que vence até ali; se ficar negativo, aparece em vermelho.",
         "O menu lateral recolhe para uma coluna de ícones pelo botão ao lado do nome; com ele recolhido, passar o mouse em um ícone diz o que ele faz. A escolha fica guardada.",
         "Preferências, espaço, tokens, inteligência artificial e auditoria ficam no menu do nome, no rodapé do menu lateral."
       ]

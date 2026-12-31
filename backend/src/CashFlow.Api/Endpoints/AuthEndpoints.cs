@@ -10,7 +10,6 @@ public sealed record LoginRequest(string Email, string Password);
 public sealed record UpdateProfileRequest(string Name);
 public sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword);
 
-/// <summary>An open session. <c>AccessToken</c> is the bearer token for the next requests; the page keeps it in memory only.</summary>
 public sealed record SessionResponse(string AccessToken, DateTime ExpiresAt, MeDto User);
 
 /// <param name="AllowRegistration">Whether this installation takes new accounts.</param>
@@ -20,17 +19,16 @@ internal static class AuthEndpoints
 {
    public static void MapAuth(this RouteGroupBuilder api)
    {
-      // The tight limit is for what takes a password. Renewing a session happens at every page load and
-      // needs a cookie nobody can guess, so it stays under the general limit.
+      // The strict limit is for passwords only: the session is renewed on every page load.
       var auth = api.MapGroup("/auth").WithTags("Auth");
 
       auth.MapGet("/options", (IOptions<AuthOptions> options) => new AuthOptionsResponse(options.Value.AllowRegistration))
-         .WithSummary("What the sign-in screen needs to know before anyone signs in");
+         .WithSummary("Public settings of the sign-in screen");
 
       auth.MapPost("/register", async (RegisterRequest body, IDispatcher dispatcher, SessionCookie cookie, CancellationToken ct) =>
             cookie.Open(await dispatcher.Send(new RegisterCommand(body.Name, body.Email, body.Password), ct)))
          .RequireRateLimiting(RateLimits.Auth)
-         .WithSummary("Create an account, with a workspace ready to use, and sign in");
+         .WithSummary("Create an account with a workspace, and sign in");
 
       auth.MapPost("/login", async (LoginRequest body, IDispatcher dispatcher, SessionCookie cookie, CancellationToken ct) =>
             cookie.Open(await dispatcher.Send(new LoginCommand(body.Email, body.Password), ct)))
@@ -55,7 +53,7 @@ internal static class AuthEndpoints
       var me = api.MapGroup("/me").WithTags("Auth");
 
       me.MapGet("", (IDispatcher dispatcher, CancellationToken ct) => dispatcher.Send(new GetMeQuery(), ct))
-         .WithSummary("Who is calling, on which workspace and with which permissions");
+         .WithSummary("Current user, workspace and permissions");
 
       me.MapPut("", (UpdateProfileRequest body, IDispatcher dispatcher, CancellationToken ct) =>
             dispatcher.Send(new UpdateProfileCommand(body.Name), ct))
@@ -71,10 +69,6 @@ internal static class AuthEndpoints
    }
 }
 
-/// <summary>
-/// Keeps the refresh token out of reach of scripts: it travels only in an HttpOnly, SameSite=Strict
-/// cookie restricted to the authentication routes. The page holds just the short-lived access token.
-/// </summary>
 internal sealed class SessionCookie(IHttpContextAccessor accessor, IOptions<AuthOptions> options)
 {
    private const string Name = "fcf_refresh";

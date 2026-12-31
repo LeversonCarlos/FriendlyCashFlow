@@ -15,7 +15,6 @@ import { MoneyInput } from '../../shared/money-input';
 import { CategoryPicker } from '../../shared/pickers/ledger-pickers';
 import { WEEK, dayNames, daysText } from './week-days';
 
-/** The rule that answers for a line of the statement: the first one that is for its value and its day. */
 export function ruleFor(rules: readonly StatementRule[], line: StatementLine): number {
   const value = Math.abs(line.amount);
   const day = fromIso(line.date).getDay();
@@ -27,10 +26,6 @@ export function ruleFor(rules: readonly StatementRule[], line: StatementLine): n
   );
 }
 
-/**
- * What a description of the statement means, one rule per line, changed right there. The rule
- * that answers for the line being looked at is the one with the outline.
- */
 @Component({
   selector: 'fcf-statement-rules',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -56,9 +51,7 @@ export class StatementRules {
   readonly rules = model.required<StatementRule[]>();
   readonly line = input.required<StatementLine>();
   readonly type = input.required<EntryType>();
-  /** What a new rule starts with: the description and the category of the entry. */
   readonly start = input.required<Pick<StatementRule, 'text' | 'categoryId'>>();
-  /** What is wrong with a rule, by its position. */
   readonly errorOf = input<(index: number) => string | null>(() => null);
 
   protected readonly week = WEEK;
@@ -67,7 +60,6 @@ export class StatementRules {
 
   protected readonly inUse = computed(() => ruleFor(this.rules(), this.line()));
 
-  /** The days of a rule in the few words its field has room for. */
   protected daysOf({ days }: StatementRule): string {
     if (days.length === WEEK.length) return this.i18n.translate('cards.rules.everyDay');
     return daysText(days, this.shortNames(), (from, to) =>
@@ -81,7 +73,6 @@ export class StatementRules {
     );
   }
 
-  /** A description used before brings its category, as it does in the form of an entry. */
   protected take(index: number, suggestion: PatternSuggestion): void {
     this.change(index, { text: suggestion.text, categoryId: suggestion.categoryId });
   }

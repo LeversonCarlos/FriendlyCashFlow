@@ -20,12 +20,12 @@ import { Chart } from '../../shared/charts/chart';
 import { Icon } from '../../shared/icon';
 import { LoadState } from '../../shared/load-state';
 import { ReportCharts } from './report-charts';
+import { ReportFigures } from './report-figures';
 
-/** What there is: the balance over time, in which accounts it is, and what the invested part paid. */
 @Component({
   selector: 'fcf-net-worth-report',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoDirective, Chart, Icon, LoadState],
+  imports: [TranslocoDirective, Chart, Icon, LoadState, ReportFigures],
   styles: `
     .group td {
       font-weight: 600;
@@ -44,20 +44,22 @@ import { ReportCharts } from './report-charts';
     <div class="report" *transloco="let t">
       <fcf-load-state [of]="data" (retry)="load()" />
       @if (data.value(); as r) {
-        <section class="figures one-line">
-          <div class="figure half">
-            <span class="label">{{ t('reports.balanceNow') }}</span>
-            <span class="value" [class.critical]="(latest()?.balance ?? 0) < 0">
-              {{ fmt.tight(latest()?.balance) }}
-            </span>
-          </div>
-          <div class="figure half">
-            <span class="label">{{ t('reports.changeInPeriod') }}</span>
-            <span class="value" [class.income]="r.change > 0" [class.critical]="r.change < 0">
-              {{ fmt.tightSigned(r.change) }}
-            </span>
-          </div>
-        </section>
+        <ng-template fcfReportFigures>
+          <section class="screen-strip figures one-line">
+            <div class="figure half">
+              <span class="label">{{ t('reports.balanceNow') }}</span>
+              <span class="value" [class.critical]="(latest()?.balance ?? 0) < 0">
+                {{ fmt.tight(latest()?.balance) }}
+              </span>
+            </div>
+            <div class="figure half">
+              <span class="label">{{ t('reports.changeInPeriod') }}</span>
+              <span class="value num" [class.critical]="r.change < 0">
+                {{ fmt.tightSigned(r.change) }}
+              </span>
+            </div>
+          </section>
+        </ng-template>
 
         <fcf-chart [options]="chart()" [label]="t('reports.balanceOverTime')" />
 
@@ -106,7 +108,7 @@ import { ReportCharts } from './report-charts';
 
       @if (yields.value(); as y) {
         @if (y.accounts.length > 0) {
-          <h2>{{ t('reports.yieldTitle') }}</h2>
+          <h2 class="section-head">{{ t('reports.yieldTitle') }}</h2>
           <div class="table-scroll">
             <table class="data">
               <thead>
@@ -157,7 +159,6 @@ export class NetWorthReport {
 
   protected readonly latest = computed(() => this.data.value()?.months.at(-1) ?? null);
 
-  /** The accounts under their type, as on the home screen, each type with its total. */
   protected readonly groups = computed(() => {
     const accounts = this.data.value()?.accounts ?? [];
     const sum = (list: typeof accounts, of: 'opening' | 'balance') =>
@@ -183,7 +184,7 @@ export class NetWorthReport {
         {
           name: this.translator.text('reports.balance'),
           values: months.map((month) => month.balance),
-          color: 2,
+          color: 'ink',
         },
       ],
     );

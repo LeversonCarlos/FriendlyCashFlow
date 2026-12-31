@@ -10,13 +10,10 @@ namespace CashFlow.Application.Workspaces;
 
 public sealed record MemberDto(string UserId, string Name, string Email, WorkspaceRole Role, bool You);
 
-/// <summary>People who share the current workspace.</summary>
-/// <remarks>Names and e-mail addresses are not ledger data: a program holding a token has no use for them.</remarks>
+/// <summary>Names and e-mail addresses are not available to tokens.</summary>
 [InteractiveOnly]
 public sealed record ListMembersQuery : IQuery<IReadOnlyList<MemberDto>>;
 
-/// <summary>Gives a registered user access to the current workspace.</summary>
-/// <param name="Role"><c>Viewer</c> only reads, <c>Editor</c> records and changes entries, <c>Owner</c> also manages people and imports.</param>
 [InteractiveOnly, RequireRole(WorkspaceRole.Owner)]
 public sealed record AddMemberCommand(string Email, WorkspaceRole Role) : ICommand<MemberDto>;
 
@@ -94,7 +91,6 @@ public sealed class MemberRules(IAppDbContext db, ICurrentUser user)
    public async Task<WorkspaceMember> FindAsync(string userId, CancellationToken ct) =>
       await db.WorkspaceMembers.FirstOrDefaultAsync(x => x.ResourceID == user.ResourceId && x.UserID == userId, ct) ?? throw Errors.NotFound("Participante");
 
-   /// <summary>A workspace never stays without an owner, or nobody could manage it again.</summary>
    public async Task EnsureAnotherOwnerAsync(WorkspaceMember leaving, CancellationToken ct)
    {
       var owner = (short)WorkspaceRole.Owner;
@@ -102,7 +98,6 @@ public sealed class MemberRules(IAppDbContext db, ICurrentUser user)
          throw Errors.Conflict("O espaço precisa de ao menos um proprietário.");
    }
 
-   /// <summary>Keeps the legacy role rows in step when the member has this workspace selected.</summary>
    public async Task MirrorRoleAsync(WorkspaceMember member, CancellationToken ct)
    {
       var current = await db.UserRoles.Where(x => x.UserID == member.UserID && x.ResourceID == member.ResourceID).ToListAsync(ct);

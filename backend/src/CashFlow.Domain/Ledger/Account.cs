@@ -2,7 +2,6 @@ using CashFlow.Domain.Common;
 
 namespace CashFlow.Domain.Ledger;
 
-/// <summary>Where money sits: wallet, bank account, credit card, investment or voucher.</summary>
 public class Account : LegacyEntity, ITenantOwned
 {
    public const int TextMaxLength = 100;
@@ -33,7 +32,6 @@ public class Account : LegacyEntity, ITenantOwned
       Type = (short)type;
       Active = active;
 
-      // Only credit cards have an invoice cycle.
       if (type == AccountType.CreditCard)
       {
          if (dueDay is null) throw new DomainException("Informe o dia de vencimento da fatura.") { Field = "dueDay" };

@@ -3,10 +3,6 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { Formatter } from '../core/format/formatter';
 import { parseAmount } from '../core/format/money';
 
-/**
- * A text field for money. People type the amount as they are used to ("1.234,56" or "1234.56");
- * the form receives a number, and the field tidies itself up when left.
- */
 @Directive({
   selector: 'input[fcfMoney]',
   host: {

@@ -1,8 +1,3 @@
-// Checks the dictionaries against each other and against the source:
-//   - pt-BR and en-US must have exactly the same keys and the same {{placeholders}};
-//   - every translation key written in the source must exist;
-//   - every dictionary entry must be used somewhere.
-// Run with `npm run i18n:check`. Pass --list to print the keys found in the source.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -39,8 +34,7 @@ const placeholders = (text) =>
     .sort()
     .join(',');
 
-// A key is a quoted dotted path whose first segment is a namespace of the dictionary.
-// One that ends in a dot ('roles.' + role) is a prefix completed at run time.
+// A key ending in a dot ('roles.' + role) is a prefix completed at run time.
 const used = new Set();
 const prefixes = new Set();
 for (const file of sources(join(root, 'src', 'app'))) {
@@ -78,8 +72,7 @@ for (const [key, text] of base) {
   }
 }
 
-// A used key may also be the stem of a group, such as the confirmation texts
-// ("x.confirmDelete" stands for .title, .message and .confirm).
+// "x.confirmDelete" stands for .title, .message and .confirm.
 const isGroup = (key) => [...base.keys()].some((entry) => entry.startsWith(`${key}.`));
 for (const key of used) {
   if (!base.has(key) && !isGroup(key))

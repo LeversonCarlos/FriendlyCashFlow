@@ -2,32 +2,27 @@
 [GoBack](../README.md)  
 
 ## v7.0.x
-- Rewrite on .NET 10 and Angular 22 over the same database as version 6, whose tables are kept as they are
-- Workspaces shared with people as viewers, editors or owners
-- Search across the years with bulk change and bulk delete
-- Credit cards as invoices, paid as one payment and checked against the statement of the bank
-- The check of an invoice shows what changes, what is new, what leaves and what stays, each entry as it is today beside what it will be
-- Rules per statement description, by amount and day of the week, for the shops where the same name on the statement is more than one kind of expense
-- Statements read by a language model on request, with a provider and a key chosen per workspace
-- A statement that holds the purchases of several cards says which card each line was made with, and the purchases of a card that is another account are left out of this one
-- A statement that seems to be of another month or of another card, or that has little of the invoice, is asked about before it is compared
-- Five reports over any period, with the balance carried from before: cash flow, categories, budget, net worth and commitments
-- Cash flow and categories over more than a year read month by month, by year or as the average of each month of the year
-- Budget per category, in a screen and in a report of its own: each category against its own ceiling, month by month, and what was spent outside every ceiling
-- Categories open into subcategories and into the descriptions inside them
-- Series can be repriced, extended, given an end or have their end removed
-- API for programs and AI agents with tokens, rounds of work in the audit trail and undo
-- The audit trail keeps what an undo needs for 12 months, a limit each installation can change
-- An account taken out of use takes no new entry and leaves totals and charts; its entries stay on the lists
-- The accounts taken out of use can be counted again in totals and charts, as a choice of the device or of one reading, without putting them back in use
-- A series is reviewed as a whole, from the first entry still open: its description, value, day, category and account, and how long it goes on
-- Every list of entries says with a mark how each line stands; paying is done in the form of the line, which suggests the due date once that day is gone
-- The statement and the search filter by paid or open in the head of that column, and the statement says what was left open before its period
-- The budget puts each ceiling beside the average of the last twelve months, and its lines, like the counts of accounts and categories, lead to their entries
-- Import from CSV, pt-BR and en-US, light and dark, layouts for a phone
-- Registration can be closed for a published installation
-- A currency per workspace
-- Dockerfile and docker compose with a SQL Server of its own
+- Rewrite on .NET 10 and Angular 22, over the same database as version 6
+- New visual identity and design system
+- Home with the balance of each of the next thirty days
+- Entries with the balance of each day, filters in the column headings and what was left open before the period
+- Search across the years, with bulk edit and bulk delete
+- Credit card invoices, paid as a single payment
+- Bank statement check (CSV, OFX, PDF or text), with rules per description, amount and day of the week
+- Warning when a statement belongs to another month or card
+- Statements with several cards: purchases of the other cards are left out
+- Statements read by a language model (optional), with a provider and key per workspace
+- Reports: cash flow, categories, budget, net worth and commitments, by month, year or monthly average
+- Budget with a ceiling per category and the average of the last twelve months
+- Recurring series reviewed as a whole: description, value, day, category, account and end
+- Inactive accounts leave totals and charts, with an option to count them
+- Workspaces shared as viewer, editor or owner, each in its own currency
+- API tokens for programs and AI agents
+- Audit trail with undo, kept for 12 months by default
+- CSV import and export
+- PWA with phone layouts, pt-BR and en-US, light and dark themes
+- Option to close the registration of new accounts
+- Dockerfile and docker compose
 
 ## v6.4.x
 - fix: Standard deviation on analysis reports

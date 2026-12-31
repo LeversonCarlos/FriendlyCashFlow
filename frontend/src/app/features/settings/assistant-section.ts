@@ -20,12 +20,6 @@ import { PROVIDER_GUIDES, suggestedModel } from './assistant-providers';
 
 const DAY = 24 * 60 * 60 * 1000;
 
-/**
- * The language model of the workspace, set in three steps: which provider, its key, which
- * model. The key is checked with the provider before anything is saved, travels to the server
- * once and never comes back: what shows afterwards is where the text goes, the model, the end
- * of the key and the day it was registered.
- */
 @Component({
   selector: 'fcf-assistant-section',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -52,7 +46,6 @@ export class AssistantSection {
   protected readonly fmt = inject(Formatter);
 
   protected readonly data = new Loadable<Assistant>();
-  /** The steps are on screen: nothing is set yet, or what is set is being changed. */
   protected readonly changing = signal(false);
 
   protected readonly provider = signal<AssistantProvider | null>(null);
@@ -65,7 +58,6 @@ export class AssistantSection {
   protected readonly busy = signal(false);
   protected readonly failure = signal<ApiError | null>(null);
 
-  /** The providers this installation offers, in the order of the guide. */
   protected readonly guides = computed(() => {
     const offered = this.data.value()?.providers ?? [];
     return PROVIDER_GUIDES.filter((guide) => offered.includes(guide.id));
@@ -73,7 +65,6 @@ export class AssistantSection {
   protected readonly guide = computed(
     () => PROVIDER_GUIDES.find((guide) => guide.id === this.provider()) ?? null,
   );
-  /** Changing only the model of the provider in use: the key already registered still serves. */
   protected readonly keepsKey = computed(() => {
     const current = this.data.value();
     return (
@@ -87,7 +78,6 @@ export class AssistantSection {
     const typed = this.model().trim().toLowerCase();
     return this.models().filter((model) => model.toLowerCase().includes(typed));
   });
-  /** How long ago the key was registered: providers do not say when a key stops working. */
   protected readonly keyAge = computed(() => {
     const registered = this.data.value()?.keyRegisteredAt;
     return registered ? Math.floor((Date.now() - Date.parse(registered)) / DAY) : null;
@@ -117,7 +107,6 @@ export class AssistantSection {
     this.failure.set(null);
   }
 
-  /** The key is tried by asking the provider what it opens; the answer feeds the next step. */
   protected async check(stepper: MatStepper): Promise<void> {
     const provider = this.provider();
     if (!provider) return;

@@ -17,9 +17,9 @@ So, feel free to clone-it and make-it better.
 
 <br clear="left" />
 
-## What it was
+## Version 6
 
-Version 6 (`ASP.NET Core 6` and `Angular 14`) is the one that ran for years, and the one whose database holds more than a decade of my entries. It had accounts, categories, entries with recurrences and transfers, a month by month view, and a handful of analysis charts.
+Version 6 (`ASP.NET Core 6` and `Angular 14`) had accounts, categories, entries with recurrences and transfers, a month by month view and analysis charts.
 
 <p align="center">
 <a href="./images/history/home.png"><img src="./images/history/home.png" title="Version 6: home" alt="Version 6: home" width="32%" /></a>
@@ -27,8 +27,8 @@ Version 6 (`ASP.NET Core 6` and `Angular 14`) is the one that ran for years, and
 <a href="./images/history/results.png"><img src="./images/history/results.png" title="Version 6: results" alt="Version 6: results" width="32%" /></a>
 </p>
 
-What changed in each of its versions is in the [changelog](./changelog.md).
+See the [changelog](./changelog.md) for its releases.
 
-## What changed in version 7
+## Version 7
 
-A rewrite on `.NET 10` and `Angular 22` that **keeps reading and writing the same database** as version 6: its tables are left as they are and what is new lives beside them, so going back is always possible. The idea did not change: a family, or a very small business, that wants to know where the money goes without learning an accounting system. The mark changed with it, from the coins above to the lines of a ledger with the last one rising.
+A rewrite on `.NET 10` and `Angular 22` that **keeps the same database** as version 6: its tables are unchanged and the new ones are created beside them.

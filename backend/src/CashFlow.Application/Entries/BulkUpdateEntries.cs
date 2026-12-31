@@ -8,31 +8,24 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CashFlow.Application.Entries;
 
-/// <summary>What to change on every selected entry. Only the informed fields are applied.</summary>
 public sealed record BulkChanges
 {
-   /// <summary>Moves the entries to this category. Entries of the other type (income/expense) are skipped.</summary>
    public long? CategoryId { get; init; }
 
-   /// <summary>Removes the category of the entries.</summary>
    public bool ClearCategory { get; init; }
    public long? AccountId { get; init; }
    public bool? Paid { get; init; }
 
-   /// <summary>Pay date used with <see cref="Paid"/> = true; the due date of each entry when omitted.</summary>
    public DateOnly? PayDate { get; init; }
    public DateOnly? DueDate { get; init; }
    public int? ShiftDays { get; init; }
    public int? ShiftMonths { get; init; }
 
-   /// <summary>Replaces the whole description.</summary>
    public string? Text { get; init; }
 
-   /// <summary>Replaces this excerpt of the description by <see cref="ReplaceText"/> (case-insensitive).</summary>
    public string? FindText { get; init; }
    public string? ReplaceText { get; init; }
 
-   /// <summary>Multiplies the value, e.g. 1.1 for a 10% readjustment.</summary>
    public decimal? ValueFactor { get; init; }
 
    internal bool ChangesDescription => CategoryId is > 0 || ClearCategory || Text is not null || FindText is not null;
@@ -40,10 +33,6 @@ public sealed record BulkChanges
    internal bool IsEmpty => !ChangesDescription && !ChangesDate && AccountId is null && Paid is null && ValueFactor is null;
 }
 
-/// <summary>
-/// Applies the same change to many entries at once, atomically. Transfers only accept changes that keep
-/// their two legs coherent (date and value); anything else skips them and is reported as a warning.
-/// </summary>
 [RequireRole(WorkspaceRole.Editor)]
 public sealed record BulkUpdateEntriesCommand(IReadOnlyList<long> Ids, BulkChanges Changes) : ICommand<BulkResult>
 {
@@ -92,7 +81,6 @@ internal sealed class BulkUpdateEntriesHandler(IAppDbContext db, PatternBook pat
       if (changes.AccountId.HasValue)
          (await db.Accounts.FirstOrDefaultAsync(x => x.AccountID == changes.AccountId, ct)).InUse("changes.accountId");
 
-      // A transfer moves as a whole: the other leg comes along even when only one was selected.
       var otherLegs = await OtherLegsAsync(selected, ct);
       var skips = new SkipLog();
       var affected = 0;
@@ -171,7 +159,6 @@ internal sealed class BulkUpdateEntriesHandler(IAppDbContext db, PatternBook pat
       foreach (var chunk in transferIds.Chunk(1000))
          legs.AddRange(await db.Entries.Where(x => x.TransferID != null && chunk.Contains(x.TransferID)).ToListAsync(ct));
 
-      // Keyed by transfer: the leg that was not selected, or any of the two when both were.
       return legs.GroupBy(x => x.TransferID!)
          .ToDictionary(g => g.Key, g => g.FirstOrDefault(x => !selectedIds.Contains(x.EntryID)) ?? g.First());
    }
@@ -195,7 +182,6 @@ internal sealed class BulkUpdateEntriesHandler(IAppDbContext db, PatternBook pat
 
 internal static class EntryBatches
 {
-   /// <summary>Loads tracked entries by id, in chunks that stay under the parameter limit of the database.</summary>
    public static async Task<List<Entry>> LoadByIdsAsync(this DbSet<Entry> entries, IReadOnlyCollection<long> ids, CancellationToken ct)
    {
       var result = new List<Entry>(ids.Count);

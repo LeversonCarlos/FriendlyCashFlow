@@ -6,7 +6,6 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { TranslocoDirective } from '@jsverse/transloco';
 
-/** Asks for the name of a workspace: a new one, or the new name of the current one. */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [

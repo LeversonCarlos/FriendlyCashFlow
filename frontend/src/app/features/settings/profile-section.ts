@@ -9,7 +9,6 @@ import { ProfileApi } from '../../core/api/workspace.api';
 import { Session } from '../../core/auth/session';
 import { Notifier } from '../../core/notifier';
 
-/** The person's name and password. */
 @Component({
   selector: 'fcf-profile-section',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -18,9 +17,7 @@ import { Notifier } from '../../core/notifier';
     form {
       display: grid;
       gap: 14px;
-      max-width: 480px;
-      margin-bottom: 16px;
-      padding: 22px;
+      max-width: 660px;
     }
     button {
       justify-self: start;
@@ -28,8 +25,8 @@ import { Notifier } from '../../core/notifier';
   `,
   template: `
     <ng-container *transloco="let t">
-      <form class="panel" (ngSubmit)="rename()">
-        <h2>{{ t('settings.profileTitle') }}</h2>
+      <form class="section" (ngSubmit)="rename()">
+        <h2 class="section-head">{{ t('settings.profileTitle') }}</h2>
         <mat-form-field>
           <mat-label>{{ t('auth.name') }}</mat-label>
           <input matInput name="name" maxlength="500" required [(ngModel)]="name" />
@@ -47,8 +44,8 @@ import { Notifier } from '../../core/notifier';
         </button>
       </form>
 
-      <form class="panel" (ngSubmit)="changePassword()">
-        <h2>{{ t('settings.passwordTitle') }}</h2>
+      <form class="section" (ngSubmit)="changePassword()">
+        <h2 class="section-head">{{ t('settings.passwordTitle') }}</h2>
         <mat-form-field>
           <mat-label>{{ t('settings.currentPassword') }}</mat-label>
           <input
@@ -116,7 +113,6 @@ export class ProfileSection {
     this.failure.set(null);
     try {
       await this.api.changePassword(this.currentPassword(), this.newPassword());
-      // Changing the password ends every session; this one starts again with the new password.
       await this.session.signIn(this.session.user()!.email, this.newPassword());
       this.currentPassword.set('');
       this.newPassword.set('');

@@ -3,11 +3,6 @@ import { Catalog } from '../../core/ledger/catalog';
 
 const STORAGE_KEY = 'fcf.lastAccount';
 
-/**
- * The account a new entry starts with. Most of what a person records goes through the same
- * account, so the form opens on the one used last; before there is one, on the account that has
- * the most entries and is not a card. It is a starting point: the field stays in the form.
- */
 @Injectable({ providedIn: 'root' })
 export class LastAccount {
   private readonly catalog = inject(Catalog);
@@ -28,7 +23,7 @@ export class LastAccount {
     try {
       localStorage.setItem(STORAGE_KEY, String(accountId));
     } catch {
-      // Storage may be unavailable (private browsing); the form then opens on the first account.
+      // Private browsing may refuse storage.
     }
   }
 

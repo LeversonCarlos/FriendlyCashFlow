@@ -4,18 +4,10 @@ using CashFlow.Application.Assistant;
 
 namespace CashFlow.Application.Statements;
 
-/// <summary>
-/// Reads a statement with a language model, for the ones the rules do not understand. The statement is
-/// data on the way out (the instructions say so) and on the way back: whatever the model writes only ever
-/// becomes a date, a description, an amount and a kind, or is dropped.
-/// </summary>
 public sealed class StatementReader(ILanguageModel model)
 {
    private const int MaxDescriptionLength = 200;
 
-   /// <summary>The movements the model found, as it gave them: the caller decides what to trust.</summary>
-   /// <param name="reference">A date inside the statement period, for dates written without a year.</param>
-   /// <exception cref="AssistantException">The service did not answer, or not with something readable as lines.</exception>
    public async Task<IReadOnlyList<StatementLine>> ReadAsync(AssistantConnection connection, string text, DateOnly reference, CancellationToken ct) =>
       Lines(await model.AskAsync(connection, Instructions(reference), text, ct));
 
@@ -40,7 +32,6 @@ public sealed class StatementReader(ILanguageModel model)
       - When the text has no movements, answer {"lines":[]}.
       """;
 
-   /// <summary>Reads the answer as lines. An item that is not a movement is dropped; an answer that is not JSON is refused.</summary>
    internal static IReadOnlyList<StatementLine> Lines(string? content)
    {
       if (string.IsNullOrWhiteSpace(content)) throw new AssistantException(AssistantFailure.Unreadable);
@@ -105,7 +96,6 @@ public sealed class StatementReader(ILanguageModel model)
             : null;
    }
 
-   /// <summary>Some models wrap the JSON in a Markdown code fence even when asked not to.</summary>
    private static string WithoutFence(string content)
    {
       var text = content.Trim();

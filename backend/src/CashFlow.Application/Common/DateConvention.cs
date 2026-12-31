@@ -3,9 +3,6 @@ using Microsoft.Extensions.Options;
 
 namespace CashFlow.Application.Common;
 
-/// <summary>
-/// Converts between the calendar dates of the API and the <c>datetime2</c> columns of the legacy schema.
-/// </summary>
 public sealed class DateConvention(IOptions<CompatibilityOptions> options, TimeProvider clock)
 {
    private readonly TimeSpan _timeOfDay = options.Value.EntryTimeOfDay;
@@ -20,10 +17,8 @@ public sealed class DateConvention(IOptions<CompatibilityOptions> options, TimeP
 
    public DateTime UtcNow => clock.GetUtcNow().UtcDateTime;
 
-   /// <summary>The instant a calendar day starts in the time zone of the server, in UTC. Used to filter timestamps by day.</summary>
    public DateTime UtcStartOf(DateOnly day) => TimeZoneInfo.ConvertTimeToUtc(day.ToDateTime(TimeOnly.MinValue), clock.LocalTimeZone);
 
-   /// <summary>Half-open interval <c>[start, end)</c> of a calendar month.</summary>
    public static (DateTime Start, DateTime End) Month(int year, int month)
    {
       if (year is < 1900 or > 2200 || month is < 1 or > 12) throw Errors.Validation("month", "Período inválido.");
@@ -31,7 +26,6 @@ public sealed class DateConvention(IOptions<CompatibilityOptions> options, TimeP
       return (start, start.AddMonths(1));
    }
 
-   /// <summary>Half-open interval covering whole months, from the month of <paramref name="from"/> to the month of <paramref name="to"/>.</summary>
    public static (DateTime Start, DateTime End) Months(DateOnly from, DateOnly to)
    {
       if (to < from) (from, to) = (to, from);

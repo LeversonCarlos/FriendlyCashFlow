@@ -21,10 +21,6 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { Icon } from '../icon';
 import { PickerOption, fold, matching } from './option';
 
-/**
- * A field that picks one option by typing part of its name. The list narrows as the person
- * types, the first match is ready for Enter, and what is picked shows its icon in the field.
- */
 @Component({
   selector: 'fcf-option-picker',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -55,7 +51,7 @@ import { PickerOption, fold, matching } from './option';
       white-space: nowrap;
     }
     .hint {
-      color: var(--fcf-ink-faint);
+      color: var(--fcf-ink-soft);
       font-size: 0.86rem;
       font-variant-numeric: tabular-nums;
     }
@@ -65,6 +61,11 @@ import { PickerOption, fold, matching } from './option';
     fcf-icon[matIconPrefix] {
       margin: 0 8px 0 12px;
       color: var(--fcf-ink-soft);
+    }
+    .chevron {
+      margin: 0 12px 0 4px;
+      color: var(--fcf-ink-faint);
+      pointer-events: none;
     }
   `,
   template: `
@@ -100,6 +101,8 @@ import { PickerOption, fold, matching } from './option';
         >
           <fcf-icon name="close" [size]="16" />
         </button>
+      } @else {
+        <fcf-icon matIconSuffix class="chevron" name="chevron-down" [size]="14" />
       }
       <mat-autocomplete
         #panel
@@ -158,17 +161,11 @@ export class OptionPicker {
   readonly placeholder = input('');
   readonly required = input(false);
   readonly disabled = input(false);
-  /** Shows a button that empties the field; for choices that may be left blank. */
   readonly clearable = input(false, { transform: booleanAttribute });
-  /**
-   * For a line that is not a form (a row of a table): the height of the controls beside it and
-   * no label above, which has no room there. The label is what an empty field says.
-   */
   readonly compact = input(false, { transform: booleanAttribute });
   readonly errors = input<ErrorStateMatcher>({ isErrorState: () => false });
   readonly error = input<string | null>(null);
 
-  /** The person picked something (or emptied the field); a value written from outside does not fire it. */
   readonly picked = output<number | null>();
   readonly touched = output<void>();
 
@@ -180,7 +177,6 @@ export class OptionPicker {
     () => this.options().find((option) => option.id === this.value()) ?? null,
   );
 
-  /** Everything while the field still shows what is picked; the matches once the person types. */
   protected readonly groups = computed(() => {
     const typed = this.typed();
     const untouched = fold(typed) === fold(this.selected()?.text ?? '');
@@ -190,11 +186,16 @@ export class OptionPicker {
   protected readonly textOf = (option: PickerOption | null) => option?.text ?? '';
 
   constructor() {
-    // Runs again once the field exists, which is after the first value may have arrived.
     effect(() => {
       this.control();
       const text = this.selected()?.text ?? '';
       untracked(() => this.show(text));
+    });
+
+    // Material only refreshes the error state of fields with an NgControl.
+    effect(() => {
+      this.error();
+      this.control()?.updateErrorState();
     });
   }
 
@@ -204,11 +205,6 @@ export class OptionPicker {
     this.picked.emit(option?.id ?? null);
   }
 
-  /**
-   * When the list closes without a pick: an emptied field means "none", half a word puts back
-   * what was picked. Tied to the list closing rather than to the field losing focus, which
-   * happens in the middle of a click on an option.
-   */
   protected settle(): void {
     if (this.field()?.nativeElement.value.trim() === '' && this.clearable()) {
       if (this.value() !== null) this.choose(null);
@@ -217,10 +213,7 @@ export class OptionPicker {
     }
   }
 
-  /**
-   * Written through Material's own input, which tells the field around it that there is a value
-   * now. Written straight into the element, the label stayed where it was, on top of the value.
-   */
+  /** Through Material's input: written to the element, the label would stay over the value. */
   private show(text: string): void {
     const control = this.control();
     if (control) control.value = text;

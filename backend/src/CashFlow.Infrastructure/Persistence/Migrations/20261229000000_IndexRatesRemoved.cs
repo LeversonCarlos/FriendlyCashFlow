@@ -5,10 +5,6 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace CashFlow.Infrastructure.Persistence.Migrations
 {
-    /// <summary>
-    /// The reports no longer compare anything with economic indices, so the table that kept their rates goes away.
-    /// It only ever held a copy of public figures, and nothing the previous versions use is touched.
-    /// </summary>
     [DbContext(typeof(AppDbContext))]
     [Migration("20261229000000_IndexRatesRemoved")]
     public partial class IndexRatesRemoved : Migration

@@ -5,10 +5,6 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace CashFlow.Infrastructure.Persistence.Migrations
 {
-    /// <summary>
-    /// A statement description may mean several things, told apart by the amount and the day of the week: what was
-    /// learned keeps the amounts and days it was seen at, and the rules people write have a table of their own.
-    /// </summary>
     [DbContext(typeof(AppDbContext))]
     [Migration("20261231000000_StatementRules")]
     public partial class StatementRules : Migration

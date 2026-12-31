@@ -7,13 +7,9 @@ import { Me, SessionResponse, WorkspaceRole } from '../api/models';
 const ROLE_LEVEL: Record<WorkspaceRole, number> = { none: 0, viewer: 1, editor: 2, owner: 3 };
 const AUTH = '/api/v1/auth';
 
-/**
- * The signed-in user. The access token lives only in memory; what survives a reload is the
- * HttpOnly refresh cookie, which the browser sends to `/auth/refresh` and scripts cannot read.
- */
+/** The access token stays in memory. The refresh token is an HttpOnly cookie. */
 @Injectable({ providedIn: 'root' })
 export class Session {
-  // Its own client, without interceptors: renewing the session must not wait on itself.
   private readonly http = new HttpClient(inject(HttpBackend));
   private readonly state = signal<SessionResponse | null>(null);
   private renewing: Promise<boolean> | null = null;
@@ -32,7 +28,6 @@ export class Session {
     return ROLE_LEVEL[this.workspace()?.role ?? 'none'] >= ROLE_LEVEL[role];
   }
 
-  /** What the sign-in screen needs before anyone is in: whether this installation takes new accounts. */
   options(): Promise<{ allowRegistration: boolean }> {
     return firstValueFrom(this.http.get<{ allowRegistration: boolean }>(`${AUTH}/options`));
   }
@@ -45,7 +40,6 @@ export class Session {
     this.open(await this.post(`${AUTH}/register`, { name, email, password }));
   }
 
-  /** Takes a session answered by the API, e.g. after switching workspace. */
   open(session: SessionResponse): void {
     this.state.set(session);
   }
@@ -54,7 +48,7 @@ export class Session {
     this.state.update((current) => (current ? { ...current, user } : current));
   }
 
-  /** Renews the session with the refresh cookie. Concurrent callers share one request. */
+  /** Concurrent callers share one request. */
   renew(): Promise<boolean> {
     this.renewing ??= this.post(`${AUTH}/refresh`)
       .then((session) => {

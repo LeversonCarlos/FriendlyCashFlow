@@ -18,17 +18,12 @@ import { Icon } from '../../shared/icon';
 import { MoneyInput } from '../../shared/money-input';
 import { AccountPicker } from '../../shared/pickers/ledger-pickers';
 
-/** "dezembro de 2026", "December 2026": the month of an invoice inside a sentence. */
 export function invoiceMonth(language: string, invoice: { year: number; month: number }): string {
   return new Intl.DateTimeFormat(language, { month: 'long', year: 'numeric' }).format(
     new Date(invoice.year, invoice.month - 1, 1),
   );
 }
 
-/**
- * Paying the invoice of a card, said the way people say it: this invoice, with that account.
- * What is recorded is a transfer from the account into the card.
- */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
@@ -119,7 +114,6 @@ export class PayInvoiceDialog {
 
   protected readonly busy = signal(false);
   protected readonly failure = signal<ApiError | null>(null);
-  /** What stays open when less than the whole invoice is paid. */
   protected readonly remaining = computed(() =>
     roundCents(this.invoice.open - (this.amount() ?? 0)),
   );

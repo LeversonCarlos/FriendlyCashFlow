@@ -7,14 +7,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CashFlow.Application.Identity;
 
-/// <summary>
-/// Knows which workspaces a user belongs to. Also bridges the two models of tenancy: the application keeps
-/// memberships in its own tables and mirrors the selected one into the legacy tables, so the
-/// previous version keeps working on the same database.
-/// </summary>
 public sealed class WorkspaceDirectory(IAppDbContext db, CurrentUser session)
 {
-   /// <summary>The membership the user works on: the selected workspace, else any other, else a brand-new one.</summary>
    public async Task<WorkspaceMember> EnterAsync(User user, CancellationToken ct)
    {
       await AdoptLegacyResourcesAsync(user, ct);
@@ -27,7 +21,6 @@ public sealed class WorkspaceDirectory(IAppDbContext db, CurrentUser session)
       return member;
    }
 
-   /// <summary>Creates a workspace owned by the user, with a starter set of accounts and categories.</summary>
    public async Task<WorkspaceMember> CreateAsync(User user, string name, CancellationToken ct, string? currency = null)
    {
       var workspace = Workspace.Create(name, currency ?? Loc.Currency);
@@ -35,20 +28,18 @@ public sealed class WorkspaceDirectory(IAppDbContext db, CurrentUser session)
       db.Workspaces.Add(workspace);
       db.WorkspaceMembers.Add(member);
 
-      // From here on the request acts inside the new workspace, which is what lets it be seeded.
       session.SignIn(user.UserID, user.Text, workspace.ResourceID, WorkspaceRole.Owner);
       await SeedAsync(workspace.ResourceID, ct);
       return member;
    }
 
-   /// <summary>Makes the workspace the selected one, here and in the tables the previous version reads.</summary>
    public async Task SelectAsync(User user, WorkspaceMember member, CancellationToken ct)
    {
       user.SelectWorkspace(member.ResourceID);
       if (!await db.UserResources.AnyAsync(x => x.UserID == user.UserID && x.ResourceID == member.ResourceID, ct))
          db.UserResources.Add(UserResource.Link(user.UserID, member.ResourceID));
 
-      // The legacy key is (user, role): the rows are moved to the selected workspace rather than recreated.
+      // The key in version 6 is (user, role): rows are moved, not recreated.
       var current = await db.UserRoles.Where(x => x.UserID == user.UserID).ToListAsync(ct);
       foreach (var granted in UserRole.Grant(user.UserID, member.ResourceID, member.Level))
       {
@@ -64,7 +55,6 @@ public sealed class WorkspaceDirectory(IAppDbContext db, CurrentUser session)
       await db.SaveChangesAsync(ct);
    }
 
-   /// <summary>First sign-in of a user of the previous version: their resources become workspaces, with the data they already hold.</summary>
    private async Task AdoptLegacyResourcesAsync(User user, CancellationToken ct)
    {
       if (await db.WorkspaceMembers.AnyAsync(x => x.UserID == user.UserID, ct)) return;

@@ -8,10 +8,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CashFlow.Application.Entries;
 
-/// <summary>
-/// Records one or many entries atomically: either all are saved or none.
-/// An entry with a recurrence also schedules the following occurrences.
-/// </summary>
 [RequireRole(WorkspaceRole.Editor)]
 public sealed record CreateEntriesCommand(IReadOnlyList<EntryInput> Entries) : ICommand<IReadOnlyList<EntryDto>>
 {
@@ -32,7 +28,6 @@ internal sealed class CreateEntriesHandler(
    IAppDbContext db, ICurrentUser user, PatternBook patterns, EntryMapper mapper, AuditTrail audit, DateConvention dates)
    : IRequestHandler<CreateEntriesCommand, IReadOnlyList<EntryDto>>
 {
-   /// <summary>How many months ahead an open-ended series is kept scheduled.</summary>
    public const int OpenSeriesHorizon = 3;
 
    public async Task<IReadOnlyList<EntryDto>> Handle(CreateEntriesCommand request, CancellationToken ct)
@@ -63,7 +58,6 @@ internal sealed class CreateEntriesHandler(
       return await mapper.MapAsync(heads, ct);
    }
 
-   /// <summary>A series without end is born with what falls before its horizon, and at least its first occurrence.</summary>
    private int OpenOccurrences(DateTime firstDue, RecurrenceType frequency)
    {
       var horizon = dates.Today.AddMonths(OpenSeriesHorizon).ToDateTime(TimeOnly.MinValue);
@@ -108,6 +102,5 @@ internal sealed class CreateEntriesHandler(
 
 internal static class EntryDescriptions
 {
-   /// <summary>One line that identifies an entry in the audit trail.</summary>
    public static string Describe(Entry entry) => $"{entry.Text} · {Loc.Money(entry.SignedValue)} · {Loc.Date(entry.DueDate)}";
 }

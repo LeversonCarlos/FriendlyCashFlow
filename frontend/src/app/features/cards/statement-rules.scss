@@ -2,13 +2,11 @@
 
 :host {
   display: block;
-  margin-top: 18px;
-  padding-top: 16px;
-  border-top: 1px solid var(--fcf-line);
+  margin-top: 8px;
 }
 
-h2 {
-  margin-bottom: 10px;
+.group-head {
+  margin-bottom: 12px;
 }
 
 .line {
@@ -29,8 +27,6 @@ h2 {
   }
 }
 
-// One rule is one line of fields. The one that answers for the entry has their outline in the
-// colour of the brand; one that cannot stay as it is, in the colour of what is wrong.
 .rule {
   margin-bottom: 8px;
 
@@ -38,7 +34,6 @@ h2 {
     min-width: 0;
   }
 
-  // Five fields on a line: what they say needs the room more than their edges do.
   ::ng-deep .mat-mdc-text-field-wrapper {
     padding: 0 10px;
   }
@@ -70,8 +65,6 @@ h2 {
   font-size: 0.86rem;
 }
 
-// Without room for all of it on one line: what it is and under what, then when. A phone gives
-// the category a line of its own.
 @include viewport.medium-down {
   .rule {
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) 40px;
@@ -133,4 +126,8 @@ h2 {
       grid-row: 3;
     }
   }
+}
+
+.add {
+  margin-left: -12px;
 }

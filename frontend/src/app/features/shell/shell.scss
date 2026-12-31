@@ -1,3 +1,4 @@
+@use 'styles/display';
 @use 'styles/viewport';
 
 .shell {
@@ -12,8 +13,8 @@
   left: 12px;
   z-index: 10;
   padding: 8px 14px;
-  border-radius: 8px;
-  background: var(--fcf-brand);
+  border-radius: var(--fcf-radius-control);
+  background: var(--fcf-brand-fill);
   color: var(--fcf-on-brand);
 
   &:focus {
@@ -26,10 +27,13 @@
   align-items: center;
   gap: 9px;
   color: inherit;
-  font-family: var(--fcf-font-display);
-  font-size: 0.98rem;
-  font-weight: 600;
   text-decoration: none;
+
+  .label {
+    @include display.face(76%);
+
+    font-size: 1.14rem;
+  }
   white-space: nowrap;
 }
 
@@ -39,7 +43,7 @@
   gap: 14px;
   min-height: 0;
   padding: 14px 10px 10px;
-  border-right: 1px solid var(--fcf-line);
+  background: var(--fcf-surface-sunken);
 
   .brand {
     min-width: 0;
@@ -52,7 +56,7 @@
     align-items: center;
     gap: 2px;
     padding-top: 8px;
-    border-top: 1px solid var(--fcf-line);
+    border-top: 1px solid var(--fcf-line-strong);
   }
 
   .fold {
@@ -63,7 +67,7 @@
     height: 32px;
     padding: 0;
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--fcf-radius-control);
     background: none;
     color: var(--fcf-ink-faint);
     cursor: pointer;
@@ -74,8 +78,6 @@
     }
   }
 
-  // What can be recorded: three tiles in a row, icon over name. The menu below is a column of
-  // lines; a different shape is what keeps an action from reading as a place to go.
   .record {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -97,7 +99,7 @@
       height: 50px;
       padding: 0;
       border: 0;
-      border-radius: 8px;
+      border-radius: var(--fcf-radius-control);
       background: var(--fcf-surface-raised);
       color: var(--fcf-ink-soft);
       font-size: 0.74rem;
@@ -127,7 +129,7 @@
 
     & + .group {
       padding-top: 10px;
-      border-top: 1px solid var(--fcf-line);
+      border-top: 1px solid var(--fcf-line-strong);
     }
   }
 
@@ -138,7 +140,7 @@
     gap: 11px;
     height: 34px;
     padding: 0 10px;
-    border-radius: 7px;
+    border-radius: var(--fcf-radius-control);
     color: var(--fcf-ink-soft);
     text-decoration: none;
 
@@ -147,22 +149,13 @@
       color: var(--fcf-ink);
     }
 
-    // Where you are is said in the colour of the brand: a tinted line with a mark at its edge.
-    // The buttons that record something are outlined boxes; a place is never drawn as one.
     &.current {
-      background: var(--fcf-brand-soft);
-      color: var(--fcf-brand-strong);
-      font-weight: 600;
-
-      fcf-icon {
-        color: var(--fcf-brand);
-      }
+      color: var(--fcf-ink);
+      font-weight: 750;
     }
   }
 }
 
-// The menu as a strip of icons: the words leave and come back as the tip of each icon. What
-// each line is stays the same, so the eye finds it in the same place either way.
 .shell.compact {
   --fcf-rail-width: 60px;
 
@@ -178,13 +171,11 @@
       padding: 0;
     }
 
-    // The strip has one column: the button that opens it back sits above the account.
     .foot {
       flex-direction: column-reverse;
       gap: 6px;
     }
 
-    // In the strip the tiles pile up as plain icons.
     .record {
       grid-template-columns: minmax(0, 1fr);
 
@@ -205,8 +196,6 @@
   }
 }
 
-// On a short window (a laptop with the browser's own bars) every line of the rail gives up a
-// few pixels, so that the whole menu is in sight without scrolling it.
 @media (max-height: 720px) {
   .rail {
     gap: 10px;
@@ -238,7 +227,7 @@
   min-width: 0;
   padding: 6px 8px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--fcf-radius-control);
   background: none;
   color: inherit;
   cursor: pointer;
@@ -254,7 +243,7 @@
     place-items: center;
     width: 28px;
     height: 28px;
-    border-radius: 7px;
+    border-radius: var(--fcf-radius-control);
     background: var(--fcf-surface-raised);
     box-shadow: inset 0 0 0 1px var(--fcf-line-strong);
     color: var(--fcf-ink);
@@ -291,7 +280,6 @@
   display: none;
 }
 
-// Nothing scrolls here: the screen inside takes the whole height and decides what does.
 main {
   display: flex;
   flex-direction: column;
@@ -317,25 +305,23 @@ main {
   color: var(--fcf-ink-soft);
   font-size: 0.82rem;
 
-  // The last line of a menu, under what can be clicked.
   &.foot {
     padding: 4px 16px 6px;
   }
 }
 
-// What closes a line of a menu (the role in a workspace, the key of a shortcut) goes to its
-// end, so that down the menu they form a column.
 .name {
   padding-right: 14px;
 }
 
 .role {
   margin-left: auto;
-  color: var(--fcf-ink-faint);
+  color: var(--fcf-ink-soft);
   font-size: 0.82rem;
 }
 
 [mat-menu-item].current {
+  background: var(--fcf-brand-soft);
   color: var(--fcf-brand-strong);
   font-weight: 600;
 
@@ -354,20 +340,19 @@ kbd {
   margin-left: auto;
   padding: 0 6px;
   border: 1px solid var(--fcf-line-strong);
-  border-radius: 5px;
+  border-radius: 3px;
   color: var(--fcf-ink-soft);
-  font: 500 0.75rem var(--fcf-font-text);
+  font: 500 0.75rem var(--fcf-font);
 }
 
 .expense {
-  color: var(--fcf-critical-ink);
+  color: var(--fcf-flow-out);
 }
 
 .income {
-  color: var(--fcf-income-ink);
+  color: var(--fcf-flow-in);
 }
 
-// The line of the menu of a phone that says who is in and opens the account.
 .who-line {
   .initial {
     display: grid;
@@ -375,7 +360,7 @@ kbd {
     place-items: center;
     width: 24px;
     height: 24px;
-    border-radius: 6px;
+    border-radius: 3px;
     box-shadow: inset 0 0 0 1px var(--fcf-line-strong);
     font-size: 0.86rem;
     font-weight: 600;
@@ -399,8 +384,6 @@ kbd {
   }
 }
 
-// A phone has no side: the menu is a bar at the bottom, within reach of the thumb, and the
-// screen above it has the whole width and its own bar at the top.
 @include viewport.phone {
   .shell {
     grid-template-columns: minmax(0, 1fr);
@@ -446,14 +429,13 @@ kbd {
       justify-content: center;
       width: 44px;
       height: 44px;
-      border-radius: 14px;
-      background: var(--fcf-brand);
+      border-radius: var(--fcf-radius-control);
+      background: var(--fcf-brand-fill);
       color: var(--fcf-on-brand);
     }
   }
 }
 
-// A phone has no keyboard to press them on.
 @include viewport.phone {
   kbd {
     display: none;

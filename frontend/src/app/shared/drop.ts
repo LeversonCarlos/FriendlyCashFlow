@@ -15,11 +15,6 @@ import { MatBottomSheet, MatBottomSheetRef } from '@angular/material/bottom-shee
 import { Viewport } from '../core/viewport';
 import { BELOW } from './pickers/option-filter';
 
-/**
- * What a control of a bar opens: a panel under the control on a wide window, and a sheet that
- * comes up from the bottom of the screen on a phone, where a thumb reaches it. The control
- * that opens it is given as `origin`; what goes inside is the content.
- */
 @Component({
   selector: 'fcf-drop',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -30,7 +25,6 @@ import { BELOW } from './pickers/option-filter';
     .drop {
       overflow-y: auto;
     }
-    // Material pads its sheet; what is inside runs from edge to edge, as it does in the panel.
     .sheet {
       margin: 0 -16px;
       padding-bottom: env(safe-area-inset-bottom);

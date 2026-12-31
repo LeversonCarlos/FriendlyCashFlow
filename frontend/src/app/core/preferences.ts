@@ -10,16 +10,10 @@ const STORAGE_KEY = 'fcf.preferences';
 
 interface Stored {
   theme: Theme;
-  /** Null until the person chooses: the menu then follows the width of the window. */
   compactMenu: boolean | null;
   countInactive: boolean;
 }
 
-/**
- * What the person chose for this device, kept in the browser: its appearance, and whether the
- * figures count the accounts taken out of use. The language is not a choice: the application
- * speaks the one the browser asks for. The currency is not here either: it belongs to the workspace.
- */
 @Injectable({ providedIn: 'root' })
 export class Preferences {
   private readonly document = inject(DOCUMENT);
@@ -31,15 +25,10 @@ export class Preferences {
       : 'en-US',
   ).asReadonly();
   readonly theme = signal<Theme>(this.stored.theme);
-  /** The side menu as a strip of icons. Until the person chooses, a narrow window starts with it. */
   readonly compactMenu = signal<boolean>(
     this.stored.compactMenu ?? (this.document.defaultView?.innerWidth ?? 1440) < 1200,
   );
   private menuChosen = this.stored.compactMenu !== null;
-  /**
-   * Totals, charts and indicators count the accounts taken out of use too. A way of looking:
-   * the accounts stay out of use.
-   */
   readonly countInactive = signal<boolean>(this.stored.countInactive);
 
   constructor() {
@@ -80,7 +69,7 @@ export class Preferences {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(value));
     } catch {
-      // Private browsing may refuse storage; the choice then lasts for this visit only.
+      // Private browsing may refuse storage.
     }
   }
 }

@@ -5,10 +5,6 @@ using CashFlow.Domain.Auditing;
 
 namespace CashFlow.Api.Security;
 
-/// <summary>
-/// Reads the round of work a request belongs to. A client that makes many calls for one purpose sends the
-/// same <c>X-Operation-Id</c> in all of them, so the audit trail can show, and undo, the round as a whole.
-/// </summary>
 internal static class OperationHeaders
 {
    public const string Id = "X-Operation-Id";
@@ -26,7 +22,7 @@ internal static class OperationHeaders
       if (id.Length > 0 && !OperationContext.IsValidId(id))
          throw Errors.Validation(Id, "O identificador da operação deve ter de 1 a 64 caracteres: letras, números, ponto, hífen ou sublinhado.");
 
-      // Headers are ASCII; a note with accents arrives percent-encoded.
+      // Headers are ASCII: accents arrive percent-encoded.
       var note = Uri.UnescapeDataString(context.Request.Headers[Note].ToString()).Trim();
       if (!OperationContext.IsValidNote(note))
          throw Errors.Validation(Note, "A nota da operação deve ter no máximo {0} caracteres.", AuditLog.OperationNoteMaxLength);
@@ -38,10 +34,6 @@ internal static class OperationHeaders
       await next(context);
    });
 
-   /// <summary>
-   /// A reading counts the accounts in use; <c>includeInactive=true</c> on it counts the ones taken out of use too.
-   /// It is a way of looking, asked for by each reading, and changes nothing that is kept.
-   /// </summary>
    public static void UseCountedAccounts(this WebApplication app) => app.Use(async (context, next) =>
    {
       if (HttpMethods.IsGet(context.Request.Method) && context.Request.Path.StartsWithSegments("/api")

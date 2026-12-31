@@ -3,7 +3,6 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoService } from '@jsverse/transloco';
 import { ApiError } from './api/api-error';
 
-/** Short messages at the bottom of the screen: what was done, or why it could not be. */
 @Injectable({ providedIn: 'root' })
 export class Notifier {
   private readonly snackBar = inject(MatSnackBar);
@@ -13,7 +12,6 @@ export class Notifier {
     this.snackBar.open(this.i18n.translate(key, params), undefined, { duration: 3500 });
   }
 
-  /** Shows a failure. The API already answers in the language of the person. */
   failed(error: unknown): void {
     const message =
       error instanceof ApiError && !error.offline && error.message

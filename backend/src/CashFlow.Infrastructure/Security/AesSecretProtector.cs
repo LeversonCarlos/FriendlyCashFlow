@@ -6,12 +6,6 @@ using Microsoft.Extensions.Options;
 
 namespace CashFlow.Infrastructure.Security;
 
-/// <summary>
-/// Encrypts what the application has to keep and give back, such as the key of a provider: AES-256-GCM
-/// under a key derived from the secret of the installation, with a purpose of its own. The database alone
-/// is not enough to read it. Changing the secret of the installation makes what was stored unreadable:
-/// it has to be registered again.
-/// </summary>
 internal sealed class AesSecretProtector(IOptions<AuthOptions> options) : ISecretProtector
 {
    private const byte Version = 1;

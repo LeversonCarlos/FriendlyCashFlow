@@ -6,9 +6,6 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace CashFlow.Infrastructure.Persistence.Migrations
 {
-    /// <summary>
-    /// Tables the application adds beside the inherited ones. Additive only: nothing the previous versions use is touched.
-    /// </summary>
     [DbContext(typeof(AppDbContext))]
     [Migration("20261227000001_Initial")]
     public partial class Initial : Migration

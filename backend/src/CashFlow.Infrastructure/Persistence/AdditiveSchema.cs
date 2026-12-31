@@ -8,8 +8,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace CashFlow.Infrastructure.Persistence;
 
-// Tables the application added to the ones it inherited. The previous versions do not know them and are not
-// affected by them. Keys that point to legacy rows use the legacy types (varchar(128), bigint).
+// Keys that point to version 6 tables use its types (varchar(128), bigint).
 
 internal sealed class WorkspaceMap : IEntityTypeConfiguration<Workspace>
 {
@@ -99,7 +98,6 @@ internal sealed class AssistantSettingMap : IEntityTypeConfiguration<AssistantSe
       builder.Property(x => x.Provider).HasMaxLength(30).IsUnicode(false).IsRequired();
       builder.Property(x => x.Endpoint).HasMaxLength(AssistantSetting.MaxEndpointLength).IsUnicode(false).IsRequired();
       builder.Property(x => x.Model).HasMaxLength(AssistantSetting.MaxModelLength).IsUnicode(false).IsRequired();
-      // Encrypted and encoded: longer than the key it holds.
       builder.Property(x => x.KeyCipher).HasMaxLength(2000).IsUnicode(false).IsRequired();
       builder.Property(x => x.KeyHint).HasMaxLength(8).IsUnicode(false).IsRequired();
    }

@@ -5,10 +5,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CashFlow.Api.Hosting;
 
-/// <summary>
-/// Once a day, keeps the open-ended series (rent, subscriptions) of every workspace scheduled three months ahead,
-/// so forecasts always see the bills that are known to come.
-/// </summary>
 internal sealed class OpenSeriesScheduler(IServiceScopeFactory scopes, ILogger<OpenSeriesScheduler> logger) : DailyService
 {
    protected override async Task RunAsync(CancellationToken ct)
@@ -17,7 +13,6 @@ internal sealed class OpenSeriesScheduler(IServiceScopeFactory scopes, ILogger<O
       {
          foreach (var workspace in await WorkspacesWithOpenSeriesAsync(ct))
          {
-            // Each workspace gets its own scope, and therefore its own tenant and transaction.
             await using var scope = scopes.CreateAsyncScope();
             scope.ServiceProvider.GetRequiredService<CurrentUser>().ActAsSystem(workspace);
             var created = await scope.ServiceProvider.GetRequiredService<IDispatcher>().Send(new ExtendOpenSeriesCommand(), ct);

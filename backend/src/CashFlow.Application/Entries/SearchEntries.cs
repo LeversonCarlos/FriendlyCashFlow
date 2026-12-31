@@ -4,13 +4,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CashFlow.Application.Entries;
 
-/// <summary>Finds entries across the whole history of the workspace.</summary>
-/// <param name="Sort"><c>-date</c> (default), <c>date</c>, <c>value</c>, <c>-value</c>, <c>text</c> or <c>-text</c>.</param>
 public sealed record SearchEntriesQuery(EntryFilter Filter, int Page = 1, int PageSize = 100, string? Sort = null) : IQuery<EntrySearchResult>;
 
-/// <param name="Total">Entries matching the filter, regardless of paging.</param>
-/// <param name="Income">Sum of the matching income entries.</param>
-/// <param name="Expense">Sum of the matching expense entries, as a positive amount.</param>
 public sealed record EntrySearchResult(IReadOnlyList<EntryDto> Items, int Page, int PageSize, int Total, decimal Income, decimal Expense);
 
 internal sealed class SearchEntriesHandler(EntryFilterBuilder filters, EntryMapper mapper) : IRequestHandler<SearchEntriesQuery, EntrySearchResult>

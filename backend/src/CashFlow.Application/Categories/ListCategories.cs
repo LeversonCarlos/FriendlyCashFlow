@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CashFlow.Application.Categories;
 
-/// <param name="Type">Restricts the list to expense or income categories; both when omitted.</param>
 public sealed record ListCategoriesQuery(EntryType? Type = null) : IQuery<IReadOnlyList<CategoryDto>>;
 
 internal sealed class ListCategoriesHandler(IAppDbContext db) : IRequestHandler<ListCategoriesQuery, IReadOnlyList<CategoryDto>>

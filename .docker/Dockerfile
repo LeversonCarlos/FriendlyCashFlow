@@ -1,11 +1,6 @@
 # syntax=docker/dockerfile:1
 
-# The whole application in one image: the API with the compiled frontend inside (wwwroot).
-# It listens on 8080 and needs a SQL Server, named in ConnectionStrings__Default.
-# docker-compose.yml, beside this file, brings one along; .docs/installation.md has the settings.
-#
-# The files it copies are those of the whole repository, so it is built from the root:
-#   docker build -f .docker/Dockerfile -t friendly-cash-flow .
+# Build from the root of the repository: docker build -f .docker/Dockerfile .
 
 FROM node:22-alpine AS frontend
 WORKDIR /src/frontend
@@ -16,7 +11,6 @@ RUN npm run build
 
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS backend
 WORKDIR /src/backend
-# The project files go first: the packages are restored once and reused while only the code changes.
 COPY backend/global.json backend/nuget.config backend/Directory.Build.props backend/Directory.Packages.props ./
 COPY backend/src/CashFlow.Domain/CashFlow.Domain.csproj src/CashFlow.Domain/
 COPY backend/src/CashFlow.Application/CashFlow.Application.csproj src/CashFlow.Application/
@@ -32,8 +26,7 @@ WORKDIR /app
 COPY --from=backend /app ./
 COPY --from=frontend /src/frontend/dist/friendly-cash-flow/browser ./wwwroot
 
-# What the installation makes for itself lives in /data: the key that signs the sessions and protects
-# what is stored encrypted. Mount a volume there, or the key changes every time the container is made.
+# /data holds the generated key. Without a volume it changes with every new container.
 RUN mkdir /data && chown $APP_UID /data
 VOLUME /data
 ENV ASPNETCORE_HTTP_PORTS=8080 \

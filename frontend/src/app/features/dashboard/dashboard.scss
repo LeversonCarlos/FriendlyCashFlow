@@ -1,79 +1,40 @@
+@use 'styles/rule';
 @use 'styles/viewport';
 
-// Three panes fill what is left of the window under the figures. Each one scrolls on its own
-// when it has more than fits; the page itself never does.
 .board {
   display: grid;
   flex: 1;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) minmax(190px, 0.62fr);
-  grid-template-areas:
-    'open accounts'
-    'open ahead';
-  gap: 1px;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
   min-height: 0;
-  background: var(--fcf-line);
 }
 
 .pane {
-  display: flex;
-  flex-direction: column;
   min-width: 0;
   min-height: 0;
-  background: var(--fcf-surface);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
 
-  > header {
-    display: flex;
-    flex: none;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    height: 44px;
-    padding: 0 12px 0 var(--fcf-gutter);
+  > .section-head {
+    @include rule.inset(100%);
+
+    --rule: var(--fcf-line-strong);
+
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    padding-inline: var(--fcf-gutter);
+    border-bottom: 0;
+    background-color: var(--fcf-surface);
   }
 
-  .scroll {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-  }
-}
-
-.open {
-  grid-area: open;
-}
-
-.accounts {
-  grid-area: accounts;
-}
-
-.ahead {
-  grid-area: ahead;
-
-  > header {
-    padding-right: var(--fcf-gutter);
-  }
-
-  .lowest {
-    color: var(--fcf-ink-soft);
-    font-size: 0.88rem;
-    white-space: nowrap;
-
-    &.critical {
-      color: var(--fcf-critical-ink);
-    }
-  }
-
-  fcf-chart {
-    flex: 1;
-    min-height: 0;
-    padding: 0 12px 8px;
+  .group-head {
+    margin-inline: var(--fcf-gutter);
   }
 }
 
-// The month the figures are about, where the month selector used to be: this screen is always now.
-.today {
-  font-size: 0.92rem;
+.today:not(.day-number) {
+  font-size: 0.95rem;
+  font-weight: 650;
 }
 
 .quiet {
@@ -81,210 +42,289 @@
   color: var(--fcf-ink-soft);
 }
 
+.part,
+.due {
+  display: grid;
+  grid-template-columns: 84px 24px minmax(0, 1fr) minmax(0, 0.6fr) 104px 104px;
+  align-items: center;
+  column-gap: 10px;
+}
+
 .part {
-  display: flex;
-  justify-content: space-between;
-  padding: 10px var(--fcf-gutter) 4px;
-  color: var(--fcf-ink-soft);
-  font-size: 0.82rem;
-  font-weight: 500;
+  align-items: baseline;
+
+  > :first-child {
+    grid-column: 1 / 5;
+  }
+
+  > :not(:first-child) {
+    text-align: right;
+  }
+
+  .closing {
+    font-size: 0.82rem;
+    font-weight: 500;
+    font-stretch: 94%;
+    word-spacing: 0;
+  }
 
   &.late {
     color: var(--fcf-critical-ink);
   }
 }
 
-// "See all" under the first lines of a part, on a phone.
 .rest {
   display: flex;
   align-items: center;
   height: 40px;
   padding: 0 var(--fcf-gutter);
-  border-top: 1px solid var(--fcf-line);
-  color: var(--fcf-brand-strong);
+  color: var(--fcf-brand);
   font-weight: 500;
   text-decoration: none;
 }
 
-// The invoice of a card among what is open: the same line, and it leads to the card.
+.due {
+  @include rule.inset;
+
+  min-height: 34px;
+  padding: 0 var(--fcf-gutter);
+
+  &:hover {
+    background-color: var(--fcf-hover);
+  }
+
+  &.new-day {
+    --rule: var(--fcf-line-strong);
+
+    min-height: 46px;
+  }
+
+  > fcf-icon,
+  > fcf-entry-state {
+    justify-self: center;
+    color: var(--fcf-ink-faint);
+  }
+
+  .when {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    color: var(--fcf-ink-soft);
+    font-size: 0.82rem;
+    white-space: nowrap;
+  }
+
+  .where {
+    color: var(--fcf-ink-soft);
+    font-size: 0.88rem;
+  }
+
+  .what {
+    padding: 5px 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    line-height: 1.3;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .value,
+  .closing {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .value {
+    font-weight: 500;
+  }
+
+  .closing:not(.critical) {
+    color: var(--fcf-ink-soft);
+  }
+}
+
+.part + .day-head + .due {
+  --rule: transparent;
+}
+
 a.due.invoice {
   color: inherit;
   text-decoration: none;
 }
 
-.due > fcf-icon {
-  justify-self: center;
-  color: var(--fcf-ink-faint);
+.day-head {
+  display: none;
 }
 
-.due {
-  display: grid;
-  // A whole date is ten figures wide; its column is never narrower than that.
-  // The value has a fixed room too, so that the accounts line up from one row to the next.
-  grid-template-columns: 10ch 24px minmax(0, 1fr) minmax(0, 0.7fr) 14ch;
-  align-items: center;
-  column-gap: 12px;
-  height: 36px;
-  padding: 0 var(--fcf-gutter);
-  border-top: 1px solid var(--fcf-line);
-
-  &:hover {
-    background: var(--fcf-surface-sunken);
-  }
-
-  .when,
-  .where {
-    color: var(--fcf-ink-soft);
-    font-size: 0.88rem;
-    white-space: nowrap;
-  }
-
-  .where {
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .what {
-    overflow: hidden;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    font: inherit;
-    text-align: left;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    cursor: pointer;
-  }
-
-  .value {
-    font-weight: 500;
-    text-align: right;
-    white-space: nowrap;
-  }
-}
-
-// Accounts: name, what it has now, what it will have when the month ends.
 .accounts {
   .columns,
   .type,
   .account,
   .total {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 120px 120px;
-    column-gap: 12px;
-    align-items: center;
+    grid-template-columns: minmax(0, 1fr) 104px 104px;
+    column-gap: 10px;
+    align-items: baseline;
     text-align: right;
   }
 
   .columns {
-    flex: 0 0 252px;
-    grid-template-columns: 120px 120px;
-    padding-right: calc(var(--fcf-gutter) - 12px);
-    font-size: 0.8rem;
+    flex: 0 0 218px;
+    grid-template-columns: 104px 104px;
+    font-size: 0.82rem;
   }
 
   .name {
-    overflow: hidden;
     text-align: left;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .type {
-    height: 34px;
-    padding: 0 var(--fcf-gutter);
-    border-top: 1px solid var(--fcf-line);
-    font-weight: 600;
+    align-items: center;
+  }
 
-    fcf-icon {
-      margin-right: 6px;
-      color: var(--fcf-ink-soft);
-    }
+  .type .name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .type fcf-icon {
+    color: var(--fcf-ink-soft);
   }
 
   .account {
+    align-items: center;
     width: 100%;
-    height: 32px;
+    min-height: 34px;
     padding: 0 var(--fcf-gutter) 0 calc(var(--fcf-gutter) + 24px);
     border: 0;
     background: none;
     color: inherit;
-    font: inherit;
     cursor: pointer;
 
     &:hover {
-      background: var(--fcf-surface-sunken);
+      background: var(--fcf-hover);
     }
   }
-}
 
-// The sum of the accounts closes the pane: it stays in sight while the list above it scrolls.
-.accounts .total {
-  flex: none;
-  height: 40px;
-  padding: 0 var(--fcf-gutter);
-  border-top: 1px solid var(--fcf-line-strong);
-  font-weight: 600;
+  .total {
+    @include rule.inset;
+
+    --rule: var(--fcf-line-strong);
+
+    position: sticky;
+    bottom: 0;
+    align-items: center;
+    height: 42px;
+    margin-top: 10px;
+    padding-inline: var(--fcf-gutter);
+    background-color: var(--fcf-surface);
+    font-weight: 600;
+  }
 }
 
 .empty .actions {
   justify-content: center;
 }
 
-// Between a phone and a wide window the two figures of an account close in, and its name
-// keeps the room it needs.
-@include viewport.strip {
-  .accounts {
-    .columns,
-    .type,
-    .account,
-    .total {
-      grid-template-columns: minmax(0, 1fr) 100px 100px;
-      column-gap: 8px;
-    }
+@media (min-width: 960px) and (max-width: 1439.98px) {
+  .part,
+  .due {
+    grid-template-columns: 84px 24px minmax(0, 1fr) 104px 104px;
+  }
 
-    .columns {
-      flex-basis: 208px;
-      grid-template-columns: 100px 100px;
+  .part > :first-child {
+    grid-column: 1 / 4;
+  }
+
+  .due .where {
+    display: none;
+  }
+}
+
+@include viewport.medium-down {
+  .board {
+    display: block;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+  }
+
+  .pane {
+    overflow: visible;
+
+    > .section-head,
+    .total {
+      position: static;
     }
   }
 }
 
-// On a narrow or low window the panes stack and the screen scrolls as one.
 @include viewport.flowing {
   .board {
     display: block;
     flex: none;
-  }
-
-  .pane .scroll {
     overflow: visible;
   }
 
-  .ahead fcf-chart {
-    height: 220px;
+  .pane {
+    overflow: visible;
+
+    > .section-head,
+    .total {
+      position: static;
+    }
+  }
+}
+
+@include viewport.phone {
+  .part {
+    grid-template-columns: minmax(0, 1fr) auto;
+
+    > :first-child {
+      grid-column: 1;
+    }
+
+    .closing {
+      display: none;
+    }
   }
 
-  .ahead > header {
-    flex-wrap: wrap;
-    height: auto;
-    min-height: 44px;
-    padding-block: 6px;
+  .day-head {
+    @include rule.inset;
+
+    --rule: var(--fcf-line-strong);
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px var(--fcf-gutter) 0;
+    color: var(--fcf-ink-soft);
+    font-size: 0.82rem;
+  }
+
+  .part + .day-head {
+    --rule: transparent;
+
+    padding-top: 6px;
   }
 
   .due {
-    grid-template-columns: 10ch 24px minmax(0, 1fr) auto;
+    grid-template-columns: 18px minmax(0, 1fr) auto;
+    min-height: 40px;
 
-    .where {
+    &.new-day {
+      --rule: transparent;
+    }
+
+    .when,
+    .where,
+    .closing {
       display: none;
     }
 
-    // A phone writes the year with two figures.
-    @include viewport.phone {
-      grid-template-columns: 8ch 18px minmax(0, 1fr) auto;
-      column-gap: 10px;
-      height: 40px;
+    .what {
+      padding-block: 7px;
     }
   }
 

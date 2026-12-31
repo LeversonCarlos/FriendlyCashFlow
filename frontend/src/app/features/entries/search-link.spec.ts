@@ -2,7 +2,6 @@ import { convertToParamMap } from '@angular/router';
 import { NO_CATEGORY } from '../../core/api/models';
 import { SearchAsk, readSearch, searchParams } from './search-link';
 
-/** The address as the router hands it to the search: every value a string. */
 const arrive = (ask: SearchAsk) =>
   readSearch(
     convertToParamMap(

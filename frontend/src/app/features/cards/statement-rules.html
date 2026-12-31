@@ -1,5 +1,5 @@
 <section *transloco="let t" class="rules" [attr.aria-label]="t('cards.rules.title')">
-  <h2>{{ t('cards.rules.title') }}</h2>
+  <h2 class="group-head">{{ t('cards.rules.title') }}</h2>
 
   @if (rules().length > 0) {
     <div class="line heads" aria-hidden="true">
@@ -11,7 +11,6 @@
     </div>
   }
 
-  <!-- By position: a rule has no identity of its own, and the list is short. -->
   @for (rule of rules(); track $index; let index = $index) {
     <div
       class="line rule"

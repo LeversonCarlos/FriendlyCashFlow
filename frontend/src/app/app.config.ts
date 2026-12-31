@@ -18,8 +18,6 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes, withComponentInputBinding()),
-    // Order matters on the way back: the session is renewed on a raw 401 before failures
-    // are translated into ApiError for the screens.
     provideHttpClient(
       withFetch(),
       withInterceptors([
@@ -41,8 +39,7 @@ export const appConfig: ApplicationConfig = {
     },
     {
       provide: MAT_DIALOG_DEFAULT_OPTIONS,
-      // These options replace Material's own instead of adding to them, so they start from its
-      // defaults: without that a dialog loses its role and is no longer announced as one.
+      // Replaces Material's defaults instead of merging: without them a dialog loses its role.
       useValue: {
         ...new MatDialogConfig(),
         autoFocus: 'first-tabbable',

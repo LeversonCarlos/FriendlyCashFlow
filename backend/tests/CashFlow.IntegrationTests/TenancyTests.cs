@@ -31,7 +31,6 @@ public class TenancyTests(ApiFactory api)
       await bruno.Fail(HttpStatusCode.NotFound, HttpMethod.Post, $"entries/{entry.Id}/pay");
       await bruno.Fail(HttpStatusCode.NotFound, HttpMethod.Delete, $"accounts/{account.Id}");
 
-      // Not even by pointing his own entry at her account.
       var brunoAccount = await bruno.Account("Conta do Bruno");
       var problem = await bruno.Fail(HttpStatusCode.BadRequest, HttpMethod.Post, "entries",
          new EntryInput(EntryType.Expense, "Intruso", 1m, Day, account.Id));
@@ -48,14 +47,13 @@ public class TenancyTests(ApiFactory api)
       var account = await ana.Account("Conta da casa");
       await ana.Post<MemberDto>("workspace/members", new AddMemberRequest(bruno.Email, WorkspaceRole.Viewer));
 
-      // Bruno now has two workspaces and moves to Ana's.
       bruno.Open(await bruno.Post<SessionResponse>($"me/workspace/{ana.User.Workspace.Id}"));
       Assert.Equal(WorkspaceRole.Viewer, bruno.User.Workspace.Role);
       Assert.Contains(await bruno.Get<List<AccountDto>>("accounts"), x => x.Id == account.Id);
       await bruno.Fail(HttpStatusCode.Forbidden, HttpMethod.Post, "entries", new EntryInput(EntryType.Expense, "Mercado", 10m, Day, account.Id));
 
       await ana.Call(HttpMethod.Put, $"workspace/members/{bruno.User.UserId}", new ChangeRoleRequest(WorkspaceRole.Editor));
-      await bruno.Expense(account.Id, 10m, Day); // effective at once, with the token he already had
+      await bruno.Expense(account.Id, 10m, Day);
       await bruno.Fail(HttpStatusCode.Forbidden, HttpMethod.Post, "workspace/members", new AddMemberRequest("x@example.com", WorkspaceRole.Viewer));
       await bruno.Fail(HttpStatusCode.Forbidden, HttpMethod.Get, "workspace/audit");
 
@@ -90,7 +88,6 @@ public class TenancyTests(ApiFactory api)
    [Fact]
    public async Task A_workspace_is_kept_in_one_currency_which_its_owner_chooses()
    {
-      // It starts in the currency of the language the person signed up in.
       var ana = await api.RegisterAsync();
       Assert.Equal("BRL", ana.User.Workspace.Currency);
       var sam = api.Anonymous();
@@ -98,7 +95,6 @@ public class TenancyTests(ApiFactory api)
       await sam.RegisterAsync("Sam", $"{Guid.NewGuid():N}@example.com", ApiSession.DefaultPassword);
       Assert.Equal("USD", sam.User.Workspace.Currency);
 
-      // Another workspace can be created in another currency, and the name can change without touching it.
       ana.Open(await ana.Post<SessionResponse>("workspace", new WorkspaceRequest("Casa em Lisboa", "eur")));
       Assert.Equal("EUR", ana.User.Workspace.Currency);
       await ana.Call(HttpMethod.Put, "workspace", new WorkspaceRequest("Casa de Lisboa"));
@@ -161,7 +157,6 @@ public class ApiTokenTests(ApiFactory api)
       var entry = await agent.Expense(account.Id, 42m, Day, "Lançado pelo agente");
       Assert.Equal(42m, entry.Value);
 
-      // Reserved to a person signed in with a password, whatever the scope of the token.
       await agent.Fail(HttpStatusCode.Forbidden, HttpMethod.Post, "tokens", new CreateApiTokenRequest("Outro", CanWrite: true));
       await agent.Fail(HttpStatusCode.Forbidden, HttpMethod.Get, "tokens");
       await agent.Fail(HttpStatusCode.Forbidden, HttpMethod.Post, "me/password", new ChangePasswordRequest(ApiSession.DefaultPassword, "Qualquer#2027"));

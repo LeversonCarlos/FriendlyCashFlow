@@ -1,0 +1,6 @@
+@mixin inset($at: 0) {
+  --rule: transparent;
+
+  background: linear-gradient(var(--rule), var(--rule)) no-repeat var(--fcf-gutter) $at /
+    calc(100% - 2 * var(--fcf-gutter)) 1px;
+}

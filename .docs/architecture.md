@@ -1,10 +1,7 @@
 # Architecture and decisions
+[GoBack](../README.md)
 
-Friendly Cash Flow is a cash book for a family or a small business. Version 7 keeps that scope:
-few concepts (accounts, categories, entries, transfers, what repeats), one screen per question
-a person actually asks, and nothing that needs an accountant to operate.
-
-## The picture
+## Overview
 
 ```mermaid
 flowchart LR
@@ -18,136 +15,96 @@ flowchart LR
   legacy[Version 6, v6.* tags] -.-> db
 ```
 
-## What is where
-| Folder | What it is |
+## Folders
+| Folder | Content |
 | --- | --- |
 | [`backend/`](../backend) | The API: `CashFlow.Domain`, `.Application`, `.Infrastructure`, `.Api`, and their tests |
 | [`frontend/`](../frontend) | The Angular application (PWA, pt-BR and en-US) |
-| [`e2e/`](../e2e) | Playwright: the journey of a new user, run by hand with `npm test` against the API and the frontend started from the sources, and the scripts that take the pictures, the animations and the icons of the README |
-| [`.docker/`](../.docker) | The Dockerfile and the docker compose that brings the application up with a database of its own |
-| [`.github/`](../.github) | The workflows: checks on every push, the release package, security analysis and dependency updates |
-| [`.docs/`](.) | [Installation](./installation.md), this page, [the API for programs and AI agents](./api-for-agents.md), the [history](./history.md), the [changelog](./changelog.md) and the pictures of the README |
+| [`e2e/`](../e2e) | Playwright: the end-to-end journey (`npm test`) and the scripts for pictures and icons |
+| [`.docker/`](../.docker) | Dockerfile and docker compose |
+| [`.github/`](../.github) | Workflows: pull request checks, release and security analysis |
+| [`.docs/`](.) | Documentation |
 
 ## Backend
 
-Four projects, with dependencies pointing inwards.
-
 | Project | Holds | Depends on |
 | --- | --- | --- |
-| `CashFlow.Domain` | Entities, value rules, domain errors. No framework. | nothing |
-| `CashFlow.Application` | One folder per subject (Entries, Accounts, Budgets, Insights...). Each use case is a command or a query with its handler and validator. | Domain |
-| `CashFlow.Infrastructure` | EF Core mapping of the legacy schema, migrations of the new tables, password hashing, token issuing. | Application |
-| `CashFlow.Api` | Endpoints, authentication, rate limiting, security headers, OpenAPI. Endpoints only translate HTTP to a command or query. | Application, Infrastructure |
+| `CashFlow.Domain` | Entities, rules, domain errors | nothing |
+| `CashFlow.Application` | One folder per subject (Entries, Accounts, Budgets, Insights...). Each use case is a command or a query with its handler and validator | Domain |
+| `CashFlow.Infrastructure` | EF Core mapping, migrations, password hashing, tokens | Application |
+| `CashFlow.Api` | Endpoints, authentication, rate limiting, security headers, OpenAPI | Application, Infrastructure |
 
-A request goes through a small in-house dispatcher instead of a library. Its pipeline is the
-place where the cross-cutting rules live, in this order:
+Requests go through an in-house dispatcher with this pipeline:
 
-1. **Authorization**: the role the use case requires (`[RequireRole]`) and whether a token may
-   call it at all (`[InteractiveOnly]`).
-2. **Validation**: the validator of the request, answering with one message per field.
-3. **Unit of work**: one transaction per command; balances and the audit log are written with it.
+1. **Authorization**: required role (`[RequireRole]`) and whether API tokens may call it
+   (`[InteractiveOnly]`).
+2. **Validation**: one message per field.
+3. **Unit of work**: one transaction per command, including balances and audit log.
 
-Errors leave as `application/problem+json` (RFC 9457) with a stable `code`, so a client never
-has to parse a sentence.
+Errors are `application/problem+json` (RFC 9457) with a stable `code`.
 
 ## Frontend
 
-Angular 22 with standalone components, signals, no zone and one lazy chunk per screen.
-Angular Material supplies the controls; the look (tokens, panels, the ledger) is ours.
-ECharts draws the charts, each with a legend, a tooltip and the same numbers as a table.
+Angular 22, standalone components, signals, zoneless, one lazy chunk per screen. Angular Material
+for the controls, ECharts for the charts, and the [design system](./design-system.md) for the
+screens.
 
-* **Languages**: pt-BR and en-US, in `public/i18n`. `npm run i18n:check` fails the build when
-  the two dictionaries differ in keys or placeholders, or when a text is missing or unused.
-  The API answers in the language of `Accept-Language`.
-* **PWA**: installable, and the shell opens from cache. API answers are sent with
-  `Cache-Control: no-store` and the service worker does not keep them: money figures are never
-  shown from a cache, so the application needs the server to show data.
-* **Keyboard**: `N` records an entry from any screen.
+* **Languages**: pt-BR and en-US, in `public/i18n`. `npm run i18n:check` fails the build on
+  missing or unused keys. The API follows `Accept-Language`.
+* **PWA**: installable, with the shell cached. API responses are never cached (`no-store`), so
+  showing data requires the server.
+* **Keyboard**: `D`, `R` and `T` open a new expense, income or transfer from any screen.
 
-## Keeping the database of version 6
+## Database of version 6
 
-The first question of this rewrite was whether to keep the schema. It was kept.
+The schema was kept:
 
-* The `v6_*` tables (accounts, categories, entries, patterns, recurrences, balances, users) are
-  mapped as they are, with their column types, soft-delete flag and precomputed balances.
-  Version 7 writes what version 6 expects to read, including the balance rows and the hour the
-  old version stores on a due date.
-* Everything new is additive, in tables of its own (no prefix): workspaces and members, credentials in the new
-  hash, refresh tokens, API tokens, category budgets, what is known of statements and the audit
-  log. The old version does not know they exist.
-* A password typed in version 7 is verified against the new hash or, the first time, against
-  the legacy one, and then upgraded. `Compatibility:SyncLegacyPasswordHash` keeps the legacy
-  hash in step so that the same password still opens version 6.
+* The `v6_*` tables are mapped as they are, including soft delete, precomputed balances and the
+  hour version 6 stores on due dates.
+* New tables have no prefix and are unknown to version 6: workspaces and members, credentials,
+  refresh tokens, API tokens, budgets, statement rules and audit log.
+* Passwords are verified against the new hash or, on the first sign-in, against the legacy one,
+  and then upgraded. `Compatibility:SyncLegacyPasswordHash` keeps the legacy hash in step, so the
+  same password still opens version 6.
 
-Going back to version 6 therefore loses only what version 6 never had (budgets, tokens,
-audit). This was designed and is covered by tests of the mapping; version 6 itself (its
-sources are in the history of this repository, under the `v6.*` tags) has not been run against
-a database written by version 7 yet.
+The mapping is covered by tests, but version 6 has not been run against a database written by
+version 7.
 
-For starting from a history kept elsewhere there is the CSV import, with a dry run that reports
-what would be created before anything is written, and the export in the same layout.
+## Workspaces
 
-## One database, many workspaces
+Version 6 separated data by `ResourceID`. That is now the workspace: a person can belong to
+several and share them as owner, editor or viewer.
 
-Version 6 already separated data by `ResourceID`. Version 7 gives that a name, the workspace,
-and lets a person belong to several (the home, the shop) and share one with other people as
-owner, editor or viewer.
+The database context filters every entity by the current workspace and refuses to save rows of
+another one, so queries do not need their own `WHERE`. All workspaces share one database: a
+database per tenant would only pay off with much larger tenants.
 
-Separation does not depend on each query remembering a `WHERE`: the database context filters
-every entity by the workspace of the caller, and refuses to save a row that belongs to another.
-One database for everyone is the right size for this product: simple to host and to back up.
-A separate database per tenant would only pay off with tenants large enough to need it.
-
-## A currency per workspace
-
-A workspace is kept in one currency. A new one starts in the currency of the language it was
-created in, its owner can change it, and changing converts nothing: it only says how amounts read.
+Each workspace has one currency. Changing it converts nothing, only the way amounts are displayed.
 
 ## Security
 
-Built to the usual secure-development practice (OWASP ASVS as the checklist):
+OWASP ASVS was used as the checklist.
 
-* **Passwords**: PBKDF2-SHA256, 600,000 iterations, per-user salt. Lockout after repeated
+* **Passwords**: PBKDF2-SHA256, 600,000 iterations, per-user salt, lockout after repeated
   failures.
-* **Sessions**: a 15-minute signed token held in memory by the page, renewed through a rotating
-  refresh token that lives in an `HttpOnly`, `SameSite=Strict` cookie scoped to the auth routes
-  and stored hashed. Reusing a rotated token ends the session.
+* **Sessions**: 15-minute signed token kept in memory, renewed by a rotating refresh token in an
+  `HttpOnly`, `SameSite=Strict` cookie scoped to the auth routes and stored hashed. Reusing a
+  rotated token ends the session.
 * **API tokens**: shown once, stored hashed, bound to one workspace, read-only or read-write,
-  with an expiry. They can never manage people, passwords, tokens or imports, nor list the
-  members of the workspace.
-* **Transport and browser**: HSTS and HTTPS redirection outside development, a Content
-  Security Policy for each area (API, application, API reference), no framing, `nosniff`, no
-  referrer, a closed permissions policy, CORS limited to the configured origins.
-* **Abuse**: rate limiting per caller, tighter on the auth routes; limits on the size of an
-  import.
-* **Traceability**: every change is written to the audit log with who (person or token) and what.
+  with an expiry. No access to people, passwords, tokens or imports.
+* **Transport and browser**: HSTS and HTTPS redirection outside development, Content Security
+  Policy per area (API, application, API reference), no framing, `nosniff`, no referrer,
+  restrictive permissions policy, CORS limited to the configured origins.
+* **Abuse**: rate limiting per caller, stricter on the auth routes, and import size limits.
+* **Traceability**: every change is in the audit log, with the person or token that made it.
 * **Secrets**: none in the repository. The signing key and the connection string come from the
-  environment; development generates a key that lasts until the restart.
-* **Pipeline**: CodeQL on every change and weekly, Dependabot for the three package sets.
+  environment.
+* **Pipeline**: CodeQL on every change and weekly.
 
-## What was added to the product
+## Roadmap
 
-* Bulk editing: select entries, change category, account, date, description or value in one
-  transaction, with a preview.
-* A month statement with a running balance, and a search across months.
-* Credit card invoices, paid as one payment, and checked against the statement of the bank (CSV,
-  OFX, PDF or text). What a description of the statement means is learned from what was recorded
-  and can be written as rules, by amount and day of the week. A statement of another month or
-  card is told by the due date it prints, the days of its purchases, the digits of the card
-  (learned as well) and what each card has recorded; the person is asked before it is compared.
-* A budget ceiling per category, with a suggestion from the average of the last twelve months.
-* Reports: cash flow, categories with drill-down, net worth, commitments ahead.
-* Insights computed on the server: overdue bills, spending above the average.
-* Suggestions while typing a description, from what was recorded before.
-* Workspaces shared between people, API tokens, audit log.
-* Two languages, light and dark appearance, a layout for the phone, installation as an app.
-
-## What could come next
-
-In rough order of value for a household:
-
-1. Savings goals, shown next to the budget.
-2. Attaching a receipt to an entry.
-3. Reminders of bills about to fall due (e-mail or push through the PWA).
-4. Two-factor sign-in and passkeys.
-5. An MCP server in front of the API, so an AI assistant can use it without custom glue.
+1. Savings goals, beside the budget
+2. Receipts attached to entries
+3. Reminders of upcoming bills, by e-mail or push
+4. Two-factor sign-in and passkeys
+5. MCP server over the API

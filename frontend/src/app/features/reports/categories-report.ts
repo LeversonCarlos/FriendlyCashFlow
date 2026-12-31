@@ -30,28 +30,21 @@ import { Viewport } from '../../core/viewport';
 import { Chart } from '../../shared/charts/chart';
 import { Series } from '../../shared/charts/options';
 import { Icon } from '../../shared/icon';
+import { ChoiceFilter, injectChoices } from '../../shared/pickers/choice';
 import { LoadState } from '../../shared/load-state';
 import { SEARCH_PATH, searchParams } from '../entries/search-link';
 import { Grouping, GroupingPicker, amountIn, groupingOf, slotsOf } from './grouping';
 import { ReportCharts } from './report-charts';
 
-/** Lines drawn on their own in the chart; the rest are summed as "Other". */
 const CHARTED = 5;
-/** Columns that fit side by side with the whole amount in each. */
 const ROOMY = 5;
 
 interface Crumb {
   id: number;
   text: string;
-  /** It has no subcategories: what is inside it are the descriptions. */
   last: boolean;
 }
 
-/**
- * Where the money went and where it came from, and what changed against the period right before:
- * by category, opening one level at a time down to the descriptions, or by description across
- * all of them. Put together by year or by month of the year, the table has a column for each.
- */
 @Component({
   selector: 'fcf-categories-report',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -61,6 +54,7 @@ interface Crumb {
     MatTooltipModule,
     TranslocoDirective,
     Chart,
+    ChoiceFilter,
     GroupingPicker,
     Icon,
     LoadState,
@@ -78,8 +72,7 @@ interface Crumb {
       width: 40px;
       padding-block: 0;
     }
-    // With the arrow before the words, Material lays the heading out in reverse: its start is
-    // the right edge, where the figures of the column end.
+    // Material reverses the header when the arrow comes first.
     th.end {
       --mat-sort-arrow-color: var(--fcf-brand);
 
@@ -92,15 +85,16 @@ interface Crumb {
       td {
         white-space: nowrap;
       }
-      // Twelve months have to fit side by side without the table sliding sideways.
       th.end,
       td.cell {
         padding-inline: 6px;
         font-size: 0.86rem;
       }
-      // The darker the cell, the larger the figure: the trend of a line is seen before it is read.
       td.cell {
-        background: color-mix(in srgb, var(--fcf-series-1) calc(var(--weight) * 42%), transparent);
+        background: color-mix(in srgb, var(--fcf-flow-out) calc(var(--weight) * 42%), transparent);
+      }
+      &.income td.cell {
+        background: color-mix(in srgb, var(--fcf-flow-in) calc(var(--weight) * 42%), transparent);
       }
     }
   `,
@@ -124,19 +118,12 @@ interface Crumb {
           </button>
         </div>
         @if (!trail().at(-1)?.last) {
-          <select
-            #lines
-            class="bar-control"
-            [attr.aria-label]="t('reports.lines.label')"
-            (change)="line.set($any(lines.value))"
-          >
-            <option value="category" [selected]="line() === 'category'">
-              {{ t(short() + 'lines.category') }}
-            </option>
-            <option value="description" [selected]="line() === 'description'">
-              {{ t(short() + 'lines.description') }}
-            </option>
-          </select>
+          <fcf-choice
+            [label]="t('reports.lines.label')"
+            [options]="lines()"
+            [filters]="false"
+            [(value)]="line"
+          />
         }
         <fcf-grouping
           [range]="range()"
@@ -211,7 +198,7 @@ interface Crumb {
                           <span class="note">{{ item.categoryText }}</span>
                         }
                         @if (!byDescription()) {
-                          <div class="meter" [class.expense]="type() === 'expense'">
+                          <div class="meter" [class.income]="type() === 'income'">
                             <span [style.width.%]="(item.share / largestShare()) * 100"></span>
                           </div>
                         }
@@ -277,7 +264,7 @@ interface Crumb {
                 </tfoot>
               </table>
             } @else {
-              <table class="data matrix">
+              <table class="data matrix" [class.income]="type() === 'income'">
                 <thead>
                   <tr>
                     <th>{{ t(byDescription() ? 'entries.description' : 'entries.category') }}</th>
@@ -337,28 +324,31 @@ export class CategoriesReport {
   protected readonly fmt = inject(Formatter);
   private readonly viewport = inject(Viewport);
 
-  /** Three choices on the line of a phone leave room for one word each. */
   protected readonly short = computed(() =>
     this.viewport.phone() ? 'reports.short.' : 'reports.',
   );
 
   readonly range = input.required<DateRange>();
-  /** The grouping the person asked for, kept from one report to the other. */
   readonly chosen = model<Grouping | null>(null);
   protected readonly grouping = computed(() => groupingOf(this.range(), this.chosen()));
 
   protected readonly type = signal<EntryType>('expense');
   protected readonly line = signal<CategoryReportLine>('category');
+  private readonly choices = injectChoices();
+  protected readonly lines = computed(() =>
+    this.choices<CategoryReportLine>([
+      ['category', this.short() + 'lines.category'],
+      ['description', this.short() + 'lines.description'],
+    ]),
+  );
   protected readonly trail = signal<Crumb[]>([]);
   protected readonly order = signal<Sort>({ active: 'total', direction: 'desc' });
-  /** Inside a category with nothing under it there are only descriptions to show. */
   protected readonly byDescription = computed(
     () => this.line() === 'description' || !!this.trail().at(-1)?.last,
   );
 
   protected readonly data = new Loadable<CategoryReport>();
   private readonly items = computed(() => this.data.value()?.items ?? []);
-  /** With nothing recorded in the period before, there is no change to speak of. */
   protected readonly compared = computed(() => (this.data.value()?.previousTotal ?? 0) > 0);
   protected readonly largestShare = computed(() =>
     Math.max(0.0001, ...this.items().map((item) => item.share)),
@@ -368,7 +358,6 @@ export class CategoriesReport {
     const sign = direction === 'asc' ? 1 : -1;
     const by = (item: CategoryReportItem) => (active === 'change' ? this.change(item) : item.total);
     return [...this.items()].sort((a, b) => {
-      // What adds up the smaller ones closes the list, whatever the order.
       if (this.isRest(a) !== this.isRest(b)) return this.isRest(a) ? 1 : -1;
       return sign * (by(a) - by(b));
     });
@@ -393,7 +382,6 @@ export class CategoriesReport {
     this.slots().map((_, at) => this.matrix().reduce((sum, line) => sum + line.amounts[at], 0)),
   );
 
-  /** The largest lines, stacked; the smaller ones become one "Other" segment. */
   protected readonly chart = computed(() => {
     const months = this.data.value()?.months ?? [];
     const named = this.items().filter((item) => !this.isRest(item));
@@ -445,7 +433,6 @@ export class CategoriesReport {
     this.trail.set([]);
   }
 
-  /** Every category opens: into its subcategories, or into the descriptions recorded under it. */
   protected opens(item: CategoryReportItem): boolean {
     return (
       !this.byDescription() && !!item.categoryId && item.categoryId !== this.trail().at(-1)?.id
@@ -465,23 +452,19 @@ export class CategoriesReport {
     return item.total - item.previous;
   }
 
-  /** More income is good news and more expense is not: the same arrow, the opposite colour. */
   protected tone(change: number): string {
     if (Math.abs(change) < 0.005) return '';
     return change > 0 === (this.type() === 'income') ? 'better' : 'worse';
   }
 
-  /** In how many months of the period it was recorded: what comes back every month stands out. */
   protected present(item: CategoryReportItem): number {
     return item.monthly.filter((amount) => amount > 0).length;
   }
 
-  /** Whole amounts while the columns are few; rounded when they would not fit side by side. */
   protected inCell(amount: number): string {
     return this.slots().length > ROOMY ? this.fmt.compact(amount) : this.fmt.tight(amount);
   }
 
-  /** The line that adds up the descriptions not listed on their own. */
   protected isRest(item: CategoryReportItem): boolean {
     const report = this.data.value();
     return !!report && report.folded > 0 && item === report.items.at(-1);

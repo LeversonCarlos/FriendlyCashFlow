@@ -4,10 +4,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace CashFlow.Application.Messaging;
 
-/// <summary>
-/// Resolves the handler of a request from the container and wraps it with the registered behaviors.
-/// The reflection needed to close the generic types happens once per request type.
-/// </summary>
 internal sealed class Dispatcher(IServiceProvider services) : IDispatcher
 {
    private static readonly ConcurrentDictionary<Type, object> Invokers = new();
@@ -33,7 +29,6 @@ internal sealed class Dispatcher(IServiceProvider services) : IDispatcher
          var handler = services.GetRequiredService<IRequestHandler<TRequest, TResult>>();
          RequestHandlerDelegate<TResult> pipeline = () => handler.Handle(typed, ct);
 
-         // Behaviors run in registration order, so the chain is built from the last one inwards.
          foreach (var behavior in services.GetServices<IPipelineBehavior<TRequest, TResult>>().Reverse())
          {
             var next = pipeline;

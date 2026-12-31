@@ -8,11 +8,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CashFlow.Application.Entries;
 
-/// <summary>
-/// Changes an entry. With <see cref="SeriesScope.Future"/> the same description, category, account and
-/// value are applied to the following unpaid occurrences of its series, re-dated from the new due date
-/// when the date changed.
-/// </summary>
 [RequireRole(WorkspaceRole.Editor)]
 public sealed record UpdateEntryCommand(long Id, EntryInput Entry, SeriesScope Scope = SeriesScope.Single) : ICommand<EntryDto>;
 
@@ -26,7 +21,6 @@ internal sealed class UpdateEntryHandler(IAppDbContext db, PatternBook patterns,
       if (entry.IsTransfer) throw Errors.Validation("id", "Transferências são alteradas pela rota de transferências.");
       if (input.Type != entry.Kind) throw Errors.Validation("type", "O tipo de um lançamento não pode ser alterado.");
 
-      // An entry stays editable where it is; moving it to an account out of use would be a new entry there.
       var account = await db.Accounts.FirstOrDefaultAsync(x => x.AccountID == input.AccountId, ct);
       if (account is null || entry.AccountID != input.AccountId) account.InUse("accountId");
       Category? category = null;
@@ -53,7 +47,6 @@ internal sealed class UpdateEntryHandler(IAppDbContext db, PatternBook patterns,
    private async Task ApplyToFollowingAsync(Entry edited, Category? category, DateTime previousDue, CancellationToken ct)
    {
       var series = await db.Recurrencies.FirstOrDefaultAsync(x => x.RecurrencyID == edited.RecurrencyID, ct);
-      // The order is the one kept so far: the edited occurrence stands where it was, whatever day it went to.
       var schedule = await db.Entries.Where(x => x.RecurrencyID == edited.RecurrencyID).OrderBy(x => x.DueDate).ThenBy(x => x.EntryID).ToListAsync(ct);
 
       foreach (var next in schedule.Skip(schedule.IndexOf(edited) + 1).Where(x => !x.Paid))

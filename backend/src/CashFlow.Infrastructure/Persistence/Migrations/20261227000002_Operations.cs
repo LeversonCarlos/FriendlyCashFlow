@@ -6,10 +6,6 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace CashFlow.Infrastructure.Persistence.Migrations
 {
-    /// <summary>
-    /// Rounds of work and undo in the audit trail, what statements taught about descriptions, and public
-    /// price indices. Additive only: nothing the previous versions use is touched.
-    /// </summary>
     [DbContext(typeof(AppDbContext))]
     [Migration("20261227000002_Operations")]
     public partial class Operations : Migration
@@ -61,7 +57,6 @@ namespace CashFlow.Infrastructure.Persistence.Migrations
                 nullable: false,
                 defaultValue: 0);
 
-            // Records written before operations existed: each one is a round of its own.
             migrationBuilder.Sql("UPDATE AuditLog SET OperationID = CONCAT('pre-', AuditLogID) WHERE OperationID = ''");
 
             migrationBuilder.CreateTable(

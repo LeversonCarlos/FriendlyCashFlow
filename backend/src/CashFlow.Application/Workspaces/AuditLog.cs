@@ -8,24 +8,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CashFlow.Application.Workspaces;
 
-/// <param name="Actor"><c>user</c>, <c>apiToken</c> or <c>system</c>.</param>
-/// <param name="ActorName">Name of the person, or of the API token that made the call.</param>
-/// <param name="TokenId">Id of the API token, when the call was made with one.</param>
-/// <param name="Action">Dotted event name, e.g. <c>entry.bulk-update</c>.</param>
-/// <param name="OperationId">The round of work this record belongs to; see the <c>X-Operation-Id</c> header.</param>
-/// <param name="Changes">How many records were changed in a way that can be reverted.</param>
-/// <param name="Undone">How many of those changes were already reverted.</param>
-/// <param name="Undoable">There is still something to revert, and the record is inside the retention of the installation.</param>
-/// <param name="IsUndone">Everything this record changed was reverted.</param>
 public sealed record AuditDto(
    long Id, DateTime At, string Actor, string ActorName, long? TokenId, string Action, string? EntityId, string? Summary,
    string OperationId, string? OperationNote, int Changes, int Undone, bool Undoable, bool IsUndone,
    DateTime? UndoneAt, string? UndoneByOperationId);
 
-/// <param name="Kind"><c>created</c>, <c>updated</c> or <c>removed</c>.</param>
-/// <param name="Before">The record before the command; absent when it was created.</param>
-/// <param name="After">The record after the command; absent when it was removed.</param>
-/// <param name="RestoredAs">Id the record received when an undo brought it back.</param>
 public sealed record AuditChangeDto(
    long Id, string Entity, long EntityId, string Kind, JsonElement? Before, JsonElement? After, bool Undone, long? RestoredAs);
 
@@ -33,41 +20,31 @@ public sealed record AuditDetailDto(AuditDto Record, IReadOnlyList<AuditChangeDt
 
 public sealed record ActionCountDto(string Action, int Count);
 
-/// <summary>One round of work: every record that shares an operation id.</summary>
-/// <param name="Records">Audit records of the operation inside the requested period.</param>
-/// <param name="Undoable">Changes that can still be reverted.</param>
 public sealed record OperationDto(
    string OperationId, string? Note, string Actor, string ActorName, long? TokenId, DateTime FirstAt, DateTime LastAt,
    int Records, int Changes, int Undoable, IReadOnlyList<ActionCountDto> Actions);
 
-/// <summary>Filters of the audit trail. Dates are calendar days in the time zone of the server.</summary>
 public sealed record AuditFilter
 {
    public DateOnly? From { get; init; }
    public DateOnly? To { get; init; }
 
-   /// <summary><c>person</c>, <c>token</c> or <c>system</c>.</summary>
    public string? Actor { get; init; }
    public long? TokenId { get; init; }
    public string? OperationId { get; init; }
 
-   /// <summary>First part of the action: <c>entry</c>, <c>transfer</c>, <c>budget</c>, <c>statement</c>…</summary>
    public string? Entity { get; init; }
 
-   /// <summary>Everything that touched one record, e.g. the id of an entry.</summary>
    public string? EntityId { get; init; }
    public bool? Undoable { get; init; }
 }
 
-/// <summary>What was changed in the workspace, by whom (person or API token), newest first.</summary>
 [RequireRole(WorkspaceRole.Owner)]
 public sealed record ListAuditQuery(AuditFilter Filter, int Page = 1, int PageSize = 50) : IQuery<Paged<AuditDto>>;
 
-/// <summary>One audit record with the before/after of everything it changed.</summary>
 [RequireRole(WorkspaceRole.Owner)]
 public sealed record GetAuditRecordQuery(long Id) : IQuery<AuditDetailDto>;
 
-/// <summary>The rounds of work of a period, newest first: who, when, what kind of changes and how much can still be reverted.</summary>
 [RequireRole(WorkspaceRole.Owner)]
 public sealed record ListOperationsQuery(AuditFilter Filter, int Page = 1, int PageSize = 50) : IQuery<Paged<OperationDto>>;
 
@@ -105,7 +82,6 @@ internal sealed class GetAuditRecordHandler(IAppDbContext db, AuditRetention ret
          [.. changes.Select(x => new AuditChangeDto(
             x.AuditChangeID, x.EntityType, x.EntityID, x.IsCreation ? "created" : x.IsRemoval ? "removed" : "updated",
             Parse(x.Before), Parse(x.After), x.UndoneAt.HasValue, x.RestoredAs))],
-         // Fewer than the record counts also when its before and after were let go: that is not a cut.
          Truncated: changes.Count == MaxChanges && record.ChangeCount > MaxChanges);
    }
 

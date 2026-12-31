@@ -1,20 +1,11 @@
-// Building blocks shared by every screen: the page frame, panels, rows of data and small markers.
-
+@use 'display';
 @use 'viewport';
 
-// Lists scroll inside the screen, so a scrollbar is always near the data: a thin one in the
-// colours of the lines, not the wide grey bar with arrows the system draws by default.
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--fcf-line-strong) transparent;
 }
 
-// The frame of every screen: a bar on top that never moves (what this screen is, its filters
-// and the month, always at the right end), optional fixed strips, one body that scrolls, and an
-// optional bar at the bottom for totals and for what can be done with what is ticked.
-// The routed screen fills what the shell leaves it and never grows past it. This lives here and
-// not in the shell's own styles because a routed component is not part of the shell's template,
-// so the shell's scoped styles never reach it.
 main > :not(router-outlet, .offline) {
   display: block;
   flex: 1;
@@ -28,26 +19,52 @@ main > :not(router-outlet, .offline) {
   min-height: 0;
 }
 
+@mixin bar {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+
+  @include viewport.flowing {
+    overflow: visible;
+    scrollbar-gutter: auto;
+  }
+}
+
+.screen-head,
+.screen-strip {
+  flex: none;
+  padding-inline: var(--fcf-gutter);
+  background: var(--fcf-field);
+  color: var(--fcf-field-ink);
+
+  @include bar;
+
+  .figure :is(.label, .note) {
+    color: color-mix(in srgb, var(--fcf-field-ink) 86%, transparent);
+  }
+
+  .critical,
+  .figure .critical {
+    color: var(--fcf-field-critical);
+  }
+}
+
 .screen-head {
   display: flex;
-  flex: none;
   align-items: center;
   gap: 10px;
   min-height: var(--fcf-head-height);
-  padding: 8px var(--fcf-gutter);
-  border-bottom: 1px solid var(--fcf-line);
-  background: var(--fcf-surface);
+  padding-top: 10px;
 
   h1 {
     margin-right: 6px;
     white-space: nowrap;
   }
 
-  .back {
-    margin-left: -8px;
+  .muted,
+  .mat-mdc-icon-button {
+    color: inherit;
   }
 
-  // Filters first, the month last: its place does not change from screen to screen.
   .tools {
     display: flex;
     flex-wrap: wrap;
@@ -57,15 +74,15 @@ main > :not(router-outlet, .offline) {
     margin-left: auto;
   }
 
-  // On a phone the bar is one line: the name of the screen and, at its end, what it is about.
   @include viewport.phone {
-    gap: 4px;
-    padding: 0 6px 0 var(--fcf-gutter);
+    gap: 8px;
+    padding-top: 4px;
 
     h1 {
       flex: 0 1 auto;
       overflow: hidden;
       margin-right: 0;
+      font-size: 1.7rem;
       text-overflow: ellipsis;
     }
 
@@ -77,30 +94,24 @@ main > :not(router-outlet, .offline) {
   }
 }
 
-.screen-strip {
-  flex: none;
-  padding: 0 var(--fcf-gutter);
-  border-bottom: 1px solid var(--fcf-line);
-  background: var(--fcf-surface);
-}
-
 .screen-body {
   flex: 1;
   min-height: 0;
   overflow: auto;
   scrollbar-gutter: stable;
 
-  // Screens that are a document rather than a list keep a comfortable measure.
   &.padded {
-    padding: 20px var(--fcf-gutter) 32px;
+    padding: 0 var(--fcf-gutter) 32px;
 
     @include viewport.phone {
-      padding-block: 14px 24px;
+      padding-bottom: 24px;
     }
   }
 }
 
 .screen-foot {
+  @include bar;
+
   display: flex;
   flex: none;
   flex-wrap: wrap;
@@ -119,16 +130,11 @@ main > :not(router-outlet, .offline) {
   }
 }
 
-// On a phone, and in any window too low to spare the height, a screen scrolls as one piece.
-// Only its bar stays in sight; the figures, the list and the totals pass under it. A foot that
-// holds what can be done now (pay, change what is ticked) is `pinned` and stays at the bottom.
 @include viewport.flowing {
   .screen {
-    // Whatever sticks inside the list (the head of its columns) stops under the bar.
     --fcf-sticky-top: var(--fcf-head-height);
 
-    // Sideways nothing scrolls: the area Material keeps around a button for a finger reaches
-    // past the edge of the screen and would start a scrollbar for pixels nobody sees.
+    // Material's 48px touch area would start a horizontal scrollbar.
     overflow: clip auto;
     overscroll-behavior: contain;
   }
@@ -158,26 +164,21 @@ main > :not(router-outlet, .offline) {
   }
 }
 
-.page {
-  width: min(100%, var(--fcf-page-width));
-}
-
-// A bar with something to choose besides the period (an account, a card) gives it a line of
-// its own under the title on a phone: what is chosen is read in full there, and what is done
-// with it sits at the end of that line.
 @include viewport.phone {
   .screen:has(> .screen-head .second) {
-    --fcf-sticky-top: calc(var(--fcf-head-height) + 48px);
+    --fcf-sticky-top: calc(var(--fcf-head-height) + 42px);
   }
 
   .screen-head:has(.second) {
     flex-wrap: wrap;
+    row-gap: 0;
 
     .tools {
       display: contents;
     }
 
     fcf-period-picker {
+      margin-block: 6px;
       margin-left: auto;
     }
 
@@ -201,10 +202,8 @@ main > :not(router-outlet, .offline) {
       .bar-control {
         flex: 1;
         min-width: 0;
-        padding: 0 10px;
 
         .chevron {
-          display: inline-flex;
           margin-left: auto;
         }
       }
@@ -223,58 +222,39 @@ main > :not(router-outlet, .offline) {
   }
 }
 
-// Figures side by side in a strip: a label over its amount, separated by hairlines.
 .figures {
   display: flex;
   flex-wrap: wrap;
   align-items: stretch;
+  gap: 0 38px;
+  padding-block: 4px 14px;
 
-  > .figure {
-    padding: 10px 22px 10px 0;
-    margin-right: 22px;
-    border-right: 1px solid var(--fcf-line);
+  .value {
+    @include display.face(78%, 700);
 
-    &:last-child {
-      margin-right: 0;
-      border-right: 0;
-    }
-
-    &.end {
-      margin-left: auto;
-      padding-right: 0;
-      text-align: right;
-    }
+    font-size: 1.75rem;
   }
 
-  // Three figures that are read together fill the line: the last one closes it against the
-  // edge, on every size, and no rule is left standing before the gap.
+  > .figure.end {
+    margin-left: auto;
+    text-align: right;
+  }
+
   @include viewport.beyond-phone {
     &.one-line > .figure:nth-child(3):last-child {
       margin-left: auto;
-      padding-right: 0;
       text-align: right;
-    }
-
-    &.one-line > .figure:nth-child(2):nth-last-child(2) {
-      margin-right: 0;
-      border-right: 0;
     }
   }
 
-  // On a phone the figures do not fit a line. Two columns, without the rules between them: a
-  // line that wraps leaves a rule standing at the end of each row, next to nothing. Each is a
-  // name over its amount and no more: a note stays only where it is a warning.
   @include viewport.phone {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px 16px;
-    padding-block: 10px;
+    padding-block: 2px 12px;
 
     > .figure {
       gap: 0;
-      margin-right: 0;
-      padding: 0;
-      border-right: 0;
 
       .label,
       .note {
@@ -282,7 +262,7 @@ main > :not(router-outlet, .offline) {
       }
 
       .value {
-        font-size: 1.07rem;
+        font-size: 1.24rem;
       }
 
       .note:not(.critical, .warning, .keep) {
@@ -293,7 +273,6 @@ main > :not(router-outlet, .offline) {
         margin-left: 0;
       }
 
-      // An odd one out closes the strip on a row of its own, its name beside its amount.
       &:last-child:nth-child(odd):not(.one-line > .figure) {
         flex-direction: row;
         grid-column: 1 / -1;
@@ -303,8 +282,6 @@ main > :not(router-outlet, .offline) {
       }
     }
 
-    // Three figures that are read together share one line, a third of it each; what comes
-    // after them takes a half each. The amounts give up a little of their size for it.
     &.one-line {
       grid-template-columns: repeat(6, minmax(0, 1fr));
       gap: 8px 10px;
@@ -322,7 +299,6 @@ main > :not(router-outlet, .offline) {
         }
 
         .value {
-          font-size: 1rem;
           white-space: nowrap;
         }
       }
@@ -340,7 +316,6 @@ main > :not(router-outlet, .offline) {
         grid-column: 1 / -1;
       }
 
-      // Figures that are read in pairs take half the line each, the second one against the edge.
       > .figure.half {
         grid-column: span 3;
         text-align: left;
@@ -353,31 +328,18 @@ main > :not(router-outlet, .offline) {
   }
 }
 
-// A control that sits on the bar of a screen: the same height and shape whatever it opens.
-// A filter of a bar that is narrowing what the screen shows wears the colour of the brand, so
-// that a glance at the bar says which ones are on.
-.bar-control.chosen {
-  border-color: var(--fcf-brand);
-  background: var(--fcf-brand-soft);
-  color: var(--fcf-brand-strong);
-}
-
-// What only a narrow window shows: a filter that, on a wide one, lives in the head of a column.
 .narrow-only {
   @include viewport.beyond-medium {
     display: none !important;
   }
 }
 
-// And what only a wide one shows: the words for what those columns are filtering, or a column
-// that the ones beside it already account for.
 .wide-only {
   @include viewport.medium-down {
     display: none !important;
   }
 }
 
-// What a phone has no room for, and what only a phone shows.
 .beyond-phone {
   @include viewport.phone {
     display: none !important;
@@ -395,17 +357,17 @@ main > :not(router-outlet, .offline) {
   align-items: center;
   gap: 8px;
   height: var(--fcf-control-height);
-  padding: 0 10px;
+  padding-inline: 10px;
   border: 1px solid var(--fcf-line-strong);
   border-radius: var(--fcf-radius-control);
-  background: var(--fcf-surface);
+  background-color: transparent;
   color: var(--fcf-ink);
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
 
   &:hover {
-    background: var(--fcf-surface-sunken);
+    background-color: var(--fcf-surface-sunken);
   }
 
   &[aria-expanded='true'] {
@@ -415,27 +377,138 @@ main > :not(router-outlet, .offline) {
   .chevron {
     color: var(--fcf-ink-faint);
   }
-}
 
-// On the bar of a phone a control is what it takes to recognise it: a filter is its icon, which
-// wears the colour of the brand while it is narrowing the list.
-@include viewport.phone {
-  .screen-head .bar-control {
-    gap: 6px;
-    padding: 0 8px;
+  &.chosen {
+    border-color: var(--fcf-brand);
+    background-color: var(--fcf-brand-soft);
+    color: var(--fcf-brand-strong);
 
     .chevron {
-      display: none;
+      color: inherit;
     }
   }
+}
 
+.screen-head .bar-control {
+  padding-inline: 12px;
+  border: 0;
+  background-color: var(--fcf-field-control);
+  color: inherit;
+  font-size: 0.95rem;
+  font-weight: 650;
+
+  &:hover,
+  &[aria-expanded='true'] {
+    background-color: var(--fcf-field-control-hover);
+  }
+
+  .chevron {
+    color: inherit;
+  }
+
+  &.chosen {
+    background-color: var(--fcf-field-chosen);
+    color: var(--fcf-on-field-chosen);
+  }
+
+  @include viewport.phone {
+    gap: 6px;
+    height: 34px;
+    padding-inline: 10px;
+  }
+}
+
+@include viewport.phone {
   .screen-head fcf-option-filter .bar-control .summary {
     display: none;
   }
 }
 
-// The filters a phone keeps behind the button at the end of their line: one under the other,
-// each as wide as the sheet.
+.screen-head .compact-field {
+  --mat-form-field-outlined-outline-color: transparent;
+  --mat-form-field-outlined-hover-outline-color: transparent;
+  --mat-form-field-outlined-focus-outline-color: var(--fcf-field-ink);
+  --mat-form-field-outlined-input-text-color: var(--fcf-field-ink);
+  --mat-form-field-outlined-caret-color: var(--fcf-field-ink);
+  --mat-form-field-leading-icon-color: var(--fcf-field-ink);
+  --mat-form-field-trailing-icon-color: var(--fcf-field-ink);
+
+  .mdc-text-field--outlined {
+    --mat-form-field-container-height: var(--fcf-control-height);
+    --mat-form-field-container-vertical-padding: 6px;
+
+    border-radius: var(--fcf-radius-control);
+    background: var(--fcf-field-control);
+
+    @include viewport.phone {
+      --mat-form-field-container-height: 34px;
+      --mat-form-field-container-vertical-padding: 5px;
+    }
+  }
+
+  input {
+    font-weight: 650;
+
+    @include viewport.beyond-phone {
+      font-size: 0.95rem;
+    }
+  }
+
+  fcf-icon {
+    color: inherit;
+  }
+}
+
+.filter-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-block: 10px 8px;
+  background: var(--fcf-surface);
+  color: var(--fcf-ink);
+
+  > * {
+    flex: none;
+  }
+
+  > .words {
+    flex: 1 1 220px;
+    min-width: 110px;
+    max-width: 420px;
+
+    @include viewport.medium-down {
+      max-width: none;
+    }
+  }
+}
+
+:is(.filter-line, .filter-stack) .words {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--fcf-control-height);
+  padding: 0 10px;
+  border: 1px solid var(--fcf-line-strong);
+  border-radius: var(--fcf-radius-control);
+  color: var(--fcf-ink-faint);
+
+  &:focus-within {
+    border-color: var(--fcf-brand);
+  }
+
+  // A text box is twenty characters wide by default.
+  input {
+    flex: 1;
+    width: 0;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: none;
+    color: var(--fcf-ink);
+    font: inherit;
+  }
+}
+
 .filter-stack {
   display: flex;
   flex-direction: column;
@@ -451,8 +524,6 @@ main > :not(router-outlet, .offline) {
     flex: 1;
   }
 
-  // Every control of the sheet reads from the same edge: its name on the left, the arrow on
-  // the right.
   .bar-control {
     flex: 1;
     justify-content: flex-start;
@@ -464,9 +535,12 @@ main > :not(router-outlet, .offline) {
       text-align: left;
     }
   }
+
+  > .bar-control {
+    flex: none;
+  }
 }
 
-// What a bar control opens: a small sheet anchored to it.
 .popover {
   display: flex;
   flex-direction: column;
@@ -486,81 +560,73 @@ main > :not(router-outlet, .offline) {
   gap: 8px;
 }
 
-.panel {
-  background: var(--fcf-surface);
-  border: 1px solid var(--fcf-line);
-  border-radius: var(--fcf-radius-panel);
-}
+.section {
+  margin-bottom: 26px;
 
-// What comes after the one sheet a screen is about is written straight on the page, under a
-// rule: boxing every section the same way would say they all weigh the same.
-.panel.plain {
-  border: 0;
-  border-top: 1px solid var(--fcf-ink);
-  border-radius: 0;
-  background: none;
-
-  > .panel-head {
-    padding: 12px 0 0;
-  }
-
-  > .panel-body {
-    padding-inline: 0;
-  }
-
-  .list > li,
-  .list > .list-row {
-    padding-inline: 0;
-  }
-
-  // A strip of figures starts at the margin, like the text around it.
-  > .figure:first-child {
-    padding-left: 0;
+  @include viewport.phone {
+    margin-bottom: 14px;
   }
 }
 
-.panel-head {
+.section-head {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
   gap: 12px;
-  padding: 16px 18px 0;
+  padding: 16px 0 8px;
+  border-bottom: 1px solid var(--fcf-line-strong);
 
-  .hint {
+  > h2 {
+    flex: 1;
+    min-width: 0;
+  }
+
+  h2 > fcf-icon {
+    margin-right: 6px;
     color: var(--fcf-ink-soft);
-    font-size: 0.86rem;
-  }
-}
-
-.panel-body {
-  padding: 14px 18px 18px;
-}
-
-// On a phone a sheet goes from edge to edge: a frame and a margin on each side would take a
-// tenth of the width from what is inside.
-@include viewport.phone {
-  .screen-body.padded .panel:not(.plain) {
-    margin-inline: calc(-1 * var(--fcf-gutter));
-    border-inline: 0;
-    border-radius: 0;
   }
 
-  .panel-head {
-    padding: 12px var(--fcf-gutter) 0;
-  }
+  > .mat-mdc-button-base {
+    align-self: center;
+    margin-block: -8px;
 
-  .panel-body {
-    padding: 10px var(--fcf-gutter) 14px;
-  }
-
-  .panel .list > li,
-  .panel .list > .list-row {
-    padding-inline: var(--fcf-gutter);
-
-    // The button that opens the menu of a line has its own margin around the three dots.
-    &:has(> fcf-row-actions) {
-      padding-right: 2px;
+    &:last-child {
+      margin-right: -12px;
     }
+  }
+
+  @include viewport.phone {
+    padding-top: 12px;
+  }
+}
+
+.group-head {
+  @include display.group;
+
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 14px 0 6px;
+  border-bottom: 1px solid var(--fcf-line-strong);
+
+  .num {
+    font-size: 0.94rem;
+    font-weight: 600;
+    font-stretch: 94%;
+    word-spacing: 0;
+  }
+}
+
+.day-number {
+  @include display.day;
+
+  display: inline-block;
+  min-width: 1.05em;
+
+  &.today {
+    margin-left: -5px;
+    padding: 1px 5px;
+    background: var(--fcf-field);
+    color: var(--fcf-field-ink);
   }
 }
 
@@ -585,7 +651,6 @@ main > :not(router-outlet, .offline) {
   flex: 1;
 }
 
-// A list of records: one line each, separated by hairlines, never boxed one by one.
 .list {
   margin: 0;
   padding: 0;
@@ -596,7 +661,7 @@ main > :not(router-outlet, .offline) {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 8px 18px;
+    padding: 8px 0;
     border-top: 1px solid var(--fcf-line);
     min-height: 44px;
   }
@@ -606,13 +671,11 @@ main > :not(router-outlet, .offline) {
     border-top: 0;
   }
 
-  // A line that opens its record: the whole line takes the click, and its name is the button a
-  // keyboard reaches. What else can be done with it stays in the actions at its end.
   > li.opens {
     cursor: pointer;
 
     &:hover {
-      background: var(--fcf-surface-sunken);
+      background: var(--fcf-hover);
     }
   }
 
@@ -648,7 +711,6 @@ main > :not(router-outlet, .offline) {
   }
 }
 
-// Small facts about a record side by side, set apart by space alone.
 .meta {
   display: flex;
   flex-wrap: wrap;
@@ -660,8 +722,8 @@ main > :not(router-outlet, .offline) {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 1px 8px;
-  border-radius: 999px;
+  padding: 1px 7px;
+  border-radius: 3px;
   background: var(--fcf-surface-sunken);
   border: 1px solid var(--fcf-line);
   color: var(--fcf-ink-soft);
@@ -694,7 +756,6 @@ main > :not(router-outlet, .offline) {
   }
 }
 
-// A figure with the words that explain it.
 .figure {
   display: flex;
   flex-direction: column;
@@ -707,9 +768,9 @@ main > :not(router-outlet, .offline) {
   }
 
   .value {
-    font-size: 1.2rem;
-    font-weight: 600;
-    letter-spacing: -0.01em;
+    @include display.face(76%);
+
+    font-size: 1.6rem;
     line-height: 1.25;
     font-variant-numeric: tabular-nums;
   }
@@ -720,33 +781,25 @@ main > :not(router-outlet, .offline) {
   }
 }
 
-// Proportion of a whole: spent of a budget, share of a total.
 .meter {
   position: relative;
   height: 8px;
-  border-radius: 4px;
-  background: var(--fcf-surface-sunken);
-  box-shadow: inset 0 0 0 1px var(--fcf-line);
+  background: var(--fcf-line);
   overflow: hidden;
 
   > span {
     position: absolute;
     inset: 0 auto 0 0;
-    border-radius: 4px;
-    background: var(--fcf-series-1);
+    background: var(--fcf-flow-out);
     transition: width 240ms ease;
   }
 
-  &.warning > span {
-    background: var(--fcf-warning);
+  &.income > span {
+    background: var(--fcf-flow-in);
   }
 
   &.critical > span {
     background: var(--fcf-critical);
-  }
-
-  &.expense > span {
-    background: var(--fcf-series-2);
   }
 }
 
@@ -795,7 +848,6 @@ table.data {
     text-align: right;
   }
 
-  // A total closes the column the way it does on paper: a rule above, a double rule below.
   tfoot td {
     font-weight: 600;
     border-top: 1px solid var(--fcf-ink);
@@ -805,18 +857,19 @@ table.data {
 
 .segmented {
   display: inline-flex;
+  width: fit-content;
+  max-width: 100%;
   padding: 3px;
-  border-radius: 10px;
-  background: var(--fcf-surface-sunken);
-  box-shadow: inset 0 0 0 1px var(--fcf-line);
+  border: 1px solid var(--fcf-line-strong);
+  border-radius: var(--fcf-radius-control);
 
   button {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 6px 14px;
+    padding: 4px 14px;
     border: 0;
-    border-radius: 8px;
+    border-radius: 2px;
     background: none;
     color: var(--fcf-ink-soft);
     font-weight: 500;
@@ -826,11 +879,9 @@ table.data {
 
   button[aria-pressed='true'],
   button[aria-selected='true'] {
-    background: var(--fcf-surface);
-    color: var(--fcf-ink);
-    box-shadow:
-      0 0 0 1px var(--fcf-line),
-      0 1px 2px rgb(0 0 0 / 8%);
+    background: var(--fcf-field);
+    color: var(--fcf-field-ink);
+    font-weight: 650;
   }
 }
 
@@ -838,7 +889,6 @@ table.data {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
-  // A field whose message wraps to a second line grows alone, not with the one beside it.
   align-items: start;
 
   .wide {
@@ -850,9 +900,6 @@ table.data {
   }
 }
 
-// Fields and the button that sends them, on one line. They hang from the same top edge: a field
-// with a message under it is taller than one without, and centring would push it out of line.
-// The button takes the height of the box of a field. On a phone they stack.
 .field-row {
   display: grid;
   grid-auto-columns: minmax(0, 1fr);
@@ -873,7 +920,7 @@ table.data {
   display: flex;
   gap: 10px;
   padding: 12px 14px;
-  border-radius: 10px;
+  border-radius: var(--fcf-radius-control);
   background: var(--fcf-brand-soft);
   color: var(--fcf-brand-strong);
 
@@ -896,7 +943,7 @@ table.data {
 code,
 .code {
   padding: 1px 6px;
-  border-radius: 6px;
+  border-radius: 3px;
   background: var(--fcf-surface-sunken);
   border: 1px solid var(--fcf-line);
   font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
@@ -910,8 +957,6 @@ pre.code {
   line-height: 1.5;
 }
 
-// The sections of a screen, when it has more than fit a segmented control: a line of names with
-// the one in view underlined. It scrolls sideways on a narrow screen instead of wrapping.
 .tab-line {
   display: flex;
   gap: 22px;
@@ -920,23 +965,22 @@ pre.code {
 
   button {
     flex: none;
-    padding: 12px 0 10px;
+    padding: 10px 0 8px;
     border: 0;
-    border-bottom: 2px solid transparent;
+    border-bottom: 3px solid transparent;
     background: none;
-    color: var(--fcf-ink-soft);
-    font: inherit;
+    color: color-mix(in srgb, var(--fcf-field-ink) 80%, transparent);
     white-space: nowrap;
     cursor: pointer;
   }
 
   button:hover {
-    color: var(--fcf-ink);
+    color: var(--fcf-field-ink);
   }
 
   button[aria-selected='true'] {
-    border-bottom-color: var(--fcf-brand);
-    color: var(--fcf-ink);
-    font-weight: 600;
+    border-bottom-color: var(--fcf-field-chosen);
+    color: var(--fcf-field-ink);
+    font-weight: 700;
   }
 }

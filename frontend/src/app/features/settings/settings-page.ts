@@ -24,7 +24,6 @@ const SECTIONS: Section[] = [
   'assistant',
   'audit',
 ];
-/** What only the owner of the workspace sees. */
 const OWNER_ONLY: Section[] = ['audit'];
 
 @Component({
@@ -42,11 +41,11 @@ const OWNER_ONLY: Section[] = ['audit'];
     WorkspaceSection,
   ],
   styles: `
-    // The audit trail is a list with its own bars: it takes the whole body and scrolls inside.
     .screen-body.whole {
       display: flex;
       flex-direction: column;
       overflow: hidden;
+      scrollbar-gutter: auto;
     }
     .screen-body.whole > * {
       flex: 1;
@@ -111,13 +110,11 @@ export class SettingsPage {
   protected readonly sections = computed(() =>
     SECTIONS.filter((section) => !OWNER_ONLY.includes(section) || this.session.isOwner()),
   );
-  /** The tab lives in the address (`?section=audit`), so a link can open any of them. */
   protected readonly section = computed<Section>(() => {
     const asked = this.query().get('section');
     return this.sections().find((section) => section === asked) ?? 'preferences';
   });
 
-  /** What belonged to the tab being left, such as the round a link pointed at, goes away. */
   protected show(section: Section): void {
     void this.router.navigate([], { relativeTo: this.route, queryParams: { section } });
   }

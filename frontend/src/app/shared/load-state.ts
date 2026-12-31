@@ -6,7 +6,6 @@ import { ApiError } from '../core/api/api-error';
 import { Loadable } from '../core/loadable';
 import { Icon } from './icon';
 
-/** What a screen shows while its data is on the way, and when it could not be fetched. */
 @Component({
   selector: 'fcf-load-state',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -14,10 +13,12 @@ import { Icon } from './icon';
   styles: `
     :host {
       display: block;
-      min-height: 4px;
+      position: relative;
     }
     mat-progress-bar {
-      border-radius: 2px;
+      position: absolute;
+      z-index: 2;
+      inset: 0 0 auto;
     }
   `,
   template: `

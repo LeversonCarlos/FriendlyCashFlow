@@ -2,9 +2,7 @@
   <header class="screen-head">
     <h1>{{ t('entries.title') }}</h1>
     <div class="tools">
-      <!-- On a wide window the filters live in the head of the columns they filter. -->
       <fcf-account-filter class="narrow-only second" [(value)]="accountIds" [facets]="facets()" />
-      <!-- There the filter is a small mark on the head of a column: the bar says what it left. -->
       @if (accountIds().length > 0) {
         <mat-chip-set class="wide-only" [attr.aria-label]="t('pickers.accounts')">
           <mat-chip (removed)="showAllAccounts()">
@@ -104,8 +102,6 @@
         <span class="muted">{{ t('entries.opening') }}</span>
         <span class="num"> {{ fmt.money(statement.openingBalance) }}</span>
       </span>
-      <!-- The foot is one line: what was left open from before takes the place of the counts,
-           and gives it to the filter of a column while one is on. -->
       @let before = !narrowed() && statement.openingPending !== 0;
       @if (before) {
         <a class="to-entries beyond-phone" [routerLink]="search" [queryParams]="openBefore()">

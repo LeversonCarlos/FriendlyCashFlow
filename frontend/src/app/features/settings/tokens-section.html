@@ -1,15 +1,14 @@
 <ng-container *transloco="let t">
-  <section class="panel intro">
-    <h2>{{ t('tokens.title') }}</h2>
-    <p class="meta">
-      <a href="/docs" target="_blank" rel="noopener">{{ t('tokens.openDocs') }}</a>
-      <a href="/openapi/v1.json" target="_blank" rel="noopener">{{ t('tokens.openSpec') }}</a>
-    </p>
-  </section>
+  <p class="meta docs">
+    <a href="/docs" target="_blank" rel="noopener">{{ t('tokens.openDocs') }}</a>
+    <a href="/openapi/v1.json" target="_blank" rel="noopener">{{ t('tokens.openSpec') }}</a>
+  </p>
 
   @if (created(); as fresh) {
-    <section class="panel secret" role="status">
-      <h2><fcf-icon name="key" /> {{ t('tokens.createdTitle', { name: fresh.token.name }) }}</h2>
+    <section class="section secret" role="status">
+      <h2 class="section-head">
+        <fcf-icon name="key" /> {{ t('tokens.createdTitle', { name: fresh.token.name }) }}
+      </h2>
       <p class="callout warning"><fcf-icon name="alert" /> {{ t('tokens.createdWarning') }}</p>
       <div class="value">
         <code>{{ fresh.secret }}</code>
@@ -23,8 +22,8 @@
     </section>
   }
 
-  <form class="panel new" (ngSubmit)="create()">
-    <h2>{{ t('tokens.newTitle') }}</h2>
+  <form class="section" (ngSubmit)="create()">
+    <h2 class="section-head">{{ t('tokens.newTitle') }}</h2>
     <div class="field-row fields">
       <mat-form-field>
         <mat-label>{{ t('tokens.name') }}</mat-label>
@@ -55,10 +54,8 @@
     </div>
   </form>
 
-  <section class="panel">
-    <div class="panel-head">
-      <h2>{{ t('tokens.listTitle') }}</h2>
-    </div>
+  <section class="section">
+    <h2 class="section-head">{{ t('tokens.listTitle') }}</h2>
     <fcf-load-state [of]="tokens" (retry)="load()" />
     <ul class="list">
       @for (token of tokens.value(); track token.id) {

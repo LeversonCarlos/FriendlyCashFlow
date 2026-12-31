@@ -16,10 +16,8 @@ public sealed record ReconcileStatementRequest(
 public sealed record StatementRulesRequest(string Text, IReadOnlyList<StatementRuleDto> Rules, EntryType Type = EntryType.Expense);
 public sealed record ApplyStatementRequest(long AccountId, int Year, int Month, IReadOnlyList<StatementDecision> Decisions);
 
-/// <summary>Credit card invoices and the reconciliation of statements against the ledger.</summary>
 internal static class StatementEndpoints
 {
-   // The file plus the multipart envelope.
    private const long MaxParseBytes = ParseStatementQuery.MaxFileBytes + 64 * 1024;
 
    public static void MapInvoices(this RouteGroupBuilder api)
@@ -32,11 +30,11 @@ internal static class StatementEndpoints
 
       invoices.MapGet("/{year:int}/{month:int}", (long id, int year, int month, IDispatcher dispatcher, CancellationToken ct) =>
             dispatcher.Send(new GetInvoiceQuery(id, year, month), ct))
-         .WithSummary("One invoice with its purchases and the payments made for it");
+         .WithSummary("One invoice with its purchases and payments");
 
       invoices.MapPost("/{year:int}/{month:int}/pay", (long id, int year, int month, PayInvoiceRequest body, IDispatcher dispatcher, CancellationToken ct) =>
             dispatcher.Send(new PayInvoiceCommand(id, year, month, body.FromAccountId, body.Amount, body.Date), ct))
-         .WithSummary("Pay an invoice with money from another account")
+         .WithSummary("Pay an invoice from another account")
          .WithDescription("Records a transfer into the card. `amount` defaults to the open amount; `date` must fall in the cycle of the invoice.");
    }
 
@@ -50,27 +48,27 @@ internal static class StatementEndpoints
          .Produces<ParsedStatement>()
          .WithMetadata(new RequestSizeLimitAttribute(MaxParseBytes))
          .WithSummary("Read a bank or card statement into lines")
-         .WithDescription("Send JSON `{ text, year?, month? }` with the text copied from the statement, `multipart/form-data` with a `file` (CSV, OFX, TXT or PDF) and optional `year`/`month`, or the file itself as the body with `?year=&month=`. Nothing is stored. `assisted=true` (JSON property, form field or query string) hands the text to the language model of `GET /assistant` in place of the rules; it is refused when none is configured.");
+         .WithDescription("Send JSON `{ text, year?, month? }`, `multipart/form-data` with a `file` (CSV, OFX, TXT or PDF) and optional `year`/`month`, or the file as the body with `?year=&month=`. Nothing is stored. `assisted=true` (JSON property, form field or query string) sends the text to the language model of `GET /assistant` instead of using the rules, and is refused when none is configured.");
 
       statements.MapPost("/reconcile", (ReconcileStatementRequest body, IDispatcher dispatcher, CancellationToken ct) =>
             dispatcher.Send(new ReconcileStatementQuery(body.AccountId, body.Year, body.Month, body.Lines, body.DueDate, body.Confirmed), ct))
-         .WithSummary("Compare statement lines with the entries of an invoice and propose what to do with each one")
-         .WithDescription("Nothing is written. Each line comes back as `matched`, `new`, `ambiguous`, `elsewhere` (of another card, named in `owner`) or `ignored`, with a suggested decision for `apply`. `doubt` comes when the statement does not seem to be the one of this invoice: ask the person, then send `confirmed: true`, or the account and month it gives. `dueDate` is the one `parse` read from the statement.");
+         .WithSummary("Compare statement lines with the entries of an invoice")
+         .WithDescription("Nothing is written. Each line returns `matched`, `new`, `ambiguous`, `elsewhere` (of another card, in `owner`) or `ignored`, with a suggested decision for `apply`. `doubt` means that the statement may belong to another invoice: ask the user, then send `confirmed: true` or the suggested account and month. `dueDate` is the one returned by `parse`.");
 
       statements.MapPost("/apply", (ApplyStatementRequest body, IDispatcher dispatcher, CancellationToken ct) =>
             dispatcher.Send(new ApplyStatementCommand(body.AccountId, body.Year, body.Month, body.Decisions), ct))
          .WithSummary("Apply the decisions of a reconciliation in one operation")
-         .WithDescription("Creates, confirms, fixes and removes entries. `ignore` with an `entryId` leaves the entry alone and still remembers what the description turned out to be. The answer carries the `operationId` to undo the whole round in the audit trail.");
+         .WithDescription("Creates, settles, updates and removes entries. `ignore` with an `entryId` keeps the entry and learns the match. The response has the `operationId` used to undo it in the audit log.");
 
       statements.MapGet("/rules", (string text, string? type, IDispatcher dispatcher, CancellationToken ct) =>
             dispatcher.Send(new GetStatementRulesQuery(text, ApiV1.ParseEnum(type, EntryType.Expense, "type")), ct))
-         .WithSummary("What a statement description means, by amount and day of the week")
-         .WithDescription("`text` is the description as the statement words it. When nobody wrote rules for it, the answer is what follows from the statements already applied. The first rule that covers the amount and the day is the one used.");
+         .WithSummary("Rules of a statement description, by amount and day of the week")
+         .WithDescription("`text` is the description as printed on the statement. Without written rules, returns the ones learned from applied statements. The first rule that matches the amount and the day is used.");
 
       statements.MapPut("/rules", (StatementRulesRequest body, IDispatcher dispatcher, CancellationToken ct) =>
             dispatcher.Send(new SaveStatementRulesCommand(body.Text, body.Type, body.Rules), ct))
-         .WithSummary("Write the rules of a statement description, in place of the ones it has")
-         .WithDescription("They are used from the next reconciliation on; nothing already recorded changes. Limits left out are no limit; days go from 0 (Sunday) to 6 (Saturday). Two rules cannot be for the same day and amount. An empty list forgets the description.");
+         .WithSummary("Replace the rules of a statement description")
+         .WithDescription("Applied from the next reconciliation on; recorded entries do not change. Omitted limits mean no limit, and days go from 0 (Sunday) to 6 (Saturday). Rules cannot overlap. An empty list deletes them.");
    }
 
    private static async Task<ParseStatementQuery> ReadAsync(HttpRequest request, CancellationToken ct)
@@ -89,7 +87,6 @@ internal static class StatementEndpoints
       }
       if (!request.HasFormContentType)
       {
-         // The file itself as the body (text/csv, text/plain, application/pdf...), with the invoice in the query string.
          using var raw = new MemoryStream();
          await request.Body.CopyToAsync(raw, ct);
          return new ParseStatementQuery(null, raw.ToArray(), Number(request.Query["year"]), Number(request.Query["month"]), Flag(request.Query["assisted"]));

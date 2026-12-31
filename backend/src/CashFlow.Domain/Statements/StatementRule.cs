@@ -23,10 +23,6 @@ public static class WeekDaysOfDates
    public static WeekDays WeekDay(this DateOnly date) => (WeekDays)(1 << (int)date.DayOfWeek);
 }
 
-/// <summary>
-/// What a person decided a statement description means, for some amounts and days: "DOCEIRA" up to 55,27
-/// is "Pãezinhos". While a description has rules, they answer for it in place of what was learned.
-/// </summary>
 public class StatementRule : ITenantOwned
 {
    private StatementRule() { }
@@ -34,14 +30,11 @@ public class StatementRule : ITenantOwned
    public long StatementRuleID { get; private set; }
    public string ResourceID { get; private set; } = default!;
 
-   /// <summary>The statement description, normalised as in <see cref="StatementAlias.Key"/>.</summary>
    public string Key { get; private set; } = default!;
    public short Type { get; private set; }
 
-   /// <summary>From this amount on; any when null.</summary>
    public decimal? MinValue { get; private set; }
 
-   /// <summary>Up to this amount, included; any when null.</summary>
    public decimal? MaxValue { get; private set; }
    public WeekDays Days { get; private set; }
    public string Text { get; private set; } = default!;

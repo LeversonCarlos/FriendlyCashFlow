@@ -71,7 +71,6 @@ public class BulkEditTests(ApiFactory api)
       var expense = await ana.Expense(from.Id, 10m, Day);
       var transfer = await ana.Post<TransferDto>("transfers", new TransferInput(from.Id, to.Id, 300m, Day));
 
-      // A category makes no sense on a transfer: it is skipped and reported, the expense is changed.
       var categorised = await ana.Post<BulkResult>("entries/bulk-update", new
       {
          ids = new[] { expense.Id, transfer.ExpenseEntryId },
@@ -80,7 +79,6 @@ public class BulkEditTests(ApiFactory api)
       Assert.Equal((1, 1), (categorised.Affected, categorised.Skipped));
       Assert.Single(categorised.Warnings);
 
-      // Moving one side moves the other along, even though only one was selected.
       await ana.Post<BulkResult>("entries/bulk-update", new { ids = new[] { transfer.ExpenseEntryId }, changes = new BulkChanges { ShiftDays = 30 } });
       var moved = await ana.Get<TransferDto>($"transfers/{transfer.Id}");
       Assert.Equal(Day.AddDays(30), moved.Date);
@@ -120,7 +118,6 @@ public class BulkEditTests(ApiFactory api)
 [Collection(ApiCollection.Name)]
 public class ImportTests(ApiFactory api)
 {
-   // Synthetic data in the layout of the real extraction: quoted text, NULLs, a transfer, a series and nested categories.
    private const string File = """"
       CategoryText,Description,DueDate,Value,IsPaid,AccountsText,AccountsType,AccountsDueDay,AccountsActive,RecurrencyID,RecurrencyItem,RecurrencyTotal,PatternID,TransferID
       Trabalho / Salários,Salário,2025-01-05 00:00:00.0000000,5000.00,1,Banco Azul,1,NULL,1,NULL,NULL,NULL,10,NULL
@@ -143,7 +140,6 @@ public class ImportTests(ApiFactory api)
 
       Assert.True(preview.DryRun);
       Assert.Equal((9, 8, 1), (preview.Rows, preview.Entries, preview.Skipped));
-      // Four of the seven category paths already exist in the starter set of a new workspace.
       Assert.Equal((3, 3, 4, 1, 1), (preview.Accounts, preview.Categories, preview.Patterns, preview.Recurrences, preview.Transfers));
       Assert.Single(preview.Warnings);
       Assert.Equal(0, (await ana.Get<EntrySearchResult>("entries")).Total);
@@ -209,17 +205,14 @@ public class ImportTests(ApiFactory api)
       var bill = await ana.Expense(old.Id, 30m, day, "Academia", health.Id, recurrence: new RecurrenceInput(RecurrenceType.Monthly, 2));
       await ana.Call(HttpMethod.Put, $"accounts/{old.Id}", new AccountInput("Conta antiga", AccountType.Bank, Active: false));
 
-      // Nothing new is written to it: an entry, a transfer, an entry brought from another account, more of a series.
       var refused = await ana.Fail(HttpStatusCode.BadRequest, HttpMethod.Post, "entries", new EntryInput(EntryType.Expense, "Mercado", 10m, day, old.Id));
       Assert.Contains("accountId", refused.Errors!.Keys);
       await ana.Fail(HttpStatusCode.BadRequest, HttpMethod.Post, "transfers", new TransferInput(checking.Id, old.Id, 100m, day));
       await ana.Fail(HttpStatusCode.BadRequest, HttpMethod.Put, $"entries/{elsewhere.Id}", new EntryInput(EntryType.Expense, "Mercado", 20m, day, old.Id));
       await ana.Fail(HttpStatusCode.BadRequest, HttpMethod.Put, $"recurrences/{bill.RecurrenceId}", new { count = 5 });
 
-      // What it has is still changed where it is.
       await ana.Call(HttpMethod.Put, $"entries/{kept.Id}", new EntryInput(EntryType.Expense, "Assinatura", 55m, day, old.Id));
 
-      // An import brings history, and history lives in accounts out of use too.
       var result = await ana.Post<ImportResult>("import/entries", """
          CategoryText,Description,DueDate,Value,IsPaid,AccountsText,AccountsType,AccountsDueDay,AccountsActive,RecurrencyID,RecurrencyItem,RecurrencyTotal,PatternID,TransferID
          Lazer,Cinema,2020-10-20 00:00:00.0000000,-40.00,1,Conta antiga,1,NULL,0,NULL,NULL,NULL,20,NULL

@@ -2,7 +2,6 @@ using CashFlow.Domain.Common;
 
 namespace CashFlow.Domain.Ledger;
 
-/// <summary>Hierarchical classification of income or expenses, e.g. <c>Moradia / Energia</c>.</summary>
 public class Category : LegacyEntity, ITenantOwned
 {
    public const int TextMaxLength = 100;
@@ -16,7 +15,6 @@ public class Category : LegacyEntity, ITenantOwned
    public short Type { get; private set; }
    public long? ParentID { get; private set; }
 
-   /// <summary>Full path from the root. Stored, so listings and reports need no recursion.</summary>
    public string HierarchyText { get; private set; } = default!;
 
    public EntryType Kind => (EntryType)Type;
@@ -31,7 +29,6 @@ public class Category : LegacyEntity, ITenantOwned
       return category;
    }
 
-   /// <summary>Renames and/or moves the category. Descendants must then <see cref="FollowParent"/>.</summary>
    public void Place(string text, Category? parent)
    {
       var name = Require.Text(text, "text", TextMaxLength);
@@ -47,10 +44,8 @@ public class Category : LegacyEntity, ITenantOwned
       HierarchyText = parent is null ? name : parent.HierarchyText + Separator + name;
    }
 
-   /// <summary>Refreshes the stored path after an ancestor was renamed or moved.</summary>
    public void FollowParent(Category parent) => HierarchyText = parent.HierarchyText + Separator + Text;
 
-   /// <summary>Attaches a child created before its parent had an id (bulk creation).</summary>
    public void AttachTo(Category parent)
    {
       ParentID = parent.CategoryID;
@@ -58,10 +53,8 @@ public class Category : LegacyEntity, ITenantOwned
    }
 }
 
-/// <summary>Navigation helpers over an in-memory set of categories.</summary>
 public static class CategoryTree
 {
-   /// <summary>The given categories plus everything below them.</summary>
    public static HashSet<long> WithDescendants(IEnumerable<Category> all, IEnumerable<long> roots)
    {
       var childrenOf = all.Where(x => x.ParentID.HasValue).ToLookup(x => x.ParentID!.Value, x => x.CategoryID);
@@ -76,7 +69,6 @@ public static class CategoryTree
       return result;
    }
 
-   /// <summary>The categories above the given one, nearest first.</summary>
    public static IEnumerable<long> Ancestors(IReadOnlyDictionary<long, Category> all, long categoryId)
    {
       var current = all.GetValueOrDefault(categoryId);
@@ -87,7 +79,6 @@ public static class CategoryTree
       }
    }
 
-   /// <summary>Top-level ancestor of each category, used to roll amounts up.</summary>
    public static Dictionary<long, long> RootOf(IReadOnlyDictionary<long, Category> all)
    {
       var result = new Dictionary<long, long>(all.Count);

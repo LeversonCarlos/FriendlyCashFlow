@@ -9,15 +9,11 @@ using CashFlow.IntegrationTests.Support;
 
 namespace CashFlow.IntegrationTests;
 
-/// <summary>
-/// Reports over a period: what it is compared with, what its averages count, and what the investments paid.
-/// </summary>
 [Collection(ApiCollection.Name)]
 public class ReportTests(ApiFactory api)
 {
    private sealed record Household(ApiSession Session, AccountDto Bank, CategoryDto Housing, CategoryDto Condo, CategoryDto Leisure);
 
-   /// <summary>Two years of a made-up household: income doubles, housing follows it, leisure shrinks.</summary>
    private async Task<Household> TwoYearsAsync()
    {
       var ana = await api.RegisterAsync();
@@ -48,7 +44,6 @@ public class ReportTests(ApiFactory api)
       Assert.Equal((4_300m, 2_500m), (report.Total, report.PreviousTotal));
       Assert.Equal([("Casa própria", 4_000m, 2_000m), ("Lazer da família", 300m, 500m)], report.Items.Select(x => (x.Text, x.Total, x.Previous)));
 
-      // What was spent before and not anymore is a change too: it stays on the list, with nothing now.
       var spring = await home.Session.Get<CategoryReportDto>("reports/categories?from=2025-12-01&to=2025-12-31");
       Assert.Equal([("Casa própria", 4_000m, 0m), ("Lazer da família", 0m, 300m)], spring.Items.Select(x => (x.Text, x.Total, x.Previous)));
    }
@@ -57,7 +52,6 @@ public class ReportTests(ApiFactory api)
    public async Task The_same_period_can_be_read_by_description_inside_a_category_or_across_all_of_them()
    {
       var home = await TwoYearsAsync();
-      // Written in another case it is still the same thing, and the latest way of writing it is the one shown.
       await home.Session.Expense(home.Bank.Id, 50m, new DateOnly(2025, 12, 28), "CINEMA E PIZZA", home.Leisure.Id, paid: true);
 
       var all = await home.Session.Get<CategoryReportDto>("reports/categories?from=2025-01-01&to=2025-12-31&by=description");
@@ -92,7 +86,6 @@ public class ReportTests(ApiFactory api)
    {
       var home = await TwoYearsAsync();
 
-      // Ten years asked for, thirteen months recorded: from December 2024 to December 2025.
       var cashflow = await home.Session.Get<CashflowReportDto>("reports/cashflow?from=2016-01-01&to=2025-12-31");
       Assert.Equal((new DateOnly(2024, 12, 1), new DateOnly(2025, 12, 1)), (cashflow.AverageFrom, cashflow.AverageTo));
       Assert.Equal(Math.Round(30_000m / 13, 2), cashflow.AverageIncome);
@@ -100,7 +93,6 @@ public class ReportTests(ApiFactory api)
       Assert.Equal((cashflow.AverageFrom, cashflow.AverageTo), (categories.AverageFrom, categories.AverageTo));
       Assert.Equal(Math.Round(6_000m / 13, 2), categories.Items[0].MonthlyAverage);
 
-      // What is scheduled for the months ahead is in the totals and out of the average.
       var today = DateOnly.FromDateTime(DateTime.Today);
       var month = new DateOnly(today.Year, today.Month, 1);
       await home.Session.Income(home.Bank.Id, 600m, month, paid: true);
@@ -120,7 +112,6 @@ public class ReportTests(ApiFactory api)
       await ana.Income(bonds.Id, 50m, new DateOnly(2025, 2, 28), "Rendimento", paid: true);
       await ana.Income(bonds.Id, 50m, new DateOnly(2025, 3, 31), "Rendimento", paid: true);
       await ana.Expense(bonds.Id, 10m, new DateOnly(2025, 3, 31), "Imposto", paid: true);
-      // Income elsewhere is not yield.
       await ana.Income(bank.Id, 9_999m, new DateOnly(2025, 2, 5), paid: true);
 
       var report = await ana.Get<YieldReportDto>("reports/yield?from=2024-12-01&to=2025-03-31");
@@ -128,13 +119,10 @@ public class ReportTests(ApiFactory api)
       Assert.Equal([new AccountReferenceDto(bonds.Id, "Tesouro")], report.Accounts);
       Assert.Equal(
       [
-         // The money arrived by transfer: a balance, no yield.
          new YieldYearDto(2024, 1, 0m, 10_000m, 0m),
-         // 140 over an average of 10,096.67 held at the end of each month.
          new YieldYearDto(2025, 3, 140m, 10_096.67m, 0.0139m)
       ], report.Years);
 
-      // Before there was any money, there is no rate to speak of.
       var before = await ana.Get<YieldReportDto>("reports/yield?from=2024-01-01&to=2024-06-30");
       Assert.Equal((0m, 0m, (decimal?)null), (before.Years[0].Yield, before.Years[0].AverageBalance, before.Years[0].Rate));
    }

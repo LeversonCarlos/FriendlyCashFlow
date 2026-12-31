@@ -44,7 +44,6 @@ public class AuditOperationsTests(ApiFactory api)
       var grouped = operations.Items.Single(x => x.OperationId == "fatura-2026.05_a");
       Assert.Equal((3, 3, 3, "user", "Ana"), (grouped.Records, grouped.Changes, grouped.Undoable, grouped.Actor, grouped.ActorName));
       Assert.Equal([("entry.create", 2), ("entry.pay", 1)], grouped.Actions.Select(x => (x.Action, x.Count)));
-      // A call without the header is a round of its own, with a generated id.
       Assert.Contains(operations.Items, x => x.Records == 1 && x.Actions.Single().Action == "entry.create" && x.OperationId.Length == 32);
       Assert.True(operations.Items[0].LastAt >= operations.Items[^1].LastAt);
    }
@@ -88,7 +87,6 @@ public class AuditOperationsTests(ApiFactory api)
       Assert.Equal(["entry.pay", "entry.create"], people.Items.Select(x => x.Action));
       Assert.All(people.Items, x => Assert.Null(x.TokenId));
 
-      // Everything that happened to one entry, whoever did it.
       var history = await ana.Get<Paged<AuditDto>>($"workspace/audit?entityId={byAgent.Id}");
       Assert.Equal(["entry.pay", "entry.create"], history.Items.Select(x => x.Action));
       Assert.DoesNotContain(history.Items, x => x.EntityId == byAna.Id.ToString());
@@ -113,7 +111,6 @@ public class AuditOperationsTests(ApiFactory api)
       var category = await ana.Category("Feira");
       var kept = await ana.Expense(account.Id, 100m, Day, "Feira", category.Id, paid: true);
 
-      // created → removed
       var extra = await ana.Expense(account.Id, 40m, Day, "Engano", paid: true);
       Assert.Equal(-140m, (await ana.AccountState(account.Id)).Balance);
       var undo = await Undo(ana, await Last(ana, "entry.create"));
@@ -121,7 +118,6 @@ public class AuditOperationsTests(ApiFactory api)
       await ana.Fail(HttpStatusCode.NotFound, HttpMethod.Get, $"entries/{extra.Id}");
       Assert.Equal(-100m, (await ana.AccountState(account.Id)).Balance);
 
-      // updated → previous values, category and pattern included
       var other = await ana.Category("Outros");
       await ana.Put<EntryDto>($"entries/{kept.Id}", new EntryInput(EntryType.Expense, "Feira cara", 180m, Day.AddDays(3), account.Id, other.Id, Paid: true));
       Assert.Equal(-180m, (await ana.AccountState(account.Id)).Balance);
@@ -130,13 +126,11 @@ public class AuditOperationsTests(ApiFactory api)
       Assert.Equal(("Feira", 100m, Day, category.Id, true), (back.Text, back.Value, back.DueDate, back.CategoryId, back.Paid));
       Assert.Equal(-100m, (await ana.AccountState(account.Id)).Balance);
 
-      // paid → pending again
       await ana.Call(HttpMethod.Post, $"entries/{kept.Id}/unpay");
       Assert.Equal((0m, -100m), ((await ana.AccountState(account.Id)).Balance, (await ana.AccountState(account.Id)).Pending));
       await Undo(ana, await Last(ana, "entry.unpay"));
       Assert.Equal((-100m, 0m), ((await ana.AccountState(account.Id)).Balance, (await ana.AccountState(account.Id)).Pending));
 
-      // removed → restored, under a new id
       await ana.Call(HttpMethod.Delete, $"entries/{kept.Id}");
       Assert.Equal(0m, (await ana.AccountState(account.Id)).Balance);
       var deletion = await Last(ana, "entry.delete");
@@ -151,7 +145,6 @@ public class AuditOperationsTests(ApiFactory api)
       Assert.True(detail.Record.IsUndone);
       Assert.False(detail.Record.Undoable);
 
-      // The undo is itself in the trail, and what was undone cannot be undone twice.
       var trail = await ana.Get<Paged<AuditDto>>("workspace/audit?entity=audit");
       Assert.Equal(4, trail.Total);
       Assert.Equal(undo.OperationId, trail.Items[0].OperationId);
@@ -210,7 +203,6 @@ public class AuditOperationsTests(ApiFactory api)
       await ana.Fail(HttpStatusCode.NotFound, HttpMethod.Get, $"entries/{untouched.Id}");
       Assert.True((await ana.Get<AuditDetailDto>($"workspace/audit/{creation.Id}")).Record.Undoable);
 
-      // Selecting the later change as well makes it possible.
       undo = await ana.Post<UndoResult>("workspace/audit/undo", new UndoRequest([creation.Id, edit.Id]));
       Assert.Equal((2, 0), (undo.Undone, undo.Conflicts));
       Assert.Equal(0, (await ana.Get<EntrySearchResult>("entries")).Total);
@@ -254,12 +246,11 @@ public class AuditOperationsTests(ApiFactory api)
       Assert.Single(await ana.Get<List<RecurrenceDto>>("recurrences"));
 
       var undo = await Undo(ana, await Last(ana, "entry.create"));
-      Assert.Equal((4, 0), (undo.Undone, undo.Conflicts)); // three installments and the series
+      Assert.Equal((4, 0), (undo.Undone, undo.Conflicts));
       Assert.Equal(0, (await ana.Get<EntrySearchResult>("entries")).Total);
       Assert.Empty(await ana.Get<List<RecurrenceDto>>("recurrences"));
       Assert.Equal(0m, (await ana.AccountState(account.Id)).Pending);
 
-      // Undoing the undo brings the purchase back, numbered as before.
       undo = await Undo(ana, await Last(ana, "audit.undo"));
       Assert.Equal((4, 0), (undo.Undone, undo.Conflicts));
       var installments = (await ana.Get<EntrySearchResult>("entries?sort=date")).Items;
@@ -330,7 +321,6 @@ public class AuditOperationsTests(ApiFactory api)
       await ana.Call(HttpMethod.Put, $"budgets/{food.Id}", new { value = 650m });
       var change = await Last(ana, "budget.set");
 
-      // The first one cannot go alone: the budget is no longer what it left.
       Assert.Equal((0, 1), ((await Undo(ana, creation)).Undone, (await Undo(ana, creation)).Conflicts));
       Assert.Equal(650m, Budget(await Read()));
 
@@ -358,7 +348,6 @@ public class AuditOperationsTests(ApiFactory api)
       var undo = await Undo(bruno, record);
       Assert.Equal((3, 0), (undo.Undone, undo.Conflicts));
       Assert.Equal(0, (await bruno.Get<EntrySearchResult>("entries")).Total);
-      // Accounts and categories keep no previous state: the ones the file created stay, empty.
       var imported = (await bruno.Get<List<Application.Accounts.AccountDto>>("accounts")).Single(x => x.Text == "Conta de origem");
       Assert.Equal((0m, 0), (imported.Balance, imported.EntryCount));
    }
@@ -379,12 +368,10 @@ public class AuditOperationsTests(ApiFactory api)
       await ana.Fail(HttpStatusCode.BadRequest, HttpMethod.Post, "workspace/audit/undo", new UndoRequest());
       await ana.Fail(HttpStatusCode.NotFound, HttpMethod.Post, "workspace/audit/undo", new UndoRequest([long.MaxValue]));
 
-      // Another workspace neither sees nor undoes it.
       var bruno = await api.RegisterAsync("Bruno");
       await bruno.Fail(HttpStatusCode.NotFound, HttpMethod.Post, "workspace/audit/undo", new UndoRequest([record.Id]));
       await bruno.Fail(HttpStatusCode.NotFound, HttpMethod.Get, $"workspace/audit/{record.Id}");
 
-      // Records that keep no previous state are reported, not reverted.
       var accountRecord = await Last(ana, "account.create");
       var undo = await Undo(ana, accountRecord);
       Assert.Equal((0, 1, "notUndoable"), (undo.Undone, undo.NotUndoable, undo.Items.Single().Outcome));
@@ -405,7 +392,6 @@ public class AuditOperationsTests(ApiFactory api)
       var recent = await Last(ana, "entry.create");
       await api.ExecuteAsync("UPDATE AuditLog SET At = DATEADD(month, -13, At) WHERE AuditLogID = @id", new SqlParameter("@id", old.Id));
 
-      // The age alone decides, before anything is removed: the record is listed with what it did, without an undo.
       var listed = (await ana.Get<Paged<AuditDto>>("workspace/audit?pageSize=200")).Items;
       Assert.Equal((1, false), (listed.Single(x => x.Id == old.Id).Changes, listed.Single(x => x.Id == old.Id).Undoable));
       Assert.True(listed.Single(x => x.Id == recent.Id).Undoable);
@@ -420,7 +406,6 @@ public class AuditOperationsTests(ApiFactory api)
       Assert.Equal(100m, (await ana.Get<EntryDto>($"entries/{rent.Id}")).Value);
       await ana.Fail(HttpStatusCode.NotFound, HttpMethod.Get, $"entries/{coffee.Id}");
 
-      // The daily routine lets go of the before and after of what is past the retention, and of nothing else.
       await using (var scope = api.Services.CreateAsyncScope())
          await scope.ServiceProvider.GetRequiredService<AuditRetention>().LetGoAsync(scope.ServiceProvider.GetRequiredService<IAppDbContext>());
       const string kept = "SELECT COUNT(*) FROM AuditChanges WHERE AuditLogID = @id";

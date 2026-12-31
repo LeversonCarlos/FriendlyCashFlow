@@ -4,7 +4,6 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { EntryType } from '../core/api/models';
 import { Icon } from './icon';
 
-/** How an entry stands, settled or still open: the mark that comes before what the entry is. */
 @Component({
   selector: 'fcf-entry-state',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -15,7 +14,7 @@ import { Icon } from './icon';
       color: var(--fcf-ink-faint);
     }
     .settled {
-      color: var(--fcf-brand);
+      color: var(--fcf-ink-soft);
     }
   `,
   template: `

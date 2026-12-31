@@ -18,15 +18,8 @@ import { MoneyInput } from '../../shared/money-input';
 import { AccountPicker, CategoryPicker } from '../../shared/pickers/ledger-pickers';
 
 const MAX_OCCURRENCES = 360;
-/** What a bill with no end is offered when it is given one: a year more. */
 const A_YEAR = 12;
 
-/**
- * Reviewing a series as a whole, from the first occurrence still open: what it is called and
- * worth, the day it falls on, its account and its category, and how long it goes on. More
- * installments, an end for a fixed bill, no end for what used to have one, or an end right now.
- * What was already settled is history, and stays as it is.
- */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
@@ -57,7 +50,6 @@ const A_YEAR = 12;
     mat-radio-group {
       display: grid;
     }
-    // The number of occurrences belongs to the second answer, and hangs under its words.
     .count {
       width: 280px;
       margin: 2px 0 0 40px;
@@ -187,14 +179,12 @@ export class SeriesDialog {
   private readonly fmt = inject(Formatter);
   protected readonly series = inject<Recurrence>(MAT_DIALOG_DATA);
 
-  /** Occurrences already settled: the series cannot be made shorter than them. */
   protected readonly made = this.series.total - this.series.remaining;
   protected readonly least = Math.max(2, this.made);
   protected readonly most = MAX_OCCURRENCES;
 
   protected readonly text = signal(this.series.text);
   protected readonly value = signal<number | null>(this.series.value);
-  /** The day of the first occurrence still open; a series that is over has none. */
   protected readonly dueDate = signal<IsoDate | null>(this.series.nextDueDate ?? null);
   protected readonly accountId = signal<number | null>(this.series.accountId);
   protected readonly categoryId = signal<number | null>(this.series.categoryId ?? null);
@@ -203,10 +193,7 @@ export class SeriesDialog {
     this.series.openEnded ? Math.min(this.made + A_YEAR, MAX_OCCURRENCES) : this.series.total,
   );
 
-  /**
-   * A date being typed counts only when the field is left. Saving is offered meanwhile, so that
-   * the click that leaves the field is the one that saves.
-   */
+  /** The click that leaves the field may be on the save button, so it stays enabled while typing. */
   protected readonly typingDate = signal(false);
   protected readonly busy = signal(false);
   protected readonly failure = signal<ApiError | null>(null);
@@ -215,7 +202,6 @@ export class SeriesDialog {
     const value = this.value();
     return value != null && value !== this.series.value ? value : undefined;
   });
-  /** The total to send: 0 stands for "no end"; nothing when the length stays as it is. */
   private readonly newCount = computed(() => {
     if (this.openEnded()) return this.series.openEnded ? undefined : 0;
     const count = this.count();
@@ -249,7 +235,6 @@ export class SeriesDialog {
       this.newCategory() !== undefined,
   );
 
-  /** What saving will do, said before it is done. */
   protected readonly effect = computed(() => {
     const count = this.newCount();
     if (count === undefined) return null;
@@ -315,7 +300,6 @@ export class SeriesDialog {
     }
   }
 
-  /** Stops the series here: what is still to come and was not paid leaves the ledger. */
   protected async end(): Promise<void> {
     if (!(await this.confirm.ask('recurrences.confirmEnd', { name: this.series.text }))) return;
     this.busy.set(true);

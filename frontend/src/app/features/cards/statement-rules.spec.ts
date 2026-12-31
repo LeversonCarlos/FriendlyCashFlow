@@ -17,11 +17,9 @@ describe('rule in use for a line of the statement', () => {
   ];
 
   it('is the one for its value and its day, limits included', () => {
-    // 13 November 2026 is a Friday; the 14th, a Saturday.
     expect(ruleFor(rules, line('2026-11-13', 55.27))).toBe(0);
     expect(ruleFor(rules, line('2026-11-13', 55.28))).toBe(1);
     expect(ruleFor(rules, line('2026-11-14', 108.85))).toBe(2);
-    // A refund is measured by its size.
     expect(ruleFor(rules, line('2026-11-14', -108.85))).toBe(2);
   });
 

@@ -39,11 +39,6 @@ const FREQUENCIES: RecurrenceType[] = [
   'yearly',
 ];
 
-/**
- * The form of an expense or of an income: which of the two is decided before it opens and does
- * not change inside. Typing the description suggests what was used before and fills in
- * category, account and value, so a usual bill takes a few keystrokes.
- */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
@@ -85,20 +80,17 @@ export class EntryDialog {
 
   protected readonly text = signal<string | null>(this.editing?.text ?? null);
   protected readonly value = signal<number | null>(this.editing?.value ?? null);
-  /** What the form opened with when nobody said which account: a guess, replaced by a better one. */
   private readonly guessedAccountId =
     this.editing || this.draft.accountId ? null : this.lastAccount.suggest();
   protected readonly accountId = signal<number | null>(
     this.editing?.accountId ?? this.draft.accountId ?? this.guessedAccountId,
   );
-  /** While nobody picked a day, the form keeps suggesting one as the account changes. */
   private dateIsSuggested = !this.editing && !this.draft.date;
   protected readonly dueDate = signal<IsoDate | null>(
     this.editing?.dueDate ?? this.draft.date ?? this.suggestedDate(),
   );
   protected readonly categoryId = signal<number | null>(this.editing?.categoryId ?? null);
   protected readonly paid = signal(this.editing?.paid ?? false);
-  /** While nobody picked the day it was settled, that day follows the due date. */
   private payDateIsSuggested = !this.editing?.payDate;
   protected readonly payDate = signal<IsoDate | null>(
     this.editing?.payDate ?? suggestedPayDate(this.dueDate()),
@@ -121,11 +113,9 @@ export class EntryDialog {
       : null;
   });
 
-  /** Takes a description used before, with the category, account and value that went with it. */
   protected take(suggestion: PatternSuggestion): void {
     this.categoryId.set(suggestion.categoryId);
     if (this.value() == null && suggestion.usualValue) this.value.set(suggestion.usualValue);
-    // The account this description went to last time beats the guess, never a choice.
     if (this.accountId() === this.guessedAccountId && suggestion.lastAccountId) {
       const account = this.catalog.account(suggestion.lastAccountId);
       if (account?.active) this.pickAccount(account.id);
@@ -152,7 +142,6 @@ export class EntryDialog {
     if (this.payDateIsSuggested) this.payDate.set(suggestedPayDate(date));
   }
 
-  /** Today, or the day the screen in view points to; on a card, the invoice the purchase goes to. */
   private suggestedDate(): IsoDate {
     const account = this.catalog.account(this.accountId());
     const card =

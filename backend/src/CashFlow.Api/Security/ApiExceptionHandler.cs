@@ -5,10 +5,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace CashFlow.Api.Security;
 
-/// <summary>
-/// Turns failures into RFC 9457 problem details. Business failures keep their message, already in the
-/// caller's language, and a stable <c>code</c>; anything unexpected is logged and answered without details.
-/// </summary>
 internal sealed class ApiExceptionHandler(IProblemDetailsService problems, ILogger<ApiExceptionHandler> logger) : IExceptionHandler
 {
    public async ValueTask<bool> TryHandleAsync(HttpContext context, Exception exception, CancellationToken ct)
@@ -51,7 +47,6 @@ internal sealed class ApiExceptionHandler(IProblemDetailsService problems, ILogg
 
 internal static class SecurityHeaders
 {
-   // The API returns data only; the single-page app and the API reference need to load their own assets.
    private const string ApiPolicy = "default-src 'none'; frame-ancestors 'none'";
    private const string AppPolicy =
       "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; " +
@@ -72,7 +67,7 @@ internal static class SecurityHeaders
       headers["Cross-Origin-Opener-Policy"] = "same-origin";
       headers.ContentSecurityPolicy = isApi ? ApiPolicy : path.StartsWithSegments("/docs") ? DocsPolicy : AppPolicy;
 
-      // Financial data must never be kept by shared caches or the browser's disk cache.
+      // Financial data must not stay in shared caches or on disk.
       if (isApi) headers.CacheControl = "no-store";
       await next(context);
    });

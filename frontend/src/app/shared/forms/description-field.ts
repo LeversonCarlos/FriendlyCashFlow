@@ -18,10 +18,6 @@ import { SignalControl } from './signal-control';
 
 const SUGGESTION_DELAY = 180;
 
-/**
- * The description of an entry. Typing suggests what was used before, with the category and the
- * usual value that went with it; whoever has the field decides what to do with those (`taken`).
- */
 @Component({
   selector: 'fcf-description-field',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -34,8 +30,6 @@ const SUGGESTION_DELAY = 180;
     input {
       text-overflow: ellipsis;
     }
-    // What tells one suggestion from another is its description: when the line is short, the
-    // category gives way first and the value never does.
     .suggestion {
       display: flex;
       align-items: baseline;
@@ -108,11 +102,8 @@ export class DescriptionField extends SignalControl<string> {
   protected readonly fmt = inject(Formatter);
 
   readonly type = input.required<EntryType>();
-  /** In a row of a table: no label above, the height of the controls beside it. */
   readonly compact = input(false, { transform: booleanAttribute });
-  /** Where the form starts when it opens. */
   readonly initial = input(false, { transform: booleanAttribute });
-  /** A description used before was picked from the list. */
   readonly taken = output<PatternSuggestion>();
 
   protected readonly suggestions = signal<PatternSuggestion[]>([]);

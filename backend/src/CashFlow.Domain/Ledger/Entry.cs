@@ -2,11 +2,6 @@ using CashFlow.Domain.Common;
 
 namespace CashFlow.Domain.Ledger;
 
-/// <summary>
-/// One movement of money on an account: an expense, an income, or one leg of a transfer.
-/// The entry keeps its own derived columns (<see cref="SearchDate"/>, <see cref="Sorting"/>)
-/// consistent; aggregates that span several entries are rebuilt by the ledger reconciliation.
-/// </summary>
 public class Entry : LegacyEntity, ITenantOwned
 {
    public const int TextMaxLength = 500;
@@ -18,7 +13,7 @@ public class Entry : LegacyEntity, ITenantOwned
    public short Type { get; private set; }
    public long? AccountID { get; private set; }
 
-   /// <summary>Effective date: the pay date when paid, the due date otherwise. Drives ordering and balances.</summary>
+   /// <summary>Pay date when paid, due date otherwise.</summary>
    public DateTime SearchDate { get; private set; }
    public string Text { get; private set; } = default!;
    public long? CategoryID { get; private set; }
@@ -27,11 +22,9 @@ public class Entry : LegacyEntity, ITenantOwned
    public short? RecurrencyItem { get; private set; }
    public short? RecurrencyTotal { get; private set; }
 
-   /// <summary>Shared by the two legs (expense + income) of a transfer between accounts.</summary>
    public string? TransferID { get; private set; }
    public DateTime DueDate { get; private set; }
 
-   /// <summary>Always positive; the sign comes from <see cref="Type"/>.</summary>
    public decimal EntryValue { get; private set; }
    public bool Paid { get; private set; }
    public DateTime? PayDate { get; private set; }
@@ -58,7 +51,6 @@ public class Entry : LegacyEntity, ITenantOwned
       return entry;
    }
 
-   /// <summary>A transfer leg is born paid: the money leaves one account and reaches the other on the same day.</summary>
    public static Entry TransferLeg(string resourceId, EntryType type, string transferId, string text, decimal value, DateTime date, long accountId)
    {
       var entry = Create(resourceId, type, text.Length > TextMaxLength ? text[..TextMaxLength] : text, value, date, accountId);
@@ -69,7 +61,6 @@ public class Entry : LegacyEntity, ITenantOwned
       return entry;
    }
 
-   /// <summary>Rebuilds an entry exactly as it was recorded elsewhere (data import).</summary>
    public static Entry Restore(
       string resourceId, EntryType type, string text, decimal value, DateTime dueDate, bool paid, long accountId,
       long? categoryId, long? patternId, long? recurrencyId, short? recurrencyItem, short? recurrencyTotal, string? transferId)
@@ -87,11 +78,9 @@ public class Entry : LegacyEntity, ITenantOwned
       return entry;
    }
 
-   /// <summary>What defines the entry, without the columns derived from it.</summary>
    public EntryState Snapshot() =>
       new(Type, AccountID, Text, CategoryID, RecurrencyID, IsTransfer ? TransferID : null, DueDate, EntryValue, Paid, PayDate);
 
-   /// <summary>Brings back an entry that was removed, exactly as it was.</summary>
    public static Entry FromState(string resourceId, EntryState state, long? patternId, long? recurrencyId)
    {
       var entry = new Entry { ResourceID = resourceId };
@@ -99,7 +88,6 @@ public class Entry : LegacyEntity, ITenantOwned
       return entry;
    }
 
-   /// <summary>Returns the entry to a previous state. Pattern and series are passed in because their ids may have changed since.</summary>
    public void RevertTo(EntryState state, long? patternId, long? recurrencyId)
    {
       Type = state.Type;
@@ -121,7 +109,6 @@ public class Entry : LegacyEntity, ITenantOwned
       Reposition();
    }
 
-   /// <summary>Sets what the entry is about. The pattern is the remembered description/category pair, if any.</summary>
    public void Describe(string text, Category? category, long? patternId)
    {
       if (IsTransfer) throw new DomainException("Transferências não têm categoria nem descrição livre.");
@@ -132,7 +119,6 @@ public class Entry : LegacyEntity, ITenantOwned
       PatternID = category is null ? null : patternId;
    }
 
-   /// <summary>Text of a transfer leg, which names the account on the other side.</summary>
    public void RenameLeg(string text) => Text = text.Length > TextMaxLength ? text[..TextMaxLength] : text;
 
    public void ChangeValue(decimal value) => EntryValue = Require.Amount(value, "value");
@@ -169,7 +155,6 @@ public class Entry : LegacyEntity, ITenantOwned
       RecurrencyTotal = (short)Math.Min(total, short.MaxValue);
    }
 
-   /// <summary>Gives the entry its ordering key. Needed once after insertion, when the id becomes known.</summary>
    public void PlaceInOrder()
    {
       if (EntryID > 0) Sorting = LedgerRules.Sorting(SearchDate, EntryID);
@@ -182,14 +167,10 @@ public class Entry : LegacyEntity, ITenantOwned
    }
 }
 
-/// <summary>
-/// Memento of an <see cref="Entry"/>: enough to tell whether it changed and to put it back.
-/// Derived columns (ordering key, effective date, numbering in the series, pattern) are left out.
-/// </summary>
 public sealed record EntryState(
    short Type, long? AccountId, string Text, long? CategoryId, long? RecurrencyId, string? TransferId,
    DateTime DueDate, decimal Value, bool Paid, DateTime? PayDate)
 {
-   /// <summary>Same entry from the user's point of view. Series ids are ignored: a restored series gets a new one.</summary>
+   /// <summary>Series ids are ignored because a restored series gets a new one.</summary>
    public bool Matches(EntryState other) => this with { RecurrencyId = null } == other with { RecurrencyId = null };
 }

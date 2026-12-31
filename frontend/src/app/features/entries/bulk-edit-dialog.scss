@@ -16,7 +16,7 @@
   &.on {
     padding-bottom: 14px;
     background: var(--fcf-surface-sunken);
-    box-shadow: inset 3px 0 0 var(--fcf-accent);
+    box-shadow: inset 3px 0 0 var(--fcf-brand);
   }
 }
 
@@ -38,7 +38,7 @@
   margin-top: 14px;
   padding: 10px 14px;
   border: 1px dashed var(--fcf-line-strong);
-  border-radius: 10px;
+  border-radius: var(--fcf-radius-control);
 
   .line {
     display: flex;

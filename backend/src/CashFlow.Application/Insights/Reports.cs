@@ -9,29 +9,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CashFlow.Application.Insights;
 
-// ---------------------------------------------------------------------------------------------
-// Cash flow: income, expense and result month by month
-// ---------------------------------------------------------------------------------------------
-
 public sealed record GetCashflowReportQuery(DateOnly From, DateOnly To) : IQuery<CashflowReportDto>;
 
-/// <param name="Accumulated">Running sum of the monthly results since the first month of the report.</param>
-/// <param name="Balance">
-/// What the accounts in use hold together at the end of the month, counting what is still open: the same
-/// figure the net worth report projects. It walks with <paramref name="Net"/>, except in a month that moved
-/// money to or from an account since taken out of use.
-/// </param>
 public sealed record CashflowMonthDto(int Year, int Month, decimal Income, decimal Expense, decimal Net, decimal Accumulated, decimal Balance);
 
-/// <param name="OpeningBalance">
-/// What the accounts in use held together before the first month, counting what was still open. A period
-/// that loses money does not start from nothing: this is what the losses are taken from.
-/// </param>
-/// <param name="AverageFrom">
-/// First month the averages count: the first of the period with anything recorded. A ledger of two years read
-/// over ten is not divided by ten.
-/// </param>
-/// <param name="AverageTo">Last month the averages count: the current one, when the period goes past it.</param>
 public sealed record CashflowReportDto(
    IReadOnlyList<CashflowMonthDto> Months,
    decimal Income, decimal Expense, decimal Net,
@@ -44,7 +25,6 @@ internal sealed class GetCashflowReportHandler(IAppDbContext db, LedgerStatistic
       var (start, end) = DateConvention.Months(request.From, request.To);
       var totals = await statistics.ByMonthAndCategoryAsync(start, end, ct);
 
-      // The same accounts as on the dashboard and in the net worth: the three screens agree on the balance.
       var inUse = (await lookups.AccountsAsync(ct)).Values.Where(counted.Counts).Select(x => x.AccountID).ToArray();
       var movements = await db.Balances.AsNoTracking()
          .Where(x => x.Date < end && inUse.Contains(x.AccountID))
@@ -75,43 +55,25 @@ internal sealed class GetCashflowReportHandler(IAppDbContext db, LedgerStatistic
    }
 }
 
-// ---------------------------------------------------------------------------------------------
-// Categories: where the money goes (or comes from), one level of the tree at a time
-// ---------------------------------------------------------------------------------------------
-
-/// <summary>What each line of the category report is.</summary>
 public enum CategoryReportLine : short
 {
    Category,
    Description
 }
 
-/// <param name="ParentId">Looks inside this category; the whole ledger when omitted.</param>
-/// <param name="By">One line per subcategory, or one per description written on the entries, whatever its category.</param>
 public sealed record GetCategoryReportQuery(
    DateOnly From, DateOnly To, EntryType Type = EntryType.Expense, long? ParentId = null, CategoryReportLine By = CategoryReportLine.Category)
    : IQuery<CategoryReportDto>
 {
-   /// <summary>Descriptions listed on their own; the smaller ones are added up in the last line.</summary>
    public const int MaxDescriptions = 50;
 }
 
-/// <param name="CategoryText">Of a description: the category most of it was recorded under.</param>
-/// <param name="Share">Part of the total, from 0 to 1.</param>
-/// <param name="CumulativeShare">Share accumulated from the largest item down (Pareto).</param>
-/// <param name="Previous">Total in the months right before, as many as the report has.</param>
-/// <param name="Monthly">One amount per month of the report, in order.</param>
-/// <param name="HasChildren">The item can be opened to see its subcategories.</param>
 public sealed record CategoryReportItemDto(
    long? CategoryId, string Text, string? CategoryText, bool HasChildren, decimal Total, decimal Share, decimal CumulativeShare,
    decimal Previous, decimal MonthlyAverage, IReadOnlyList<decimal> Monthly);
 
 public sealed record ReportMonthDto(int Year, int Month);
 
-/// <param name="PreviousFrom">First day of the period each item is compared with.</param>
-/// <param name="Folded">How many descriptions the last item adds up; zero when all are listed.</param>
-/// <param name="AverageFrom">First month the averages count: the first of the period with anything recorded.</param>
-/// <param name="AverageTo">Last month the averages count: the current one, when the period goes past it.</param>
 public sealed record CategoryReportDto(
    EntryType Type, long? ParentId, string? ParentText, decimal Total, decimal PreviousTotal, DateOnly PreviousFrom, DateOnly PreviousTo,
    int Folded, DateOnly AverageFrom, DateOnly AverageTo, IReadOnlyList<ReportMonthDto> Months, IReadOnlyList<CategoryReportItemDto> Items);
@@ -176,7 +138,6 @@ internal sealed class GetCategoryReportHandler(LedgerStatistics statistics, Look
          .GroupBy(x => x.Branch.CategoryId)
          .Select(g => new Line(g.Key, branches.NameOf(g.Key), null, branches.HasChildren(g.Key), ByMonth(g.Select(x => (x.Total.Month, x.Total.Total)))))];
 
-   /// <summary>The same words written in another case are the same thing; the latest way of writing them is shown.</summary>
    private async Task<List<Line>> DescriptionsAsync(EntryType type, DateTime from, DateTime end, CategoryBranches branches, CancellationToken ct) =>
       [.. (await statistics.ByMonthAndDescriptionAsync(type, from, end, ct))
          .Where(x => branches.Of(x.CategoryId).Inside)
@@ -191,25 +152,14 @@ internal sealed class GetCategoryReportHandler(LedgerStatistics statistics, Look
       amounts.GroupBy(x => x.Month).ToDictionary(g => g.Key, g => g.Sum(x => x.Total));
 }
 
-// ---------------------------------------------------------------------------------------------
-// Net worth: what the accounts held at the end of each month
-// ---------------------------------------------------------------------------------------------
-
 public sealed record GetNetWorthReportQuery(DateOnly From, DateOnly To) : IQuery<NetWorthReportDto>;
 
-/// <param name="Balance">Settled balance of the accounts in use at the end of the month.</param>
-/// <param name="Projected">Balance counting what was still pending.</param>
 public sealed record NetWorthMonthDto(int Year, int Month, decimal Balance, decimal Projected, IReadOnlyList<AccountTypeBalanceDto> ByType);
 
 public sealed record AccountTypeBalanceDto(AccountType Type, decimal Balance);
 
-/// <param name="Opening">Settled balance right before the period.</param>
-/// <param name="Balance">Settled balance at its end.</param>
 public sealed record AccountNetWorthDto(long AccountId, string Text, AccountType Type, decimal Opening, decimal Balance);
 
-/// <param name="Opening">What the accounts held together right before the period.</param>
-/// <param name="Change">From there to the end of it.</param>
-/// <param name="Accounts">One line per account that held anything at either end, by type and then by name.</param>
 public sealed record NetWorthReportDto(IReadOnlyList<NetWorthMonthDto> Months, decimal Opening, decimal Change, IReadOnlyList<AccountNetWorthDto> Accounts);
 
 internal sealed class GetNetWorthReportHandler(IAppDbContext db, Lookups lookups, CountedAccounts counted) : IRequestHandler<GetNetWorthReportQuery, NetWorthReportDto>
@@ -218,7 +168,6 @@ internal sealed class GetNetWorthReportHandler(IAppDbContext db, Lookups lookups
    {
       var (start, end) = DateConvention.Months(request.From, request.To);
       var accounts = await lookups.AccountsAsync(ct);
-      // The accounts in use, as on the dashboard: one taken out of use is no longer money to count on.
       var inUse = accounts.Values.Where(counted.Counts).Select(x => x.AccountID).ToArray();
       var balances = await db.Balances.AsNoTracking()
          .Where(x => x.Date < end && inUse.Contains(x.AccountID))
@@ -260,20 +209,12 @@ internal sealed class GetNetWorthReportHandler(IAppDbContext db, Lookups lookups
    }
 }
 
-// ---------------------------------------------------------------------------------------------
-// Yield: what the investments paid
-// ---------------------------------------------------------------------------------------------
-
 public sealed record GetYieldReportQuery(DateOnly From, DateOnly To) : IQuery<YieldReportDto>;
 
 public sealed record AccountReferenceDto(long Id, string Text);
 
-/// <param name="Yield">Income minus expenses recorded on the investment accounts in the year; transfers are not income.</param>
-/// <param name="AverageBalance">Average of the balances those accounts held at the end of each month.</param>
-/// <param name="Rate">Yield divided by the average balance; absent when there was no balance.</param>
 public sealed record YieldYearDto(int Year, int Months, decimal Yield, decimal AverageBalance, decimal? Rate);
 
-/// <param name="Accounts">The investment accounts in use.</param>
 public sealed record YieldReportDto(IReadOnlyList<AccountReferenceDto> Accounts, IReadOnlyList<YieldYearDto> Years);
 
 internal sealed class GetYieldReportHandler(IAppDbContext db, CountedAccounts counted) : IRequestHandler<GetYieldReportQuery, YieldReportDto>
@@ -312,17 +253,8 @@ internal sealed class GetYieldReportHandler(IAppDbContext db, CountedAccounts co
    }
 }
 
-// ---------------------------------------------------------------------------------------------
-// Commitments: what is scheduled for the coming months, and what the bills without end will bring
-// ---------------------------------------------------------------------------------------------
-
-/// <param name="Months">How many months ahead, starting at the current one (1 to 120). Ignored when the dates are given.</param>
-/// <param name="From">Any day of the first month to look at; the current month when omitted.</param>
-/// <param name="To">Any day of the last month to look at.</param>
 public sealed record GetCommitmentsQuery(int Months = 12, DateOnly? From = null, DateOnly? To = null) : IQuery<CommitmentsDto>;
 
-/// <param name="Income">What is still to come in.</param>
-/// <param name="Expense">What is still to be paid: installments, one-off entries and bills without end, with the months these have not scheduled yet.</param>
 public sealed record CommitmentMonthDto(int Year, int Month, decimal Income, decimal Expense, decimal Net);
 
 public sealed record CommitmentsDto(IReadOnlyList<CommitmentMonthDto> Months, decimal Income, decimal Expense);
@@ -352,7 +284,6 @@ internal sealed class GetCommitmentsHandler(IAppDbContext db, DateConvention dat
          .Join(db.Patterns, x => x.PatternID, x => x.PatternID, (series, pattern) => new { series.EntryDate, series.Type, series.EntryValue, Kind = pattern.Type })
          .ToListAsync(ct);
 
-      // A bill without end is scheduled only a few months ahead: past that, it is still to come.
       foreach (var series in running)
          for (var index = 1; ; index++)
          {

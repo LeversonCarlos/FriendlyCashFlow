@@ -47,21 +47,15 @@ import { EntryRows } from './entry-rows';
 import { SearchKind, SearchStatus, readSearch } from './search-link';
 
 type Status = SearchStatus;
-/** What kind of line to look for; "transfer" is money moved between the person's own accounts. */
 type Kind = SearchKind;
 
 const PAGE_SIZE = 100;
-/** What the search looks at until told otherwise: recent enough to answer most questions. */
 const USUAL_PERIOD = 'last12';
-/** The most entries one bulk change takes, as enforced by the API. */
+/** Limit of the API. */
 const BULK_LIMIT = 5000;
 const TYPING_PAUSE = 300;
 const NO_SELECTION: ReadonlySet<number> = new Set();
 
-/**
- * Finds entries across every month and changes them together. Each filter narrows the list as
- * soon as it is set; ticking lines turns the bar at the bottom into what can be done with them.
- */
 @Component({
   selector: 'fcf-search-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -95,7 +89,6 @@ export class SearchPage {
   protected readonly session = inject(Session);
   protected readonly fmt = inject(Formatter);
 
-  // Other screens send people here with a filter already set: "what is in this category?".
   private readonly start = readSearch(inject(ActivatedRoute).snapshot.queryParamMap, USUAL_PERIOD);
 
   protected readonly typed = signal(this.start.text);
@@ -104,18 +97,15 @@ export class SearchPage {
   protected readonly status = signal<Status>(this.start.status);
   protected readonly accountIds = signal<number[]>(this.start.accountIds);
   protected readonly categoryIds = signal<number[]>(this.start.categoryIds);
-  /** Income or expense when the search is about one of them; it narrows the categories offered. */
   protected readonly type = computed<EntryType | null>(() => {
     const kind = this.kind();
     return kind === 'expense' || kind === 'income' ? kind : null;
   });
   protected readonly range = signal<DateRange>(this.start.range);
-  /** Whole descriptions ticked in the list of the column, besides the words typed. */
   protected readonly texts = signal<string[]>(this.start.texts);
   protected readonly minValue = signal<number | null>(null);
   protected readonly maxValue = signal<number | null>(null);
   protected readonly sort = signal<EntrySort>('-date');
-  /** Some filter besides the words is on: the button that holds them on a phone says so. */
   protected readonly narrowed = computed(
     () =>
       this.kind() !== 'any' ||
@@ -126,10 +116,6 @@ export class SearchPage {
       this.maxValue() !== null,
   );
 
-  /**
-   * A filter that lives in the head of a column is on. The head stays then, even over nothing
-   * found: it is where the filter is seen and taken away.
-   */
   protected readonly inColumns = computed(
     () => this.accountIds().length > 0 || this.categoryIds().length > 0 || this.texts().length > 0,
   );
@@ -178,7 +164,6 @@ export class SearchPage {
     ]),
   );
 
-  /** How the matches are spread over accounts and categories, for the filters of the columns. */
   protected readonly facets = signal<EntryFacets | null>(null);
   private facetsAsked = 0;
   protected readonly filtered = computed(
@@ -202,7 +187,6 @@ export class SearchPage {
   private readonly selected = computed(() =>
     this.found().filter((entry) => this.selection().has(entry.id)),
   );
-  /** Ticked entries may be on pages not loaded, after "select all results". */
   protected readonly selectedCount = computed(() => this.selection().size);
   protected readonly selectedSum = computed(() =>
     this.selected().length === this.selectedCount()
@@ -233,7 +217,6 @@ export class SearchPage {
           .then(() => this.found.set(this.search.value()?.items ?? []));
       });
     });
-    // The counts depend on the filters but not on the order of the list.
     effect(() => {
       this.catalog.ledgerRevision();
       const filter = this.filter();
@@ -241,14 +224,12 @@ export class SearchPage {
     });
   }
 
-  /** Without the counts the filters still work: they list every account and category. */
   private async countFacets(filter: EntryFilter): Promise<void> {
     const asked = ++this.facetsAsked;
     const facets = await this.api.facets(filter).catch(() => null);
     if (asked === this.facetsAsked) this.facets.set(facets);
   }
 
-  /** The list follows what is typed, after a pause: no button to press. */
   protected type_(text: string): void {
     this.typed.set(text);
     clearTimeout(this.typingTimer);
@@ -286,7 +267,6 @@ export class SearchPage {
     }
   }
 
-  /** Ticks every entry the search matches, including the ones on pages not loaded yet. */
   protected async selectEverything(): Promise<void> {
     this.working.set(true);
     try {

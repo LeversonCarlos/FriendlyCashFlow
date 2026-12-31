@@ -42,8 +42,6 @@
         [error]="fieldError('dueDate')"
       />
 
-      <!-- An account and a category each take the whole line: their names are long, and on a
-           phone the form is one column anyway. -->
       <fcf-account-picker
         class="wide"
         required
@@ -61,8 +59,6 @@
         [error]="fieldError('categoryId')"
       />
 
-      <!-- Each yes-or-no question has a line of its own, and what it asks next opens beside it
-           or right under it: the same in a new entry and in one being changed. -->
       <div class="wide settled">
         <mat-checkbox name="paid" [(ngModel)]="paid">
           {{ t(income ? 'entries.received' : 'entries.paid') }}

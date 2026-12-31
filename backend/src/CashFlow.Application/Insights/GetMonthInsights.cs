@@ -9,7 +9,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CashFlow.Application.Insights;
 
-/// <summary>Indicators, bills, top expenses, budget and insights of a month, for analysis. Defaults to the current month.</summary>
 public sealed record GetMonthInsightsQuery(int? Year = null, int? Month = null) : IQuery<MonthInsightsDto>;
 
 public sealed record MonthInsightsDto(
@@ -22,10 +21,6 @@ public sealed record MonthInsightsDto(
    BudgetSummaryDto? Budget,
    IReadOnlyList<InsightDto> Insights);
 
-/// <param name="Expense">Expenses of the month, as a positive amount.</param>
-/// <param name="AverageIncome">Monthly average of the twelve previous months.</param>
-/// <param name="Balance">Money available now on the active accounts (settled entries only).</param>
-/// <param name="ProjectedBalance">Balance at the end of the month if everything pending is settled.</param>
 public sealed record MonthKpisDto(
    decimal Income, decimal Expense, decimal Net,
    decimal PendingIncome, decimal PendingExpense,
@@ -35,19 +30,14 @@ public sealed record MonthKpisDto(
 
 public sealed record AccountBalanceDto(long Id, string Text, AccountType Type, decimal Balance, decimal Pending);
 
-/// <param name="Items">Overdue entries and the ones due in the next days, oldest first.</param>
 public sealed record BillsDto(int OverdueCount, decimal OverdueTotal, decimal UpcomingExpense, decimal UpcomingIncome, IReadOnlyList<EntryDto> Items);
 
-/// <param name="Share">Part of the month's expenses, from 0 to 1.</param>
-/// <param name="Average">Monthly average of the six previous months.</param>
 public sealed record CategoryShareDto(long? CategoryId, string Text, decimal Total, decimal Share, decimal Average);
 
 public sealed record MonthTotalsDto(int Year, int Month, decimal Income, decimal Expense, decimal Net);
 
 public sealed record BudgetSummaryDto(decimal Budget, decimal Spent, decimal Ratio, int OverBudget);
 
-/// <param name="Kind">Stable identifier of the kind of insight, e.g. <c>overdue</c>.</param>
-/// <param name="Severity"><c>positive</c>, <c>info</c>, <c>warning</c> or <c>critical</c>.</param>
 public sealed record InsightDto(string Kind, string Severity, string Title, string Message);
 
 internal sealed class GetMonthInsightsHandler(
@@ -157,7 +147,6 @@ internal sealed class GetMonthInsightsHandler(
    }
 }
 
-/// <summary>Turns the numbers of the month into a few sentences worth the reader's attention.</summary>
 internal static class InsightAdvisor
 {
    private const decimal SpikeRatio = 1.3m;

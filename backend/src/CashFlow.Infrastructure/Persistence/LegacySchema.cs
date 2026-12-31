@@ -6,9 +6,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace CashFlow.Infrastructure.Persistence;
 
-// Mapping of the tables created by the previous versions. Table, column, type and index names
-// reproduce the legacy model exactly: this is the contract that keeps a rollback possible.
-// Do not change anything here without also changing the legacy application.
+// Contract with version 6: names and types must match its model exactly.
 
 internal static class LegacyColumns
 {

@@ -3,10 +3,6 @@ using CashFlow.Application.Auditing;
 
 namespace CashFlow.Api.Hosting;
 
-/// <summary>
-/// Once a day, lets go of what the audit trail kept to undo commands that are past the retention
-/// of the installation, so the trail does not grow for ever.
-/// </summary>
 internal sealed class AuditRetentionService(IServiceScopeFactory scopes, AuditRetention retention, ILogger<AuditRetentionService> logger) : DailyService
 {
    protected override async Task RunAsync(CancellationToken ct)

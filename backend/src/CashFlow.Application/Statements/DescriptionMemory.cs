@@ -5,11 +5,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CashFlow.Application.Statements;
 
-/// <summary>
-/// What the workspace knows about the descriptions of statements: the rules people wrote, what was learned
-/// from previous statements and the patterns book. Proposes a description and a category for a statement
-/// line, and learns from the answers.
-/// </summary>
 public sealed class DescriptionMemory(IAppDbContext db, ICurrentUser user)
 {
    public const string Rule = "rule";
@@ -17,10 +12,9 @@ public sealed class DescriptionMemory(IAppDbContext db, ICurrentUser user)
    public const string Pattern = "pattern";
    public const string None = "none";
 
-   /// <summary>A pattern must look at least this much like the line to be proposed.</summary>
    private const decimal Recognisable = 0.5m;
 
-   /// <summary>Recorded with this name before, at other amounts or days: enough for an equal amount, not to change one.</summary>
+   /// <summary>Enough for an equal amount, not to change one.</summary>
    private const decimal KnownOtherwise = 0.5m;
 
    private Dictionary<(short Type, string Key), List<StatementAlias>> _learned = [];
@@ -50,7 +44,6 @@ public sealed class DescriptionMemory(IAppDbContext db, ICurrentUser user)
       return key.Length > StatementAlias.KeyMaxLength ? key[..StatementAlias.KeyMaxLength] : key;
    }
 
-   /// <summary>The rules that answer for a description: the ones written for it, or the ones that follow from what was learned.</summary>
    public IReadOnlyList<DescriptionRule> RulesOf(EntryType type, string description)
    {
       var key = ((short)type, KeyOf(description));
@@ -65,18 +58,12 @@ public sealed class DescriptionMemory(IAppDbContext db, ICurrentUser user)
    public DescriptionRule? AnswerTo(StatementLine line) =>
       RulesOf(StatementMatcher.TypeOf(line), line.Description).FirstOrDefault(x => x.Covers(Math.Abs(line.Amount), line.Date));
 
-   /// <summary>How much an entry with this text looks like the line, going by what is known: null when that says nothing.</summary>
    public decimal? Likeness(StatementLine line, string text)
    {
       if (AnswerTo(line) is { } answer && Same(answer.Text, text)) return 1m;
       return Learned(line, text) is not null || RulesOf(StatementMatcher.TypeOf(line), line.Description).Any(x => Same(x.Text, text)) ? KnownOtherwise : null;
    }
 
-   /// <summary>
-   /// The name an entry already recorded should have instead, when there is one. A rule somebody wrote has the
-   /// last word over an entry still open; what was only learned does not argue with a name the same description
-   /// had before at such an amount. A settled entry keeps the name it was given, and so does one that says more.
-   /// </summary>
    public DescriptionRule? BetterFor(StatementLine line, string text, bool settled)
    {
       if (AnswerTo(line) is not { } answer || Same(answer.Text, text)) return null;
@@ -92,7 +79,6 @@ public sealed class DescriptionMemory(IAppDbContext db, ICurrentUser user)
       return known.LowestValue is null || (value >= known.LowestValue && value <= known.HighestValue) ? null : answer;
    }
 
-   /// <summary>The category that goes with this text, for an entry that was left without one.</summary>
    public long? CategoryOf(StatementLine line, string text)
    {
       if (AnswerTo(line) is { } answer && Same(answer.Text, text)) return answer.CategoryId;
@@ -118,11 +104,9 @@ public sealed class DescriptionMemory(IAppDbContext db, ICurrentUser user)
          : new Suggestion(best.Pattern.Text, best.Pattern.CategoryId, best.Score, Pattern);
    }
 
-   /// <summary>Remembers how a statement description ended up recorded, at which amount and on which day.</summary>
    public void Learn(EntryType type, string? statementText, string text, long? categoryId, decimal value, DateOnly? date)
    {
       var key = ((short)type, KeyOf(statementText));
-      // The statement text itself, without a category, says nothing the next statement will not say.
       if (key.Item2.Length == 0 || (categoryId is null && KeyOf(text) == key.Item2)) return;
 
       if (!_learned.TryGetValue(key, out var known)) _learned[key] = known = [];
@@ -137,7 +121,6 @@ public sealed class DescriptionMemory(IAppDbContext db, ICurrentUser user)
       _rules.Remove(key);
    }
 
-   /// <summary>Puts these rules in place of the ones the description has. With none, what was learned about it is forgotten too.</summary>
    public void Write(EntryType type, string description, IReadOnlyList<DescriptionRule> rules)
    {
       var key = ((short)type, KeyOf(description));

@@ -5,10 +5,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CashFlow.Application.Ledger;
 
-/// <summary>
-/// What a unit of work changed in the ledger, as noticed by the persistence layer when entries are
-/// saved: which account-months, patterns and series now have stale aggregates.
-/// </summary>
 public sealed class LedgerChanges
 {
    private readonly HashSet<(long AccountId, DateTime Month)> _months = [];
@@ -16,11 +12,9 @@ public sealed class LedgerChanges
    private readonly HashSet<long> _series = [];
    private readonly List<Entry> _inserted = [];
 
-   /// <summary>While true, saves are not recorded: the reconciliation itself is writing.</summary>
    public bool Paused { get; private set; }
    public bool IsEmpty => _months.Count == 0 && _patterns.Count == 0 && _series.Count == 0 && _inserted.Count == 0;
 
-   /// <summary>Called for both the previous and the current state of every saved entry.</summary>
    public void Stale(long? accountId, DateTime searchDate, long? patternId, long? recurrencyId)
    {
       if (accountId is > 0) _months.Add((accountId.Value, LedgerRules.MonthOf(searchDate)));
@@ -55,11 +49,6 @@ public sealed class LedgerChanges
    }
 }
 
-/// <summary>
-/// Rebuilds the derived data of the legacy schema from the entries themselves, so it can never drift:
-/// the ordering key of new entries, pattern usage counters, series numbering and monthly balances.
-/// Runs once at the end of every command.
-/// </summary>
 public sealed class LedgerReconciler(IAppDbContext db, LedgerChanges changes, ICurrentUser user)
 {
    public async Task ReconcileAsync(CancellationToken ct = default)
@@ -77,7 +66,7 @@ public sealed class LedgerReconciler(IAppDbContext db, LedgerChanges changes, IC
       await db.SaveChangesAsync(ct);
    }
 
-   /// <summary>A pattern lives while some entry uses it; the legacy application removes it at zero, and so do we.</summary>
+   /// <summary>Version 6 removes a pattern that is no longer used.</summary>
    private async Task RecountPatternsAsync(IReadOnlyList<long> patternIds, CancellationToken ct)
    {
       foreach (var ids in patternIds.Chunk(1000))
@@ -101,7 +90,7 @@ public sealed class LedgerReconciler(IAppDbContext db, LedgerChanges changes, IC
       {
          var entries = await db.Entries
             .Where(x => x.RecurrencyID != null && ids.Contains(x.RecurrencyID.Value))
-            // By when each one is due: the number of an installment is its place in the schedule, whenever it was paid.
+            // Installments are numbered by due date, whenever they were paid.
             .OrderBy(x => x.DueDate).ThenBy(x => x.EntryID)
             .ToListAsync(ct);
          foreach (var recurrency in await db.Recurrencies.Where(x => ids.Contains(x.RecurrencyID)).ToListAsync(ct))
