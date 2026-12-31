@@ -190,12 +190,28 @@
     }
   }
 
-  // On a window of middling width the columns close in so that the last one is not cut.
+  // On a window of middling width the columns close in, and a long heading takes a second line,
+  // so that the last one is not cut.
   @include viewport.strip {
     table.data {
       th,
       td {
         padding-inline: 7px;
+      }
+
+      thead th {
+        white-space: normal;
+        vertical-align: bottom;
+      }
+    }
+  }
+
+  // A tablet standing up closes them as much as a phone does.
+  @include viewport.medium-down {
+    table.data {
+      th,
+      td {
+        padding-inline: 5px;
       }
     }
   }

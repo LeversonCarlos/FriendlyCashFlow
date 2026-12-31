@@ -175,7 +175,7 @@ interface Crumb {
                   <tr>
                     <th>{{ t(byDescription() ? 'entries.description' : 'entries.category') }}</th>
                     @if (compared()) {
-                      <th class="end beyond-phone">
+                      <th class="end wide-only">
                         {{ fmt.period(r.previousFrom, r.previousTo) }}
                       </th>
                     }
@@ -217,7 +217,7 @@ interface Crumb {
                         }
                       </td>
                       @if (compared()) {
-                        <td class="end num muted beyond-phone">{{ fmt.tight(item.previous) }}</td>
+                        <td class="end num muted wide-only">{{ fmt.tight(item.previous) }}</td>
                       }
                       <td class="end num">{{ fmt.tight(item.total) }}</td>
                       @if (compared()) {
@@ -257,7 +257,7 @@ interface Crumb {
                   <tr>
                     <td>{{ t('common.total') }}</td>
                     @if (compared()) {
-                      <td class="end num beyond-phone">{{ fmt.tight(r.previousTotal) }}</td>
+                      <td class="end num wide-only">{{ fmt.tight(r.previousTotal) }}</td>
                     }
                     <td class="end num">{{ fmt.tight(r.total) }}</td>
                     @if (compared()) {
