@@ -57,14 +57,18 @@
     color: var(--fcf-brand-strong);
     font: inherit;
     font-weight: 500;
+    text-align: left;
     cursor: pointer;
   }
 
+  // The way into a category goes on from the choices, in their line while it fits. The first
+  // name starts where the choices do when it does not: the margin takes back its padding.
   .trail {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 4px;
+    margin-left: -6px;
 
     button {
       padding: 2px 6px;
@@ -120,9 +124,13 @@
     }
 
     // Three choices share one line: the two lists give way, the pair of buttons keeps its words.
+    // The way into a category has no room there, and takes the next one.
     > .controls.together {
-      flex-wrap: nowrap;
-      gap: 6px;
+      gap: 10px 6px;
+
+      > .trail {
+        flex: 1 0 100%;
+      }
 
       > .segmented {
         flex: 0 0 auto;

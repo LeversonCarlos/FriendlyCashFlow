@@ -144,18 +144,18 @@ interface Crumb {
           [words]="short()"
           (chosen)="chosen.set($event)"
         />
+        @if (trail().length > 0) {
+          <nav class="trail" [attr.aria-label]="t('reports.trail')">
+            <button type="button" (click)="climb(0)">{{ t('reports.allCategories') }}</button>
+            @for (crumb of trail(); track crumb.id; let depth = $index) {
+              <fcf-icon name="chevron-right" [size]="14" />
+              <button type="button" [disabled]="$last" (click)="climb(depth + 1)">
+                {{ crumb.text }}
+              </button>
+            }
+          </nav>
+        }
       </div>
-      @if (trail().length > 0) {
-        <nav class="trail" [attr.aria-label]="t('reports.trail')">
-          <button type="button" (click)="climb(0)">{{ t('reports.allCategories') }}</button>
-          @for (crumb of trail(); track crumb.id; let depth = $index) {
-            <fcf-icon name="chevron-right" [size]="14" />
-            <button type="button" [disabled]="$last" (click)="climb(depth + 1)">
-              {{ crumb.text }}
-            </button>
-          }
-        </nav>
-      }
 
       <fcf-load-state [of]="data" (retry)="load()" />
       @if (data.value(); as r) {
