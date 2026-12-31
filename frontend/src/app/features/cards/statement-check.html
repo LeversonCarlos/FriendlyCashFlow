@@ -54,7 +54,6 @@
 
         @if (assistant(); as model) {
           <p class="assisted muted">
-            <fcf-icon name="sparkles" [size]="16" />
             @if (model.available) {
               <span>{{
                 t('cards.check.assistedSends', { host: model.host, model: model.model })
@@ -247,7 +246,7 @@
             [disabled]="busy() || (!file() && !pasted().trim())"
             (click)="read(true)"
           >
-            <fcf-icon name="sparkles" [size]="18" /> {{ t('cards.check.readAssisted') }}
+            {{ t('cards.check.readAssisted') }}
           </button>
         }
         <span class="spacer"></span>

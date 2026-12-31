@@ -84,8 +84,12 @@ const OUTCOMES: UndoItem['outcome'][] = ['undone', 'conflict', 'notUndoable'];
                 @for (item of group.items; track $index) {
                   <li>
                     <div class="grow">
-                      <div class="title">
-                        {{ item.description || words.action(item.action) }}
+                      <div class="title meta">
+                        @for (fact of words.facts(item.description); track $index) {
+                          <span>{{ fact }}</span>
+                        } @empty {
+                          {{ words.action(item.action) }}
+                        }
                       </div>
                       <div class="sub">
                         @if (item.reason) {

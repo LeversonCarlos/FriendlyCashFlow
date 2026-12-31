@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
+import { ChoiceFilter, injectChoices } from '../../shared/pickers/choice';
 import { IsoDate } from '../../core/api/models';
 import { YearMonth, monthKey, monthOf } from '../../core/format/dates';
 import { DateRange, toWholeMonths, wholeMonths } from '../../core/format/ranges';
@@ -78,7 +79,7 @@ export function medianIn(slot: Slot, values: readonly number[]): number {
 @Component({
   selector: 'fcf-grouping',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoDirective],
+  imports: [ChoiceFilter, TranslocoDirective],
   styles: `
     :host:empty {
       display: none;
@@ -86,19 +87,14 @@ export function medianIn(slot: Slot, values: readonly number[]): number {
   `,
   template: `
     @if (offered()) {
-      <select
-        #pick
-        class="bar-control"
+      <fcf-choice
         *transloco="let t"
-        [attr.aria-label]="t('reports.grouping.label')"
-        (change)="chosen.emit($any(pick.value))"
-      >
-        @for (option of options; track option) {
-          <option [value]="option" [selected]="option === value()">
-            {{ t(words() + 'grouping.' + option) }}
-          </option>
-        }
-      </select>
+        [label]="t('reports.grouping.label')"
+        [options]="options()"
+        [filters]="false"
+        [value]="value()"
+        (valueChange)="chosen.emit($event)"
+      />
     }
   `,
 })
@@ -108,6 +104,10 @@ export class GroupingPicker {
   /** Where its words are: a line with other choices, on a phone, only has room for the short ones. */
   readonly words = input('reports.');
   readonly chosen = output<Grouping>();
-  protected readonly options = GROUPINGS;
+
+  private readonly choices = injectChoices();
+  protected readonly options = computed(() =>
+    this.choices(GROUPINGS.map((way) => [way, this.words() + 'grouping.' + way] as const)),
+  );
   protected readonly offered = computed(() => canGroup(this.range()));
 }

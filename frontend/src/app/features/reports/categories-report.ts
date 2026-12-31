@@ -30,6 +30,7 @@ import { Viewport } from '../../core/viewport';
 import { Chart } from '../../shared/charts/chart';
 import { Series } from '../../shared/charts/options';
 import { Icon } from '../../shared/icon';
+import { ChoiceFilter, injectChoices } from '../../shared/pickers/choice';
 import { LoadState } from '../../shared/load-state';
 import { SEARCH_PATH, searchParams } from '../entries/search-link';
 import { Grouping, GroupingPicker, amountIn, groupingOf, slotsOf } from './grouping';
@@ -61,6 +62,7 @@ interface Crumb {
     MatTooltipModule,
     TranslocoDirective,
     Chart,
+    ChoiceFilter,
     GroupingPicker,
     Icon,
     LoadState,
@@ -100,7 +102,10 @@ interface Crumb {
       }
       // The darker the cell, the larger the figure: the trend of a line is seen before it is read.
       td.cell {
-        background: color-mix(in srgb, var(--fcf-series-1) calc(var(--weight) * 42%), transparent);
+        background: color-mix(in srgb, var(--fcf-flow-out) calc(var(--weight) * 42%), transparent);
+      }
+      &.income td.cell {
+        background: color-mix(in srgb, var(--fcf-flow-in) calc(var(--weight) * 42%), transparent);
       }
     }
   `,
@@ -124,19 +129,12 @@ interface Crumb {
           </button>
         </div>
         @if (!trail().at(-1)?.last) {
-          <select
-            #lines
-            class="bar-control"
-            [attr.aria-label]="t('reports.lines.label')"
-            (change)="line.set($any(lines.value))"
-          >
-            <option value="category" [selected]="line() === 'category'">
-              {{ t(short() + 'lines.category') }}
-            </option>
-            <option value="description" [selected]="line() === 'description'">
-              {{ t(short() + 'lines.description') }}
-            </option>
-          </select>
+          <fcf-choice
+            [label]="t('reports.lines.label')"
+            [options]="lines()"
+            [filters]="false"
+            [(value)]="line"
+          />
         }
         <fcf-grouping
           [range]="range()"
@@ -211,7 +209,7 @@ interface Crumb {
                           <span class="note">{{ item.categoryText }}</span>
                         }
                         @if (!byDescription()) {
-                          <div class="meter" [class.expense]="type() === 'expense'">
+                          <div class="meter" [class.income]="type() === 'income'">
                             <span [style.width.%]="(item.share / largestShare()) * 100"></span>
                           </div>
                         }
@@ -277,7 +275,7 @@ interface Crumb {
                 </tfoot>
               </table>
             } @else {
-              <table class="data matrix">
+              <table class="data matrix" [class.income]="type() === 'income'">
                 <thead>
                   <tr>
                     <th>{{ t(byDescription() ? 'entries.description' : 'entries.category') }}</th>
@@ -349,6 +347,13 @@ export class CategoriesReport {
 
   protected readonly type = signal<EntryType>('expense');
   protected readonly line = signal<CategoryReportLine>('category');
+  private readonly choices = injectChoices();
+  protected readonly lines = computed(() =>
+    this.choices<CategoryReportLine>([
+      ['category', this.short() + 'lines.category'],
+      ['description', this.short() + 'lines.description'],
+    ]),
+  );
   protected readonly trail = signal<Crumb[]>([]);
   protected readonly order = signal<Sort>({ active: 'total', direction: 'desc' });
   /** Inside a category with nothing under it there are only descriptions to show. */

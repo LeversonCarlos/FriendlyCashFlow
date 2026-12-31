@@ -1,26 +1,25 @@
 h2 {
-  display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 10px;
+  row-gap: 2px;
 
   // Money going out or coming in, as in the form of an entry.
   .kind {
-    color: var(--fcf-critical-ink);
+    margin-left: -5px;
+    color: var(--fcf-flow-out);
   }
 
   .said {
     min-width: 0;
-    font-family: var(--fcf-font-text);
     font-size: 0.86rem;
     font-weight: 400;
-    letter-spacing: 0;
+    font-stretch: 94%;
+    word-spacing: 0;
     overflow-wrap: anywhere;
   }
 }
 
 :host(.income) h2 .kind {
-  color: var(--fcf-income-ink);
+  color: var(--fcf-flow-in);
 }
 
 .pair {

@@ -34,7 +34,7 @@ import { STATEMENT_PATH, statementParams } from '../entries/statement-link';
 
 const AVERAGE: RowAction<'average'> = {
   id: 'average',
-  icon: 'sparkles',
+  icon: 'budget',
   label: 'budget.useAverage',
 };
 const REMOVE: RowAction<'remove'> = { id: 'remove', icon: 'close', label: 'budget.remove' };
@@ -126,10 +126,6 @@ export class BudgetPage {
   protected reload(): Promise<void> {
     const { from, to } = this.range();
     return this.budget.load(() => this.api.period(from, to));
-  }
-
-  protected state(line: { ratio: number }): 'critical' | 'warning' | '' {
-    return line.ratio > 1 ? 'critical' : line.ratio >= 0.85 ? 'warning' : '';
   }
 
   protected startEditing(line: BudgetLine): void {

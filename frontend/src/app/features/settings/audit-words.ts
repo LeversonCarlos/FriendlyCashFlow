@@ -63,6 +63,11 @@ export class AuditWords {
     return actions.map(({ action, count }) => this.counted(action, count)).join(', ');
   }
 
+  /** The facts of a record, which are recorded in one line, one by one. */
+  facts(line: string | undefined): string[] {
+    return line?.split(' · ') ?? [];
+  }
+
   private counted(action: string, count: number): string {
     if (count === 1) return this.action(action);
     const key = slug(action);

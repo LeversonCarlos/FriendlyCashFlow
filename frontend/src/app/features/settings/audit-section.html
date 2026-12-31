@@ -1,5 +1,5 @@
 <ng-container *transloco="let t">
-  <div class="filters" role="search">
+  <fcf-filter-line [label]="t('search.filters')" [narrowed]="narrowed()">
     <div class="segmented" role="group" [attr.aria-label]="t('audit.view')">
       <button type="button" [attr.aria-pressed]="view() === 'rounds'" (click)="view.set('rounds')">
         {{ t('audit.rounds') }}
@@ -13,41 +13,39 @@
       </button>
     </div>
 
-    <fcf-period-picker everything [(range)]="range" />
+    <fcf-period-picker class="beyond-phone" everything [(range)]="range" />
 
-    <fcf-choice [label]="t('audit.who')" [options]="actors()" [(value)]="actor" />
+    <ng-template>
+      <!-- A phone has room for the two ways to read the trail and nothing else. -->
+      <fcf-period-picker class="phone-only" everything [(range)]="range" />
+      <fcf-choice [label]="t('audit.who')" [options]="actors()" [(value)]="actor" />
 
-    @if (view() === 'records') {
-      <fcf-choice [label]="t('audit.what')" [options]="entities()" [(value)]="entity" />
-      <label class="words">
-        <fcf-icon name="search" [size]="16" />
-        <input
-          type="search"
-          [placeholder]="t('audit.round')"
-          [attr.aria-label]="t('audit.round')"
-          [ngModel]="typedRound()"
-          (ngModelChange)="typeRound($event)"
-        />
+      @if (view() === 'records') {
+        <fcf-choice [label]="t('audit.what')" [options]="entities()" [(value)]="entity" />
+        <label class="words">
+          <fcf-icon name="search" [size]="16" />
+          <input
+            type="search"
+            [placeholder]="t('audit.round')"
+            [attr.aria-label]="t('audit.round')"
+            [ngModel]="typedRound()"
+            (ngModelChange)="typeRound($event)"
+          />
+        </label>
+      }
+
+      <label class="bar-control check">
+        <input type="checkbox" [(ngModel)]="undoableOnly" />
+        {{ t('audit.undoableOnly') }}
       </label>
-    }
 
-    <label class="bar-control check">
-      <input type="checkbox" [(ngModel)]="undoableOnly" />
-      {{ t('audit.undoableOnly') }}
-    </label>
-
-    @if (filtered()) {
-      <button
-        matIconButton
-        type="button"
-        [matTooltip]="t('entries.clearFilters')"
-        [attr.aria-label]="t('entries.clearFilters')"
-        (click)="clearFilters()"
-      >
-        <fcf-icon name="close" />
-      </button>
-    }
-  </div>
+      @if (filtered()) {
+        <button matButton type="button" (click)="clearFilters()">
+          {{ t('entries.clearFilters') }}
+        </button>
+      }
+    </ng-template>
+  </fcf-filter-line>
 
   <div class="body">
     @if (view() === 'rounds') {

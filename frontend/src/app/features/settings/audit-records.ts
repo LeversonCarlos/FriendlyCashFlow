@@ -31,6 +31,8 @@ export const shortRound = (operationId: string) =>
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MatTooltipModule, TranslocoDirective, Icon],
   styles: `
+    @use 'styles/rule';
+
     :host {
       --outer: 26px minmax(0, 1fr) 132px;
       --inner: 128px minmax(160px, 0.5fr) minmax(150px, 0.6fr) minmax(0, 1fr);
@@ -56,26 +58,33 @@ export const shortRound = (operationId: string) =>
       min-width: 0;
     }
     .head {
+      @include rule.inset(100%);
+
+      --rule: var(--fcf-line-strong);
+
       position: sticky;
       top: 0;
       z-index: 1;
       height: 32px;
-      border-bottom: 1px solid var(--fcf-line);
-      background: var(--fcf-surface);
+      background-color: var(--fcf-surface);
       color: var(--fcf-ink-soft);
       font-size: 0.8rem;
       font-weight: 500;
     }
     .line {
+      @include rule.inset(100%);
+
+      --rule: var(--fcf-line);
+
       min-height: 38px;
-      border-bottom: 1px solid var(--fcf-line);
 
       &:hover {
-        background: var(--fcf-surface-sunken);
+        background-color: var(--fcf-hover);
       }
 
       &.ticked {
-        background: var(--fcf-brand-soft);
+        background-color: var(--fcf-brand-soft);
+        box-shadow: inset 3px 0 0 var(--fcf-brand);
       }
     }
     button.cells {
@@ -104,18 +113,13 @@ export const shortRound = (operationId: string) =>
       display: flex;
       align-items: center;
       justify-content: center;
-
-      input {
-        width: 17px;
-        height: 17px;
-        margin: 0;
-        accent-color: var(--fcf-brand);
-        cursor: pointer;
-      }
     }
     .when,
     .summary {
       color: var(--fcf-ink-soft);
+    }
+    .summary span {
+      margin-right: 14px;
     }
     .who fcf-icon {
       margin-right: 4px;
@@ -159,7 +163,7 @@ export const shortRound = (operationId: string) =>
         display: none;
       }
       .line {
-        padding: 6px 14px;
+        padding: 6px var(--fcf-gutter);
       }
       .cells {
         row-gap: 2px;
@@ -220,9 +224,12 @@ export const shortRound = (operationId: string) =>
               {{ record.actorName }}
             </span>
             <span class="action" role="cell">{{ words.action(record.action) }}</span>
-            <span class="summary" role="cell" [title]="record.summary ?? ''">{{
-              record.summary
-            }}</span>
+            @let facts = words.facts(record.summary);
+            <span class="summary" role="cell" [title]="facts.join(', ')">
+              @for (fact of facts; track $index) {
+                <span>{{ fact }}</span>
+              }
+            </span>
           </button>
           @if (showRound()) {
             <!-- Records written before rounds existed carry no round. -->

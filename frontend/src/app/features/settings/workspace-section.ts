@@ -36,22 +36,19 @@ const ROLES: WorkspaceRole[] = ['viewer', 'editor', 'owner'];
     LoadState,
   ],
   styles: `
-    .panel {
-      margin-bottom: 16px;
-    }
     .about {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 12px;
-      padding: 20px 22px;
+      padding: 14px 0;
     }
     .currency {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 6px 16px;
-      padding: 16px 22px;
+      padding: 14px 0;
       border-top: 1px solid var(--fcf-line);
     }
     .currency mat-form-field {
@@ -66,15 +63,8 @@ const ROLES: WorkspaceRole[] = ['viewer', 'editor', 'owner'];
     }
     .invite {
       grid-template-columns: minmax(0, 1fr) 160px auto;
-      padding: 16px 18px;
+      padding: 16px 0;
       border-top: 1px solid var(--fcf-line);
-    }
-    .roles {
-      display: grid;
-      gap: 4px;
-      margin: 0;
-      padding: 0 22px 18px;
-      list-style: none;
     }
     @media (max-width: 719px) {
       .invite {
@@ -84,7 +74,7 @@ const ROLES: WorkspaceRole[] = ['viewer', 'editor', 'owner'];
   `,
   template: `
     <ng-container *transloco="let t">
-      <section class="panel">
+      <section class="section">
         <div class="about">
           <div class="figure grow">
             <span class="label">{{ t('workspace.current') }}</span>
@@ -121,10 +111,8 @@ const ROLES: WorkspaceRole[] = ['viewer', 'editor', 'owner'];
         </div>
       </section>
 
-      <section class="panel">
-        <div class="panel-head">
-          <h2>{{ t('workspace.membersTitle') }}</h2>
-        </div>
+      <section class="section">
+        <h2 class="section-head">{{ t('workspace.membersTitle') }}</h2>
         <fcf-load-state [of]="members" (retry)="load()" />
         <ul class="list">
           @for (member of members.value(); track member.userId) {

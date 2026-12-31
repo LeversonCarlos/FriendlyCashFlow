@@ -26,6 +26,8 @@ import { Formatter } from '../../core/format/formatter';
 import { DateRange, presetRange } from '../../core/format/ranges';
 import { Loadable } from '../../core/loadable';
 import { Notifier } from '../../core/notifier';
+import { Viewport } from '../../core/viewport';
+import { FilterLine } from '../../shared/filter-line';
 import { Icon } from '../../shared/icon';
 import { LoadState } from '../../shared/load-state';
 import { ChoiceFilter, injectChoices } from '../../shared/pickers/choice';
@@ -42,7 +44,7 @@ const PAGE_SIZE = 50;
 const ROUND_PREVIEW = 200;
 const TYPING_PAUSE = 300;
 const NOTHING: ReadonlySet<number> = new Set();
-const DIALOG = { width: 'min(760px, 96vw)', maxWidth: '96vw' };
+const DIALOG = { width: '760px' };
 
 /** The first one, empty, stands for "anyone". */
 const ACTORS: ('' | AuditActorFilter)[] = ['', 'person', 'token', 'system'];
@@ -78,6 +80,7 @@ const ENTITIES = [
     MatTooltipModule,
     TranslocoDirective,
     AuditRecords,
+    FilterLine,
     Icon,
     LoadState,
     PeriodPicker,
@@ -89,6 +92,7 @@ export class AuditSection {
   private readonly api = inject(AuditApi);
   private readonly dialog = inject(MatDialog);
   private readonly notifier = inject(Notifier);
+  private readonly viewport = inject(Viewport);
   protected readonly fmt = inject(Formatter);
   protected readonly words = inject(AuditWords);
 
@@ -138,6 +142,13 @@ export class AuditSection {
         ([name, value]) => name !== 'from' && name !== 'to' && value !== undefined,
       ),
   );
+
+  /** Some filter behind the button of a narrow window is on, and the button says so. */
+  protected readonly narrowed = computed(() => {
+    const { actor, undoable, entity, operationId } = this.filter();
+    const period = this.viewport.phone() && this.range().preset !== 'last6';
+    return !!(period || actor || undoable || entity || operationId);
+  });
 
   protected readonly rounds = new Loadable<Paged<AuditOperation>>();
   protected readonly foundRounds = signal<AuditOperation[]>([]);

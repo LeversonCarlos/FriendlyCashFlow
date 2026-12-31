@@ -204,7 +204,11 @@ const FIGURES = new Set(['dueDate', 'payDate', 'count', 'initialDate']);
           </dd>
           @if (record.summary) {
             <dt>{{ t('audit.detail') }}</dt>
-            <dd>{{ record.summary }}</dd>
+            <dd class="meta">
+              @for (fact of words.facts(record.summary); track $index) {
+                <span>{{ fact }}</span>
+              }
+            </dd>
           }
         </dl>
 

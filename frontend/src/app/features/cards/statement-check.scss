@@ -1,8 +1,8 @@
+@use 'styles/display';
 @use 'styles/viewport';
 
 mat-progress-bar {
   margin-bottom: 12px;
-  border-radius: 2px;
 }
 
 .callout {
@@ -40,7 +40,7 @@ mat-progress-bar {
   &:hover,
   &:focus-within {
     border-color: var(--fcf-brand);
-    background: var(--fcf-surface-sunken);
+    background: var(--fcf-brand-soft);
   }
 
   &.chosen {
@@ -105,8 +105,7 @@ mat-progress-bar {
     padding: 0;
     border: 0;
     background: none;
-    color: var(--fcf-brand-strong);
-    font: inherit;
+    color: var(--fcf-brand);
     font-weight: 500;
     text-decoration: underline;
     text-underline-offset: 3px;
@@ -130,27 +129,35 @@ mat-progress-bar {
     z-index: 1;
     top: -8px;
     background: var(--fcf-surface-raised);
-    box-shadow: inset 0 -1px 0 var(--fcf-line);
+    box-shadow: inset 0 -1px 0 var(--fcf-line-strong);
   }
 
+  // A part of the check is a group of lines, as a kind of account is in the list of accounts.
   .section th {
+    @include display.group;
+
     padding: 20px 0 6px;
     border-top: 0;
-    font-size: 1rem;
-    font-weight: 600;
+    border-bottom: 1px solid var(--fcf-line-strong);
+  }
+
+  .section + .item > td {
+    border-top: 0;
   }
 
   .count {
     margin-left: 6px;
     color: var(--fcf-ink-soft);
+    font-size: 0.86rem;
     font-weight: 400;
+    font-stretch: 94%;
   }
 
   .item {
     cursor: pointer;
 
     &:hover {
-      background: var(--fcf-surface-sunken);
+      background: var(--fcf-hover);
     }
 
     // What one line of each column says is read across, however many lines the others take.
@@ -163,7 +170,11 @@ mat-progress-bar {
     width: 44px;
     padding: 0;
 
+    // The drawing ends where the line does.
+    text-align: right;
+
     button {
+      margin-right: -10px;
       color: var(--fcf-ink-soft);
     }
   }
@@ -272,6 +283,10 @@ mat-progress-bar {
       grid-template-columns: minmax(0, 1fr) 44px;
       padding: 10px 0;
       border-top: 1px solid var(--fcf-line);
+    }
+
+    .section + .item {
+      border-top: 0;
     }
 
     td {

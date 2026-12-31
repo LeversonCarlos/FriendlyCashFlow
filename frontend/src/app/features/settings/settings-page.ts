@@ -47,6 +47,7 @@ const OWNER_ONLY: Section[] = ['audit'];
       display: flex;
       flex-direction: column;
       overflow: hidden;
+      scrollbar-gutter: auto;
     }
     .screen-body.whole > * {
       flex: 1;

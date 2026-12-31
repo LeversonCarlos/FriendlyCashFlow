@@ -1,6 +1,6 @@
-<!-- The cover of the cash book: petrol cloth and a paper label. Opening it is signing in. -->
-<main class="cover" *transloco="let t">
-  <section class="label">
+<!-- The way in is the field of every screen with one sheet on it. -->
+<main class="way-in" *transloco="let t">
+  <section class="sheet">
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <div class="book">
         <fcf-logo [size]="36" />
@@ -78,7 +78,7 @@
     </form>
   </section>
 
-  <!-- Printed on the cloth, under the label: where the book comes from. -->
+  <!-- On the field, under the sheet: where the application comes from. -->
   <footer class="imprint">
     <span>{{ t('auth.openSource') }}</span>
     <a [href]="project.repository" target="_blank" rel="noopener">

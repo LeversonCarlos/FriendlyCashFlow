@@ -16,28 +16,32 @@ import { Catalog } from '../../core/ledger/catalog';
 import { Loadable } from '../../core/loadable';
 import { Translator } from '../../core/translator';
 import { Chart } from '../../shared/charts/chart';
+import { Series } from '../../shared/charts/options';
 import { LoadState } from '../../shared/load-state';
 import { ReportCharts } from './report-charts';
+import { ReportFigures } from './report-figures';
 
 /** What is already scheduled for the months ahead: what comes in, what goes out and what is left. */
 @Component({
   selector: 'fcf-commitments-report',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoDirective, Chart, LoadState],
+  imports: [TranslocoDirective, Chart, LoadState, ReportFigures],
   template: `
     <div class="report" *transloco="let t">
       <fcf-load-state [of]="data" (retry)="load()" />
       @if (data.value(); as r) {
-        <section class="figures one-line">
-          <div class="figure half">
-            <span class="label">{{ t('reports.expectedIncome') }}</span>
-            <span class="value income">{{ fmt.tight(r.income) }}</span>
-          </div>
-          <div class="figure half">
-            <span class="label">{{ t('reports.expectedExpense') }}</span>
-            <span class="value">{{ fmt.tight(r.expense) }}</span>
-          </div>
-        </section>
+        <ng-template fcfReportFigures>
+          <section class="screen-strip figures one-line">
+            <div class="figure half">
+              <span class="label">{{ t('reports.expectedIncome') }}</span>
+              <span class="value num">{{ fmt.tight(r.income) }}</span>
+            </div>
+            <div class="figure half">
+              <span class="label">{{ t('reports.expectedExpense') }}</span>
+              <span class="value">{{ fmt.tight(r.expense) }}</span>
+            </div>
+          </section>
+        </ng-template>
 
         <fcf-chart [options]="chart()" [label]="t('reports.tabs.commitments')" />
 
@@ -82,14 +86,14 @@ export class CommitmentsReport {
 
   protected readonly chart = computed(() => {
     const months = this.data.value()?.months ?? [];
-    const of = (key: 'income' | 'expense', name: string, color: number) => ({
+    const of = (key: 'income' | 'expense', name: string, color: Series['color']) => ({
       name: this.translator.text(name),
       values: months.map((month) => month[key]),
       color,
     });
     return this.charts.overMonths(months, [
-      of('income', 'reports.expectedIncome', 0),
-      of('expense', 'reports.expectedExpense', 1),
+      of('income', 'reports.expectedIncome', 'flowIn'),
+      of('expense', 'reports.expectedExpense', 'flowOut'),
     ]);
   });
 

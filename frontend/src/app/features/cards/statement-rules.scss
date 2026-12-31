@@ -2,13 +2,11 @@
 
 :host {
   display: block;
-  margin-top: 18px;
-  padding-top: 16px;
-  border-top: 1px solid var(--fcf-line);
+  margin-top: 8px;
 }
 
-h2 {
-  margin-bottom: 10px;
+.group-head {
+  margin-bottom: 12px;
 }
 
 .line {
@@ -133,4 +131,9 @@ h2 {
       grid-row: 3;
     }
   }
+}
+
+// Its drawing starts where the fields above it do.
+.add {
+  margin-left: -12px;
 }

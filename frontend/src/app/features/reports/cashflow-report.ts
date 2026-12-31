@@ -20,6 +20,7 @@ import { Chart } from '../../shared/charts/chart';
 import { LoadState } from '../../shared/load-state';
 import { Grouping, GroupingPicker, amountIn, groupingOf, medianIn, slotsOf } from './grouping';
 import { ReportCharts } from './report-charts';
+import { ReportFigures } from './report-figures';
 
 /**
  * How much came in, went out and was left, and the balance that made: month by month, or, over
@@ -28,7 +29,7 @@ import { ReportCharts } from './report-charts';
 @Component({
   selector: 'fcf-cashflow-report',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoDirective, Chart, GroupingPicker, LoadState],
+  imports: [TranslocoDirective, Chart, GroupingPicker, LoadState, ReportFigures],
   styles: `
     tr.opening td {
       color: var(--fcf-ink-soft);
@@ -39,28 +40,30 @@ import { ReportCharts } from './report-charts';
       <fcf-grouping [range]="range()" [value]="grouping()" (chosen)="chosen.set($event)" />
       <fcf-load-state [of]="data" (retry)="load()" />
       @if (data.value(); as r) {
-        <section class="figures one-line">
-          <div class="figure">
-            <span class="label">{{ t('entries.income') }}</span>
-            <span class="value">{{ fmt.tight(r.income) }}</span>
-            <span class="note">{{
-              t('reports.perMonth', { value: fmt.money(r.averageIncome) })
-            }}</span>
-          </div>
-          <div class="figure">
-            <span class="label">{{ t('entries.expense') }}</span>
-            <span class="value">{{ fmt.tight(r.expense) }}</span>
-            <span class="note">{{
-              t('reports.perMonth', { value: fmt.money(r.averageExpense) })
-            }}</span>
-          </div>
-          <div class="figure">
-            <span class="label">{{ t('reports.net') }}</span>
-            <span class="value" [class.income]="r.net > 0" [class.critical]="r.net < 0">{{
-              fmt.tightSigned(r.net)
-            }}</span>
-          </div>
-        </section>
+        <ng-template fcfReportFigures>
+          <section class="screen-strip figures one-line">
+            <div class="figure">
+              <span class="label">{{ t('entries.income') }}</span>
+              <span class="value">{{ fmt.tight(r.income) }}</span>
+              <span class="note">{{
+                t('reports.perMonth', { value: fmt.money(r.averageIncome) })
+              }}</span>
+            </div>
+            <div class="figure">
+              <span class="label">{{ t('entries.expense') }}</span>
+              <span class="value">{{ fmt.tight(r.expense) }}</span>
+              <span class="note">{{
+                t('reports.perMonth', { value: fmt.money(r.averageExpense) })
+              }}</span>
+            </div>
+            <div class="figure">
+              <span class="label">{{ t('reports.net') }}</span>
+              <span class="value num" [class.critical]="r.net < 0">{{
+                fmt.tightSigned(r.net)
+              }}</span>
+            </div>
+          </section>
+        </ng-template>
 
         <fcf-chart [options]="chart()" [label]="t('reports.tabs.cashflow')" />
 
@@ -159,12 +162,12 @@ export class CashflowReport {
         {
           name: this.translator.text('entries.income'),
           values: rows.map((row) => row.income),
-          color: 0,
+          color: 'flowIn',
         },
         {
           name: this.translator.text('entries.expense'),
           values: rows.map((row) => row.expense),
-          color: 1,
+          color: 'flowOut',
         },
       ],
       this.averaged()
@@ -173,7 +176,7 @@ export class CashflowReport {
             {
               name: this.translator.text('reports.forecastBalance'),
               values: rows.map((row) => row.balance),
-              color: 2,
+              color: 'ink',
             },
           ],
     );

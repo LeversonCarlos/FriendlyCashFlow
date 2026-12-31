@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
@@ -10,6 +11,7 @@ import { CategoriesReport } from './categories-report';
 import { CommitmentsReport } from './commitments-report';
 import { Grouping } from './grouping';
 import { NetWorthReport } from './net-worth-report';
+import { ReportField } from './report-figures';
 
 const REPORTS = ['cashflow', 'categories', 'budget', 'netWorth', 'commitments'] as const;
 type Report = (typeof REPORTS)[number];
@@ -21,7 +23,9 @@ type Report = (typeof REPORTS)[number];
 @Component({
   selector: 'fcf-reports-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [ReportField],
   imports: [
+    NgTemplateOutlet,
     TranslocoDirective,
     PeriodPicker,
     TabLine,
@@ -47,6 +51,8 @@ type Report = (typeof REPORTS)[number];
       <fcf-tab-line [options]="reports" [(selected)]="report" [label]="t('reports.title')">
         <ng-template let-option>{{ t('reports.tabs.' + option) }}</ng-template>
       </fcf-tab-line>
+
+      <ng-container [ngTemplateOutlet]="field.figures()" />
 
       <div class="screen-body padded">
         @switch (report()) {
@@ -90,6 +96,7 @@ export class ReportsPage {
   private readonly router = inject(Router);
   private readonly opened = inject(ActivatedRoute).snapshot.queryParamMap.get('report');
 
+  protected readonly field = inject(ReportField);
   protected readonly reports = REPORTS;
   protected readonly report = signal<Report>(
     REPORTS.find((report) => report === this.opened) ?? 'cashflow',
