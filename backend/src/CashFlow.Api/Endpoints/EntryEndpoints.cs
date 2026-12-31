@@ -12,7 +12,6 @@ public sealed record PayEntryRequest(DateOnly? PayDate = null);
 public sealed record BulkUpdateRequest(IReadOnlyList<long> Ids, BulkChanges Changes);
 public sealed record BulkDeleteRequest(IReadOnlyList<long> Ids);
 
-/// <summary>Filters of the entry search, as query string parameters.</summary>
 public sealed class EntrySearchParameters
 {
    /// <summary>Words that must all appear in the description.</summary>
@@ -25,7 +24,6 @@ public sealed class EntrySearchParameters
    /// <summary>Categories to include; their subcategories come along. <c>0</c> adds the entries without a category.</summary>
    [FromQuery] public long[]? CategoryIds { get; init; }
 
-   /// <summary><c>expense</c> or <c>income</c>.</summary>
    [FromQuery] public string? Type { get; init; }
    [FromQuery] public bool? Paid { get; init; }
    [FromQuery] public DateOnly? From { get; init; }
@@ -55,12 +53,12 @@ internal static class EntryEndpoints
       entries.MapGet("/month", (int year, int month, IDispatcher dispatcher, CancellationToken ct, [FromQuery] long[]? accountIds = null, long? accountId = null) =>
             dispatcher.Send(new GetMonthFlowQuery(year, month, [.. accountIds ?? [], .. accountId is > 0 ? new[] { accountId.Value } : []]), ct))
          .WithSummary("Statement of a month, with the running balance after each entry")
-         .WithDescription("`accountIds` may be repeated to look at some accounts together; without it, all active accounts. Balances are those of the selected accounts as a whole.");
+         .WithDescription("Repeat `accountIds` to filter by account. Without it, all active accounts. Balances are the sum of the selected accounts.");
 
       entries.MapGet("/period", (DateOnly from, DateOnly to, IDispatcher dispatcher, CancellationToken ct, [FromQuery] long[]? accountIds = null) =>
             dispatcher.Send(new GetPeriodFlowQuery(from, to, accountIds ?? []), ct))
          .WithSummary("Statement of any period, with the running balance after each entry")
-         .WithDescription("`from` and `to` are both included. `accountIds` works as in the statement of a month.");
+         .WithDescription("`from` and `to` are inclusive. `accountIds` works as in the statement of a month.");
 
       entries.MapGet("", ([AsParameters] EntrySearchParameters filter, IDispatcher dispatcher, CancellationToken ct, int page = 1, int pageSize = 100, string? sort = null) =>
             dispatcher.Send(new SearchEntriesQuery(filter.ToFilter(), page, pageSize, sort), ct))
@@ -69,8 +67,8 @@ internal static class EntryEndpoints
 
       entries.MapGet("/facets", ([AsParameters] EntrySearchParameters filter, IDispatcher dispatcher, CancellationToken ct) =>
             dispatcher.Send(new GetEntryFacetsQuery(filter.ToFilter()), ct))
-         .WithSummary("How many of the matching entries each account, category and description has")
-         .WithDescription("Takes the filters of the search. Each list is counted without its own filter (the accounts without `accountIds`, the categories without `categoryIds`, the descriptions without `texts`), so the answer says what choosing another one would bring. `texts` holds the 200 descriptions with the most entries.");
+         .WithSummary("Counts of the matching entries per account, category and description")
+         .WithDescription("Accepts the filters of the search. Each list ignores its own filter (`accountIds`, `categoryIds` or `texts`). `texts` returns up to 200 descriptions, by number of entries.");
 
       entries.MapGet("/export", async ([AsParameters] EntrySearchParameters filter, IDispatcher dispatcher, CancellationToken ct) =>
          {
@@ -126,7 +124,7 @@ internal static class EntryEndpoints
    {
       api.MapPost("/import/entries", async (HttpRequest request, IDispatcher dispatcher, CancellationToken ct, bool dryRun = false) =>
          {
-            // Read up front: the parser is synchronous and the server does not allow synchronous reads of the body.
+            // The parser is synchronous and Kestrel does not allow synchronous reads of the body.
             using var body = new StreamReader(request.Body, Encoding.UTF8);
             using var content = new StringReader(await body.ReadToEndAsync(ct));
             return await dispatcher.Send(new ImportEntriesCommand(content, dryRun), ct);

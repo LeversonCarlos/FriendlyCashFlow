@@ -2,10 +2,6 @@ using CashFlow.Domain.Common;
 
 namespace CashFlow.Domain.Statements;
 
-/// <summary>
-/// The account that the purchases of a card go to, by the last four digits a statement prints beside them.
-/// Learned when a statement is applied: one invoice may have several cards, and each may have an account of its own.
-/// </summary>
 public class StatementCard : ITenantOwned
 {
    public const int EndingLength = 4;

@@ -6,7 +6,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace CashFlow.UnitTests.Application;
 
-/// <summary>The gates every use case passes through before its handler runs.</summary>
 public class PipelineTests
 {
    private sealed record Read : IQuery<string>;

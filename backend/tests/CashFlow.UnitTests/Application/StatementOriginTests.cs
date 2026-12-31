@@ -13,7 +13,6 @@ public class StatementOriginTests
    [Fact]
    public void The_month_is_the_one_whose_cycle_has_most_of_the_purchases()
    {
-      // Due on the 21st and closing around the 11th: from 12 October to 11 November is the invoice of November.
       string[] november = ["2026-10-13", "2026-10-20", "2026-10-31", "2026-11-05", "2026-11-10"];
       Assert.Null(MonthOf(null, 2026, 11, november));
       Assert.Equal((2026, 11), MonthOf(null, 2026, 10, november));
@@ -42,7 +41,6 @@ public class StatementOriginTests
    {
       Assert.Null(MonthOf(new DateOnly(2026, 11, 20), 2026, 11, "2026-03-02"));
       Assert.Equal((2026, 12), MonthOf(new DateOnly(2026, 12, 21), 2026, 11, "2026-10-20"));
-      // Due on the last day of the month, which was a holiday: paid on the first of the next.
       Assert.Null(StatementOrigin.OtherMonth([On("2026-10-20")], new DateOnly(2026, 12, 1), 2026, 11, 30, null));
    }
 

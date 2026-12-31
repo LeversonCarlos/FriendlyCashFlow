@@ -8,11 +8,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CashFlow.Application.Import;
 
-/// <summary>
-/// Loads entries from a CSV file in the <see cref="CsvLayout"/> format, creating the accounts, categories,
-/// patterns and series it mentions. Everything is appended to the workspace, in one transaction.
-/// </summary>
-/// <param name="DryRun">Only reads and validates the file, reporting what would be created.</param>
 [RequireRole(WorkspaceRole.Owner)]
 public sealed record ImportEntriesCommand(TextReader Content, bool DryRun = false) : ICommand<ImportResult>;
 
@@ -49,8 +44,6 @@ internal sealed class ImportEntriesHandler(IAppDbContext db, ICurrentUser user, 
          request.DryRun, rows.Count + skipped, rows.Count, accounts.Created, categories.Created, patterns.Created, series.Created, transfers,
          rows.Count > 0 ? rows.Min(x => x.DueDate) : null, rows.Count > 0 ? rows.Max(x => x.DueDate) : null, skipped, warnings);
    }
-
-   // ---- reading -------------------------------------------------------------------------------
 
    private sealed record Row(
       string? CategoryPath, string Text, DateOnly DueDate, EntryType Type, decimal Value, bool Paid,
@@ -111,8 +104,6 @@ internal sealed class ImportEntriesHandler(IAppDbContext db, ICurrentUser user, 
 
    private static bool IsTrue(string? value) => value is "1" || string.Equals(value, "true", StringComparison.OrdinalIgnoreCase);
 
-   // ---- accounts ------------------------------------------------------------------------------
-
    private async Task<(Dictionary<string, Account> ByName, int Created)> ImportAccountsAsync(List<Row> rows, bool dryRun, CancellationToken ct)
    {
       var byName = (await db.Accounts.ToListAsync(ct)).GroupBy(x => x.Text, StringComparer.OrdinalIgnoreCase)
@@ -121,7 +112,6 @@ internal sealed class ImportEntriesHandler(IAppDbContext db, ICurrentUser user, 
       foreach (var row in rows.GroupBy(x => x.Account, StringComparer.OrdinalIgnoreCase).Select(g => g.Last()))
       {
          if (byName.ContainsKey(row.Account)) continue;
-         // A card exported without its due day still needs one; the user can fix it later.
          var dueDay = row.AccountType == AccountType.CreditCard ? row.AccountDueDay ?? 10 : (short?)null;
          var account = Account.Open(user.ResourceId, row.Account, row.AccountType, row.AccountActive, dueDay: dueDay);
          byName[row.Account] = account;
@@ -135,11 +125,8 @@ internal sealed class ImportEntriesHandler(IAppDbContext db, ICurrentUser user, 
       return (byName, created.Count);
    }
 
-   // ---- categories ----------------------------------------------------------------------------
-
    private static string CategoryKey(EntryType type, string path) => $"{(short)type}|{path.ToUpperInvariant()}";
 
-   /// <summary>Creates the missing categories level by level, because a child needs the id of its parent.</summary>
    private async Task<(Dictionary<string, Category> ByKey, int Created)> ImportCategoriesAsync(List<Row> rows, bool dryRun, CancellationToken ct)
    {
       var byKey = (await db.Categories.ToListAsync(ct)).GroupBy(x => CategoryKey(x.Kind, x.HierarchyText)).ToDictionary(g => g.Key, g => g.First());
@@ -169,8 +156,6 @@ internal sealed class ImportEntriesHandler(IAppDbContext db, ICurrentUser user, 
       }
       return (byKey, created);
    }
-
-   // ---- patterns ------------------------------------------------------------------------------
 
    private static string PatternKey(EntryType type, long categoryId, string text) => $"{(short)type}|{categoryId}|{text.ToUpperInvariant()}";
 
@@ -211,9 +196,6 @@ internal sealed class ImportEntriesHandler(IAppDbContext db, ICurrentUser user, 
       return (byKey, created.Count);
    }
 
-   // ---- series --------------------------------------------------------------------------------
-
-   /// <summary>The file only carries the id of each series, so its definition is rebuilt from the entries that share it.</summary>
    private async Task<(Dictionary<string, Recurrency> ByFileId, int Created)> ImportSeriesAsync(
       List<Row> rows, Dictionary<string, Account> accounts, Dictionary<string, Category> categories,
       Dictionary<string, Pattern> patterns, bool dryRun, CancellationToken ct)
@@ -241,13 +223,10 @@ internal sealed class ImportEntriesHandler(IAppDbContext db, ICurrentUser user, 
       return (byFileId, byFileId.Count);
    }
 
-   // ---- entries -------------------------------------------------------------------------------
-
    private async Task InsertEntriesAsync(
       List<Row> rows, Dictionary<string, Account> accounts, Dictionary<string, Category> categories,
       Dictionary<string, Pattern> patterns, Dictionary<string, Recurrency> series, CancellationToken ct)
    {
-      // Transfer ids are regenerated, so importing the same file twice never glues two transfers together.
       var transferIds = rows.Where(x => x.TransferId is not null).Select(x => x.TransferId!).Distinct()
          .ToDictionary(x => x, _ => Guid.NewGuid().ToString("N"));
 

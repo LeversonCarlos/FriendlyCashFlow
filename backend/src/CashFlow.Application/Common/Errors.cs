@@ -1,21 +1,15 @@
 namespace CashFlow.Application.Common;
 
-/// <summary>
-/// A request that cannot be fulfilled, already worded for the caller's language.
-/// <see cref="Code"/> is stable and machine readable; <see cref="Status"/> is the HTTP status it maps to.
-/// </summary>
 public class AppException(int status, string code, string message, params object?[] args) : Exception(Loc.T(message, args))
 {
    public int Status { get; } = status;
    public string Code { get; } = code;
 
-   /// <summary>Messages per input field, when the failure is about the input.</summary>
    public IDictionary<string, string[]>? Errors { get; init; }
 }
 
 public static class Errors
 {
-   /// <param name="what">Singular noun in pt-BR, e.g. "Conta".</param>
    public static AppException NotFound(string what) =>
       new(404, "not_found", "{0}: registro não encontrado.", Loc.T(what));
 

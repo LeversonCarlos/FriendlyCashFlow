@@ -7,17 +7,11 @@ using CashFlow.Domain.Statements;
 
 namespace CashFlow.Application.Statements;
 
-/// <param name="MinValue">From this amount on; any when omitted.</param>
-/// <param name="MaxValue">Up to this amount, included; any when omitted.</param>
-/// <param name="Days">Days of the week it is for, from 0 (Sunday) to 6 (Saturday).</param>
-/// <param name="Text">The description the entry gets.</param>
 public sealed record StatementRuleDto(decimal? MinValue, decimal? MaxValue, IReadOnlyList<int> Days, string Text, long? CategoryId, string? CategoryText = null);
 
-/// <summary>What a statement description means, by amount and day of the week: as it was written, or as it was learned.</summary>
 [RequireRole(WorkspaceRole.Editor)]
 public sealed record GetStatementRulesQuery(string Text, EntryType Type = EntryType.Expense) : IQuery<IReadOnlyList<StatementRuleDto>>;
 
-/// <summary>Writes the rules of a statement description, in place of the ones it has. An empty list forgets the description.</summary>
 [RequireRole(WorkspaceRole.Editor)]
 public sealed record SaveStatementRulesCommand(string Text, EntryType Type, IReadOnlyList<StatementRuleDto> Rules) : ICommand<IReadOnlyList<StatementRuleDto>>
 {
@@ -80,7 +74,6 @@ internal sealed class SaveStatementRulesHandler(DescriptionMemory memory, Lookup
       {
          if (rules[i].CategoryId is { } id && categories.GetValueOrDefault(id)?.Type != (short)request.Type)
             throw Errors.Validation($"rules[{i}].categoryId", "Categoria não encontrada.");
-         // Two answers for the same amount on the same day would leave the choice to chance.
          if (rules.Take(i).FirstOrDefault(rules[i].Meets) is { } other)
             throw Errors.Validation($"rules[{i}]", "“{0}” e “{1}” valem para o mesmo dia e valor. Separe pelos dias ou pelos limites.", other.Text, rules[i].Text);
       }

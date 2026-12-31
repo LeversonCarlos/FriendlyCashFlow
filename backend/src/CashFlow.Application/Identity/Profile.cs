@@ -5,13 +5,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CashFlow.Application.Identity;
 
-/// <summary>Who is calling, on which workspace and with which permissions. Works for sessions and API tokens.</summary>
 public sealed record GetMeQuery : IQuery<MeDto>;
 
 [InteractiveOnly]
 public sealed record UpdateProfileCommand(string Name) : ICommand<MeDto>;
 
-/// <summary>Changes the password and ends every other session of the user.</summary>
 [InteractiveOnly]
 public sealed record ChangePasswordCommand(string CurrentPassword, string NewPassword) : ICommand<Unit>;
 
@@ -52,7 +50,6 @@ internal sealed class ChangePasswordHandler(
    }
 }
 
-/// <summary>Loads the account of whoever is calling.</summary>
 public sealed class CurrentUserAccount(IAppDbContext db, ICurrentUser user)
 {
    public async Task<User> GetAsync(CancellationToken ct) =>

@@ -13,17 +13,12 @@ using LedgerEntry = CashFlow.Domain.Ledger.Entry;
 
 namespace CashFlow.Infrastructure.Persistence;
 
-/// <summary>
-/// One context over two generations of tables: the frozen <c>v6_*</c> schema shared with the previous
-/// versions and the tables added beside them. Multitenancy is enforced here, not in the use cases:
-/// tenant-owned sets are filtered by the current workspace on read and guarded on write.
-/// </summary>
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUser user, LedgerChanges ledger, ChangeJournal journal)
    : DbContext(options), IAppDbContext
 {
    public const string MigrationsHistoryTable = "__EFMigrationsHistory";
 
-   // Read by the query filters; evaluated on every query, so one context can serve a request that changes workspace.
+   // Evaluated on every query because a request may change workspace.
    private string TenantId => user.ResourceId;
 
    public DbSet<User> Users => Set<User>();
@@ -85,7 +80,6 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
 
    public override int SaveChanges() => throw new NotSupportedException("Use SaveChangesAsync.");
 
-   /// <summary>Last line of defence of the tenant isolation: nothing is written outside the current workspace.</summary>
    private void GuardTenant()
    {
       foreach (var entry in ChangeTracker.Entries<ITenantOwned>())
@@ -96,7 +90,6 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
       }
    }
 
-   /// <summary>Hands the audit trail the records being written, with their state in the database, so the change can be reverted later.</summary>
    private void NoticeRevertibleChanges()
    {
       foreach (var entry in ChangeTracker.Entries())
@@ -106,7 +99,6 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
       }
    }
 
-   /// <summary>Tells the ledger which balances, pattern counters and series became stale with this save.</summary>
    private void NoticeLedgerChanges()
    {
       foreach (var entry in ChangeTracker.Entries<Entry>())

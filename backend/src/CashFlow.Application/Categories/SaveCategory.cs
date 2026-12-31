@@ -10,7 +10,6 @@ namespace CashFlow.Application.Categories;
 [RequireRole(WorkspaceRole.Editor)]
 public sealed record CreateCategoryCommand(CategoryInput Category) : ICommand<CategoryDto>;
 
-/// <summary>Renames a category and/or moves it under another parent. The type cannot change.</summary>
 [RequireRole(WorkspaceRole.Editor)]
 public sealed record UpdateCategoryCommand(long Id, CategoryInput Category) : ICommand<CategoryDto>;
 
@@ -52,7 +51,6 @@ internal sealed class UpdateCategoryHandler(IAppDbContext db, AuditTrail audit) 
       var entryCount = await db.Entries.CountAsync(x => x.CategoryID == category.CategoryID, ct);
       return CategoryDto.From(category, entryCount);
 
-      // Every descendant stores its full path, so a rename or move travels down the tree.
       void Cascade(Category ancestor)
       {
          foreach (var child in family.Where(x => x.ParentID == ancestor.CategoryID))

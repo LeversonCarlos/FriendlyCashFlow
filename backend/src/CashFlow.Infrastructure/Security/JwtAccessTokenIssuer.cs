@@ -9,16 +9,14 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace CashFlow.Infrastructure.Security;
 
-/// <summary>Names of the claims carried by a session token.</summary>
 public static class SessionClaims
 {
    public const string UserId = JwtRegisteredClaimNames.Sub;
    public const string UserName = JwtRegisteredClaimNames.Name;
 
-   /// <summary>The workspace the session works on.</summary>
    public const string Workspace = "ws";
 
-   /// <summary>Informative only: the API reads the role from the database on every request.</summary>
+   /// <summary>Informative: the API reads the role from the database.</summary>
    public const string Role = "role";
 }
 

@@ -5,20 +5,11 @@ using Microsoft.Extensions.Logging;
 
 namespace CashFlow.Infrastructure.Persistence;
 
-/// <summary>
-/// Brings a database to the current schema whatever its starting point:
-/// <list type="bullet">
-/// <item>a database of the previous version — its tables are adopted as they are and only the new tables are created;</item>
-/// <item>an empty or missing database — everything is created, and the legacy migration history is written too,
-/// so the previous version also accepts the database.</item>
-/// </list>
-/// </summary>
 public sealed class DatabaseInitializer(AppDbContext db, ILogger<DatabaseInitializer> logger)
 {
-   /// <summary>Migration that creates the tables of the previous versions.</summary>
    public const string BaselineMigration = "20261227000000_LegacyBaseline";
 
-   /// <summary>Every migration of the previous version, which checks this list on start-up.</summary>
+   /// <summary>Version 6 checks this list on start-up.</summary>
    private static readonly string[] LegacyMigrations =
    [
       "20190808222112_Initial", "20190808222640_Accounts", "20190808222956_Categories", "20190815124223_User",
@@ -39,7 +30,6 @@ public sealed class DatabaseInitializer(AppDbContext db, ILogger<DatabaseInitial
       await WriteLegacyHistoryAsync(ct);
    }
 
-   /// <summary>Records the baseline as applied, so the migration does not try to create tables that already exist.</summary>
    private async Task AdoptLegacyTablesAsync(CancellationToken ct)
    {
       // Only constants of this assembly are interpolated; identifiers cannot be sent as parameters.

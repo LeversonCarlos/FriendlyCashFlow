@@ -6,10 +6,6 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace CashFlow.Infrastructure.Persistence.Migrations
 {
-    /// <summary>
-    /// The language model each workspace chose, with the key of its provider encrypted. Additive only:
-    /// nothing the previous versions use is touched.
-    /// </summary>
     [DbContext(typeof(AppDbContext))]
     [Migration("20261228000000_Assistant")]
     public partial class Assistant : Migration

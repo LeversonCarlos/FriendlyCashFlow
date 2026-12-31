@@ -5,7 +5,6 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace CashFlow.Infrastructure.Persistence.Migrations
 {
-    /// <summary>The account each card of a statement goes to, by its last four digits.</summary>
     [DbContext(typeof(AppDbContext))]
     [Migration("20261231000001_StatementCards")]
     public partial class StatementCards : Migration

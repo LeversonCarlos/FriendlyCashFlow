@@ -1,14 +1,9 @@
 namespace CashFlow.Application.Common;
 
-/// <summary>
-/// en-US catalog. The key is the pt-BR sentence exactly as written in the code; see <see cref="Loc"/>.
-/// A unit test fails when a sentence used in the code has no entry here.
-/// </summary>
 internal static class Translations
 {
    public static readonly Dictionary<string, string> EnUs = new()
    {
-      // ---- general ----
       ["{0}: registro não encontrado."] = "{0}: record not found.",
       ["Há campos inválidos."] = "Some fields are invalid.",
       ["Preencha este campo."] = "This field is required.",
@@ -28,7 +23,6 @@ internal static class Translations
       ["Esta operação exige um usuário autenticado com senha; tokens de API não podem executá-la."] =
          "This operation requires a user signed in with a password; API tokens cannot perform it.",
 
-      // ---- invoices and statements ----
       ["Esta conta não é um cartão de crédito."] = "This account is not a credit card.",
       ["Esta fatura não tem valor em aberto."] = "This invoice has nothing left to pay.",
       ["Para contar nesta fatura, o pagamento deve ficar entre {0} e {1}."] = "To count for this invoice, the payment must fall between {0} and {1}.",
@@ -65,7 +59,6 @@ internal static class Translations
       ["“{0}” e “{1}” valem para o mesmo dia e valor. Separe pelos dias ou pelos limites."] =
          "“{0}” and “{1}” are for the same day and amount. Tell them apart by the days or by the limits.",
 
-      // ---- operations and undo ----
       ["O identificador da operação deve ter de 1 a 64 caracteres: letras, números, ponto, hífen ou sublinhado."] =
          "The operation id must have 1 to 64 characters: letters, digits, dot, hyphen or underscore.",
       ["A nota da operação deve ter no máximo {0} caracteres."] = "The operation note must have at most {0} characters.",
@@ -92,7 +85,6 @@ internal static class Translations
       ["Série de lançamentos"] = "Series of entries",
       ["Registro de auditoria"] = "Audit record",
 
-      // ---- nouns used by "not found" ----
       ["Conta"] = "Account",
       ["Categoria"] = "Category",
       ["Lançamento"] = "Entry",
@@ -102,7 +94,6 @@ internal static class Translations
       ["Participante"] = "Member",
       ["Token"] = "Token",
 
-      // ---- identity ----
       ["Informe um e-mail válido."] = "Enter a valid e-mail address.",
       ["A senha deve ter ao menos {0} caracteres."] = "The password must have at least {0} characters.",
       ["A senha deve ter no máximo {0} caracteres."] = "The password must have at most {0} characters.",
@@ -114,7 +105,6 @@ internal static class Translations
       ["Senha atual incorreta."] = "The current password is incorrect.",
       ["Você não participa mais deste espaço."] = "You are no longer a member of this workspace.",
 
-      // ---- workspaces, members, tokens ----
       ["Minhas finanças"] = "My finances",
       ["Finanças de {0}"] = "{0}'s finances",
       ["Papel inválido."] = "Invalid role.",
@@ -125,7 +115,6 @@ internal static class Translations
       ["Seu papel neste espaço permite apenas tokens de leitura."] = "Your role in this workspace only allows read-only tokens.",
       ["Informe uma validade entre 1 e 3650 dias."] = "Enter a validity between 1 and 3650 days.",
 
-      // ---- accounts ----
       ["Tipo de conta inválido."] = "Invalid account type.",
       ["Informe o dia de vencimento da fatura."] = "Enter the day the invoice is due.",
       ["Já existe uma conta com este nome."] = "There is already an account with this name.",
@@ -135,7 +124,6 @@ internal static class Translations
       ["Conta corrente"] = "Checking account",
       ["Carteira"] = "Wallet",
 
-      // ---- categories ----
       ["Tipo inválido: use expense ou income."] = "Invalid type: use expense or income.",
       ["O nome não pode conter \" / \", que separa os níveis."] = "The name cannot contain \" / \", which separates the levels.",
       ["A categoria pai é de outro tipo."] = "The parent category is of another type.",
@@ -151,7 +139,6 @@ internal static class Translations
       ["{0} (direto)"] = "{0} (direct)",
       ["Outras {0} descrições"] = "{0} other descriptions",
 
-      // ---- starter categories ----
       ["Salário"] = "Salary",
       ["Outras receitas"] = "Other income",
       ["Moradia"] = "Housing",
@@ -170,7 +157,6 @@ internal static class Translations
       ["Lazer"] = "Leisure",
       ["Outras despesas"] = "Other expenses",
 
-      // ---- entries ----
       ["A categoria escolhida é de outro tipo (receita/despesa)."] = "The chosen category is of another type (income/expense).",
       ["A série não tem lançamento em aberto para mudar de data."] = "The series has no open entry to move to another day.",
       ["Transferências não têm categoria nem descrição livre."] = "Transfers have no category or free description.",
@@ -188,7 +174,6 @@ internal static class Translations
       ["{0} lançamentos criados ({1} com as repetições)"] = "{0} entries created ({1} with the repetitions)",
       ["{0} lançamentos futuros removidos"] = "{0} future entries removed",
 
-      // ---- bulk ----
       ["Selecione ao menos um lançamento."] = "Select at least one entry.",
       ["Selecione no máximo {0} lançamentos por vez."] = "Select at most {0} entries at a time.",
       ["Informe ao menos uma alteração."] = "Enter at least one change.",
@@ -206,7 +191,6 @@ internal static class Translations
          "{0} transfers skipped: in bulk, transfers only accept date and value changes.",
       ["{0} transferências tiveram apenas data e valor alterados."] = "{0} transfers had only their date and value changed.",
 
-      // ---- import ----
       ["O arquivo está vazio."] = "The file is empty.",
       ["O arquivo não tem lançamentos."] = "The file has no entries.",
       ["Colunas ausentes no arquivo: {0}."] = "Columns missing in the file: {0}.",
@@ -218,7 +202,6 @@ internal static class Translations
       ["conta não informada."] = "missing account.",
       ["{0} lançamentos importados"] = "{0} entries imported",
 
-      // ---- insights ----
       ["Contas em atraso"] = "Overdue bills",
       ["Há {0} lançamentos vencidos em aberto, somando {1}."] = "There are {0} overdue entries still open, adding up to {1}.",
       ["Saldo previsto negativo"] = "Negative projected balance",

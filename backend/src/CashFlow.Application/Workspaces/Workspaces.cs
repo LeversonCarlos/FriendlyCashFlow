@@ -7,16 +7,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CashFlow.Application.Workspaces;
 
-/// <summary>Creates another workspace (e.g. for a small business) and switches the session to it.</summary>
-/// <param name="Currency">ISO 4217 code; when absent, the currency of the language the request is read in.</param>
 [InteractiveOnly]
 public sealed record CreateWorkspaceCommand(string Name, string? Currency = null) : ICommand<AuthResult>;
 
-/// <summary>Switches the session to another workspace the user belongs to.</summary>
 [InteractiveOnly]
 public sealed record SwitchWorkspaceCommand(string WorkspaceId) : ICommand<AuthResult>;
 
-/// <summary>Changes the name of the current workspace and, when given, the currency it is kept in.</summary>
 [InteractiveOnly, RequireRole(WorkspaceRole.Owner)]
 public sealed record ChangeWorkspaceCommand(string Name, string? Currency = null) : ICommand<Unit>;
 
@@ -57,7 +53,6 @@ internal sealed class ChangeWorkspaceHandler(IAppDbContext db, ICurrentUser user
       if (request.Currency is not null) workspace.ChangeCurrency(request.Currency);
 
       if (workspace.Name != name) audit.Record("workspace.rename", workspace.ResourceID, workspace.Name);
-      // The amounts stay as they were recorded: the currency says how they are written, it converts nothing.
       if (workspace.Currency != currency) audit.Record("workspace.currency", workspace.ResourceID, $"{currency} → {workspace.Currency}");
       return Unit.Value;
    }

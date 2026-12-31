@@ -5,10 +5,6 @@ using CashFlow.Domain;
 
 namespace CashFlow.Application.Messaging;
 
-/// <summary>
-/// First gate of every use case: the caller must be signed in, hold the role the request asks for
-/// and, when the request is interactive-only, be a person rather than an API token.
-/// </summary>
 internal sealed class AuthorizationBehavior<TRequest, TResult>(ICurrentUser user)
    : IPipelineBehavior<TRequest, TResult> where TRequest : IRequest<TResult>
 {
@@ -27,7 +23,6 @@ internal sealed class AuthorizationBehavior<TRequest, TResult>(ICurrentUser user
    }
 }
 
-/// <summary>Runs the validators of the request and stops with every failure found, not only the first.</summary>
 internal sealed class ValidationBehavior<TRequest, TResult>(IEnumerable<IValidator<TRequest>> validators)
    : IPipelineBehavior<TRequest, TResult> where TRequest : IRequest<TResult>
 {
@@ -40,10 +35,6 @@ internal sealed class ValidationBehavior<TRequest, TResult>(IEnumerable<IValidat
    }
 }
 
-/// <summary>
-/// Every command runs inside a <see cref="UnitOfWork"/>. Queries pass straight through, and so does a
-/// command dispatched by another one, which joins the transaction already open.
-/// </summary>
 internal sealed class UnitOfWorkBehavior<TRequest, TResult>(IAppDbContext db, UnitOfWork unitOfWork)
    : IPipelineBehavior<TRequest, TResult> where TRequest : IRequest<TResult>
 {

@@ -7,10 +7,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CashFlow.Application.Entries;
 
-/// <summary>
-/// Exports the matching entries as CSV, in the same layout the import reads,
-/// so a workspace can be backed up and restored (or moved) through files.
-/// </summary>
 public sealed record ExportEntriesQuery(EntryFilter Filter) : IQuery<string>;
 
 internal sealed class ExportEntriesHandler(EntryFilterBuilder filters, Lookups lookups) : IRequestHandler<ExportEntriesQuery, string>

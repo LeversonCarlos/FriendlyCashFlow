@@ -5,11 +5,6 @@ using CashFlow.Domain.Ledger;
 
 namespace CashFlow.Application.Auditing;
 
-/// <summary>
-/// The round of work the current request belongs to. A client that makes many calls for one purpose
-/// (an agent reconciling a statement) sends the same <c>X-Operation-Id</c> in all of them; otherwise
-/// every request is its own operation.
-/// </summary>
 public sealed partial class OperationContext
 {
    private string? _id;
@@ -31,14 +26,8 @@ public sealed partial class OperationContext
    private static partial Regex ValidId();
 }
 
-/// <summary>A record as it was before and after the unit of work, ready to be kept in the audit trail.</summary>
 public sealed record RecordedChange(string EntityType, long EntityId, string? Before, string? After);
 
-/// <summary>
-/// What a unit of work did to the records whose history can be reverted, as noticed by the
-/// persistence layer on every save. Several saves of the same record collapse into one change:
-/// how it was when the command started and how the command left it.
-/// </summary>
 public sealed class ChangeJournal
 {
    private readonly Dictionary<object, Tracked> _tracked = new(ReferenceEqualityComparer.Instance);
@@ -47,8 +36,6 @@ public sealed class ChangeJournal
 
    public static bool Follows(object entity) => entity is Entry or Recurrency or CategoryBudget;
 
-   /// <summary>Called before a save, for every followed record about to be written.</summary>
-   /// <param name="original">The record as it is in the database; null when it is being created.</param>
    public void Notice(object entity, Func<object>? original, bool removed)
    {
       if (!_tracked.TryGetValue(entity, out var change))
@@ -65,7 +52,6 @@ public sealed class ChangeJournal
       _saving.Add((change, entity, removed));
    }
 
-   /// <summary>Called after the save, when the ids of new records are known.</summary>
    public void Saved()
    {
       foreach (var (change, entity, removed) in _saving)
@@ -76,7 +62,6 @@ public sealed class ChangeJournal
       _saving.Clear();
    }
 
-   /// <summary>The changes that made a difference, in the order they first happened. Empties the journal.</summary>
    public IReadOnlyList<RecordedChange> Drain()
    {
       var changes = _order.Where(x => x.Before != x.After).Select(x => new RecordedChange(x.EntityType, x.Id, x.Before, x.After)).ToList();
@@ -95,7 +80,6 @@ public sealed class ChangeJournal
    }
 }
 
-/// <summary>Names, ids and JSON mementos of the records the audit trail can put back.</summary>
 public static class EntityStates
 {
    public const string Entry = "entry";

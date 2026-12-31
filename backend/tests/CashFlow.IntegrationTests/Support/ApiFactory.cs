@@ -10,10 +10,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace CashFlow.IntegrationTests.Support;
 
-/// <summary>
-/// Hosts the real API in memory over a real SQL Server database, created for the test run and dropped at the end.
-/// The server comes from <c>FCF_TEST_SQLSERVER</c> (a connection string) or, by default, LocalDB.
-/// </summary>
+/// <summary>FCF_TEST_SQLSERVER or, by default, LocalDB.</summary>
 public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
    public const string LegacySalt = "MyPasswordSalt";
@@ -33,7 +30,6 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
       builder.UseSetting("Compatibility:LegacyPasswordSalt", LegacySalt);
       builder.UseSetting("RateLimiting:PerMinute", "1000000");
       builder.UseSetting("RateLimiting:AuthPerMinute", "1000000");
-      // Nothing outside is ever called from the tests: the language model is a stand-in.
       builder.ConfigureTestServices(services =>
       {
          services.RemoveAll<ILanguageModel>();
@@ -41,10 +37,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
       });
    }
 
-   /// <summary>Stands in for the provider of a language model.</summary>
    public FakeLanguageModel Model { get; } = new();
 
-   /// <summary>Signs up a brand-new user. Each one gets a workspace of their own, which keeps the tests independent.</summary>
    public async Task<ApiSession> RegisterAsync(string name = "Ana")
    {
       var session = new ApiSession(CreateClient());
@@ -74,7 +68,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
    public Task InitializeAsync()
    {
-      _ = Server; // starts the host, which creates and migrates the database
+      _ = Server;
       return Task.CompletedTask;
    }
 
@@ -86,7 +80,6 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
    }
 }
 
-/// <summary>A language model that answers what the test tells it to, and remembers what it was asked.</summary>
 public sealed class FakeLanguageModel : ILanguageModel
 {
    public string Answer { get; set; } = """{"ok":true}""";

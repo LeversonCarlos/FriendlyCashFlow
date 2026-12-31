@@ -6,15 +6,11 @@ using UglyToad.PdfPig.Content;
 
 namespace CashFlow.Infrastructure.Statements;
 
-/// <summary>
-/// Takes the text out of a PDF statement with PdfPig, rebuilding the lines from the position of the words.
-/// The file comes from outside: it is only read, in memory, and anything unexpected ends in "could not read".
-/// </summary>
 internal sealed class PdfTextReader(ILogger<PdfTextReader> logger) : IPdfTextReader
 {
    private const int MaxPages = 60;
 
-   /// <summary>Words whose baselines are this close (in points) are on the same line.</summary>
+   /// <summary>In points.</summary>
    private const double SameLine = 2.5;
 
    public string? Read(byte[] file)
@@ -37,7 +33,6 @@ internal sealed class PdfTextReader(ILogger<PdfTextReader> logger) : IPdfTextRea
       }
       catch (Exception exception)
       {
-         // Encrypted, damaged or not really a PDF. The caller suggests pasting the text instead.
          logger.LogInformation("A PDF statement could not be read: {Reason}", exception.GetType().Name);
          return null;
       }

@@ -3,7 +3,6 @@ using CashFlow.Domain.Statements;
 
 namespace CashFlow.UnitTests.Application;
 
-/// <summary>What was seen of a statement description becomes the rules that tell its uses apart.</summary>
 public class DescriptionRulesTests
 {
    private static readonly DateOnly Wednesday = new(2026, 2, 4);
@@ -61,11 +60,9 @@ public class DescriptionRulesTests
    [Fact]
    public void Something_seen_once_is_set_aside_only_when_it_is_in_the_way()
    {
-      // Overlapping both of the others, the exception would hide the limit that is there.
       var hidden = DescriptionRules.From([Seen("Pãezinhos", 9, 8m, 40m), Seen("Compra do mês", 3, 90m, 310m), Seen("Bolo", 1, 30m, 100m)]);
       Assert.Equal(["Pãezinhos", "Compra do mês"], hidden.Select(x => x.Text));
 
-      // Far from everything else, it is a rule from the first time.
       var far = DescriptionRules.From([Seen("Pãezinhos", 9, 8m, 40m), Seen("Compra do mês", 1, 210m, 210m)]);
       Assert.Equal("Compra do mês", Answer(far, 250m, Wednesday));
    }

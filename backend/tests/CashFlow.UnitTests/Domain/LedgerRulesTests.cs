@@ -6,11 +6,10 @@ namespace CashFlow.UnitTests.Domain;
 public class LedgerRulesTests
 {
    [Theory]
-   // 15:00 is .625 of a day: the legacy Convert.ToInt64 rounds it up to the next whole day.
+   // 15:00 is .625 of a day, rounded up by Convert.ToInt64.
    [InlineData("2026-10-19T15:00:00", 31730, "45948.31730")]
-   // Midnight is a whole number of days and stays as is.
    [InlineData("2026-10-19T00:00:00", 7, "45947.7")]
-   // Exactly noon is a midpoint: banker's rounding goes to the even day, as the legacy code does.
+   // Midpoint, rounded to the even day.
    [InlineData("2026-10-19T12:00:00", 12, "45948.12")]
    [InlineData("2026-10-20T12:00:00", 12, "45948.12")]
    public void Sorting_reproduces_the_legacy_key(string searchDate, long entryId, string expected) =>
@@ -39,7 +38,6 @@ public class LedgerRulesTests
    {
       var first = new DateTime(2026, 1, 31);
       Assert.Equal(new DateTime(2026, 2, 28), LedgerRules.Occurrence(first, RecurrenceType.Monthly, 1));
-      // Anchoring avoids the drift of adding one month at a time (31 → 28 → 28).
       Assert.Equal(new DateTime(2026, 3, 31), LedgerRules.Occurrence(first, RecurrenceType.Monthly, 2));
    }
 

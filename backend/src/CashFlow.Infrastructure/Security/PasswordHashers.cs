@@ -5,10 +5,7 @@ using Microsoft.Extensions.Options;
 
 namespace CashFlow.Infrastructure.Security;
 
-/// <summary>
-/// PBKDF2-HMAC-SHA256 with a random salt per password. The hash is self-describing
-/// (<c>pbkdf2-sha256$iterations$salt$key</c>), so the work factor can be raised without invalidating old hashes.
-/// </summary>
+/// <summary>pbkdf2-sha256$iterations$salt$key, so the iterations can grow without invalidating old hashes.</summary>
 internal sealed class Pbkdf2PasswordHasher : IPasswordHasher
 {
    private const string Scheme = "pbkdf2-sha256";
@@ -41,11 +38,7 @@ internal sealed class Pbkdf2PasswordHasher : IPasswordHasher
    }
 }
 
-/// <summary>
-/// The password scheme of the previous versions: MD5 over the salt and the password interleaved byte by byte,
-/// in Base64. It is weak and exists here for two reasons only: recognising a legacy user on the first
-/// sign-in, and keeping the legacy column usable while a rollback must remain possible.
-/// </summary>
+/// <summary>MD5 of version 6, for the first sign-in of its users and for a rollback.</summary>
 internal sealed class LegacyPasswordHasher(IOptions<CompatibilityOptions> options) : ILegacyPasswordHasher
 {
    public string Hash(string password)
@@ -54,7 +47,7 @@ internal sealed class LegacyPasswordHasher(IOptions<CompatibilityOptions> option
       var text = Encoding.ASCII.GetBytes(password);
       var mixed = new byte[salt.Length + text.Length];
 
-      // Alternates one byte of each, starting with the salt; the longer one fills the tail.
+      // Bytes of salt and password alternate, and the longer one fills the tail.
       for (int s = 0, t = 0, i = 0; i < mixed.Length;)
       {
          if (s < salt.Length) mixed[i++] = salt[s++];

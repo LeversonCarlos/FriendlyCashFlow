@@ -9,23 +9,19 @@ using Microsoft.Extensions.Options;
 
 namespace CashFlow.Application.Identity;
 
-/// <summary>Secrets handed to clients (refresh tokens, API tokens): random, shown once, stored only as a hash.</summary>
 public static class Secrets
 {
    public static string New(int bytes = 32) =>
       Convert.ToBase64String(RandomNumberGenerator.GetBytes(bytes)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
-   /// <summary>SHA-256 is enough here: the secrets are long and random, so there is nothing to brute-force.</summary>
+   /// <summary>SHA-256 is enough because the secrets are long and random.</summary>
    public static string Hash(string secret) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(secret)));
 }
 
-/// <summary>Opens and renews sessions, and tells who the signed-in user is.</summary>
 public sealed class Sessions(
    IAppDbContext db, CurrentUser session, WorkspaceDirectory workspaces, IAccessTokenIssuer accessTokens,
    IOptions<AuthOptions> options, DateConvention dates)
 {
-   /// <summary>Signs the user in on a workspace for the rest of the request and issues the tokens of the session.</summary>
-   /// <param name="familyId">Family of the refresh token being rotated; a new family on sign-in.</param>
    public async Task<AuthResult> OpenAsync(User user, string? familyId, CancellationToken ct)
    {
       var member = await workspaces.EnterAsync(user, ct);

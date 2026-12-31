@@ -8,22 +8,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CashFlow.Application.Insights;
 
-/// <summary>
-/// The home screen: where the money is, where the month is heading and what is waiting to be settled.
-/// Defaults to the current month.
-/// </summary>
 public sealed record GetDashboardQuery(int? Year = null, int? Month = null) : IQuery<DashboardDto>;
 
-/// <param name="Balance">Settled balance of the active accounts, today.</param>
-/// <param name="Forecast">That sum at the end of the month, counting everything still open up to its last day, overdue included.</param>
-/// <param name="Overdue">Open entries due before today, of any month, oldest first.</param>
-/// <param name="Upcoming">Open entries due from today through the next thirty days, soonest first.</param>
-/// <param name="History">The twelve months ending at the selected one.</param>
-/// <param name="Ahead">
-/// The balance of the active accounts day by day, from today through the next thirty days, if everything
-/// open is settled on the day it is due. What is overdue counts today.
-/// </param>
-/// <param name="Budget">The ceilings of the month against what was spent; absent while no ceiling is set.</param>
 public sealed record DashboardDto(
    int Year, int Month,
    MonthFiguresDto Figures,
@@ -37,15 +23,10 @@ public sealed record DashboardDto(
 
 public sealed record DayBalanceDto(DateOnly Date, decimal Balance);
 
-/// <param name="Over">The categories that went past their ceiling, the largest excess first.</param>
 public sealed record DashboardBudgetDto(decimal Budget, decimal Spent, decimal Ratio, IReadOnlyList<BudgetOverDto> Over);
 
 public sealed record BudgetOverDto(long CategoryId, string Text, decimal Budget, decimal Spent);
 
-/// <param name="Income">Everything dated in the month, settled or still open. Transfers are never counted.</param>
-/// <param name="Expense">Same, as a positive amount.</param>
-/// <param name="PendingIncome">The part of <paramref name="Income"/> not received yet.</param>
-/// <param name="PendingExpense">The part of <paramref name="Expense"/> not paid yet.</param>
 public sealed record MonthFiguresDto(decimal Income, decimal Expense, decimal PendingIncome, decimal PendingExpense);
 
 public sealed record AccountForecastDto(long Id, string Text, AccountType Type, decimal Balance, decimal Forecast);
@@ -83,7 +64,6 @@ internal sealed class GetDashboardHandler(
          await BudgetAsync(start, ct));
    }
 
-   /// <summary>Walks the balance from today to the end of the window, adding each day what falls due on it.</summary>
    private async Task<List<DayBalanceDto>> AheadAsync(DateOnly today, decimal balance, long[] accountIds, CancellationToken ct)
    {
       var from = today.ToDateTime(TimeOnly.MinValue);

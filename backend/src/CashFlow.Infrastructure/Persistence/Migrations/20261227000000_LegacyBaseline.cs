@@ -6,10 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace CashFlow.Infrastructure.Persistence.Migrations
 {
-    /// <summary>
-    /// Tables of the previous versions, exactly as their own migrations left them. On a database that
-    /// already has them this migration is recorded as applied without running (see DatabaseInitializer).
-    /// </summary>
+    /// <summary>Recorded as applied, without running, on a database of version 6.</summary>
     [DbContext(typeof(AppDbContext))]
     [Migration("20261227000000_LegacyBaseline")]
     public partial class LegacyBaseline : Migration

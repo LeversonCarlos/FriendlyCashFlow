@@ -48,7 +48,7 @@ public static class DependencyInjection
             http.Timeout = TimeSpan.FromSeconds(Math.Clamp(assistant.TimeoutSeconds, 5, 300));
             http.MaxResponseContentBufferSize = ChatModelClient.MaxResponseBytes;
          })
-         // The key goes to the address that was chosen and nowhere a redirect would send it.
+         // A redirect must not receive the key.
          .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
       return services;
    }
@@ -56,7 +56,7 @@ public static class DependencyInjection
 
 internal static class SqlServer
 {
-   /// <summary>SQL Server 2016, the oldest engine the previous version is known to run on (and LocalDB's default).</summary>
+   /// <summary>SQL Server 2016, the oldest engine version 6 is known to run on.</summary>
    public const int DefaultCompatibilityLevel = 130;
 
    public static DbContextOptionsBuilder UseSqlServer(this DbContextOptionsBuilder options, string connectionString, int compatibilityLevel) =>
@@ -65,7 +65,7 @@ internal static class SqlServer
          .UseCompatibilityLevel(compatibilityLevel));
 }
 
-/// <summary>Lets <c>dotnet ef</c> build the context without starting the API.</summary>
+/// <summary>Used by dotnet ef.</summary>
 internal sealed class DesignTimeContextFactory : IDesignTimeDbContextFactory<AppDbContext>
 {
    public AppDbContext CreateDbContext(string[] args)

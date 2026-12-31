@@ -1,18 +1,13 @@
 namespace CashFlow.Domain.Common;
 
-/// <summary>
-/// A business rule was violated. <see cref="Exception.Message"/> is a pt-BR template with
-/// positional placeholders; the outer layers translate and format it for the caller.
-/// </summary>
+/// <summary>The message is a pt-BR template, translated by the outer layers.</summary>
 public class DomainException(string message, params object?[] args) : Exception(message)
 {
    public object?[] Args { get; } = args;
 
-   /// <summary>Name of the input the rule refers to, when there is one.</summary>
    public string? Field { get; init; }
 }
 
-/// <summary>Input checks shared by the entities.</summary>
 public static class Require
 {
    public static string Text(string? value, string field, int maxLength)
@@ -23,7 +18,6 @@ public static class Require
       return text;
    }
 
-   /// <summary>Amounts are stored positive, with two decimals; the sign is given by the entry type.</summary>
    public static decimal Amount(decimal value, string field)
    {
       var amount = Math.Round(Math.Abs(value), 2);

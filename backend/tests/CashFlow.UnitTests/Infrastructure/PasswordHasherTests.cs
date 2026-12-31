@@ -33,7 +33,6 @@ public class PasswordHasherTests
    public void A_malformed_or_foreign_hash_never_verifies(string hash) => Assert.False(_hasher.Verify(hash, "abc123"));
 
    [Theory]
-   // Expected values computed independently from the algorithm of the previous version (Helpers/Crypt.cs).
    [InlineData("MyPasswordSalt", "abc123", "UTOVSdZoxCKYSRIjUno6qA==")]
    [InlineData("MyPasswordSalt", "UmaSenhaBemMaiorQueOSal123", "SFaYvvd9gbQNWE+hbMSRBw==")]
    [InlineData("", "abc", "kAFQmDzST7DWlj99KOF/cg==")]

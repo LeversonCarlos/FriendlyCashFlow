@@ -13,7 +13,6 @@ using CashFlow.Domain;
 
 namespace CashFlow.IntegrationTests.Support;
 
-/// <summary>What a client of the API does, in the vocabulary of the tests.</summary>
 public sealed class ApiSession(HttpClient http)
 {
    public const string DefaultPassword = "Segredo#2026";
@@ -27,8 +26,6 @@ public sealed class ApiSession(HttpClient http)
    public HttpClient Http => http;
    public MeDto User { get; private set; } = default!;
    public string Email => User.Email;
-
-   // ---- session -------------------------------------------------------------------------------
 
    public async Task RegisterAsync(string name, string email, string password) =>
       Open(await Post<SessionResponse>("auth/register", new RegisterRequest(name, email, password)));
@@ -51,7 +48,6 @@ public sealed class ApiSession(HttpClient http)
       http.DefaultRequestHeaders.AcceptLanguage.ParseAdd(language);
    }
 
-   /// <summary>Groups the following calls into one round of work (<c>X-Operation-Id</c>); null goes back to one round per call.</summary>
    public void Operation(string? id, string? note = null)
    {
       http.DefaultRequestHeaders.Remove("X-Operation-Id");
@@ -59,8 +55,6 @@ public sealed class ApiSession(HttpClient http)
       if (id is not null) http.DefaultRequestHeaders.TryAddWithoutValidation("X-Operation-Id", id);
       if (note is not null) http.DefaultRequestHeaders.TryAddWithoutValidation("X-Operation-Note", Uri.EscapeDataString(note));
    }
-
-   // ---- raw calls -----------------------------------------------------------------------------
 
    public Task<HttpResponseMessage> Send(HttpMethod method, string url, object? body = null)
    {
@@ -80,7 +74,6 @@ public sealed class ApiSession(HttpClient http)
       await EnsureSuccess(response);
    }
 
-   /// <summary>Calls expecting a failure and returns the problem details the API answered with.</summary>
    public async Task<Problem> Fail(HttpStatusCode expected, HttpMethod method, string url, object? body = null)
    {
       using var response = await Send(method, url, body);
@@ -101,8 +94,6 @@ public sealed class ApiSession(HttpClient http)
       if (response.IsSuccessStatusCode) return;
       Assert.Fail($"{response.RequestMessage!.Method} {response.RequestMessage.RequestUri} answered {(int)response.StatusCode}: {await response.Content.ReadAsStringAsync()}");
    }
-
-   // ---- vocabulary ----------------------------------------------------------------------------
 
    public async Task<AccountDto> Account(string name, AccountType type = AccountType.Bank) =>
       await Post<AccountDto>("accounts", new AccountInput(name, type, DueDay: type == AccountType.CreditCard ? (short)10 : null));
