@@ -21,6 +21,13 @@
     border-block: 1px solid var(--fcf-line);
   }
 
+  // A report that starts with its figures has the line of the tabs right above them already.
+  > fcf-load-state:first-child + .figures,
+  > fcf-grouping:empty:first-child + fcf-load-state + .figures {
+    margin-top: -18px;
+    border-top: 0;
+  }
+
   .chart {
     height: 280px;
   }
@@ -109,6 +116,27 @@
         flex: 1;
         justify-content: center;
         padding-inline: 6px;
+      }
+    }
+
+    // Three choices share one line: the two lists give way, the pair of buttons keeps its words.
+    > .controls.together {
+      flex-wrap: nowrap;
+      gap: 6px;
+
+      > .segmented {
+        flex: 0 0 auto;
+      }
+
+      > select,
+      > fcf-grouping {
+        flex: 1 1 0;
+        min-width: 0;
+      }
+
+      select {
+        width: 100%;
+        padding-inline: 8px 2px;
       }
     }
 

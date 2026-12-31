@@ -369,6 +369,9 @@ export interface CashflowReport {
   averageExpense: number;
   /** What every account held together before the first month of the report. */
   openingBalance: number;
+  /** The first and the last month the averages count: from the first entry to the current month. */
+  averageFrom: IsoDate;
+  averageTo: IsoDate;
 }
 
 /** A budgeted category against the months of a period. */
@@ -407,13 +410,20 @@ export interface BudgetReport {
   unplanned: BudgetUnplanned[];
 }
 
+/** What each line of the report by category is. */
+export type CategoryReportLine = 'category' | 'description';
+
 export interface CategoryReportItem {
   categoryId?: number | null;
   text: string;
+  /** Of a description: the category most of it was recorded under. */
+  categoryText?: string | null;
   hasChildren: boolean;
   total: number;
   share: number;
   cumulativeShare: number;
+  /** Total in the period of the same length right before. */
+  previous: number;
   monthlyAverage: number;
   monthly: number[];
 }
@@ -423,6 +433,13 @@ export interface CategoryReport {
   parentId?: number | null;
   parentText?: string | null;
   total: number;
+  previousTotal: number;
+  previousFrom: IsoDate;
+  previousTo: IsoDate;
+  /** How many descriptions the last item adds up; zero when all are listed. */
+  folded: number;
+  averageFrom: IsoDate;
+  averageTo: IsoDate;
   months: { year: number; month: number }[];
   items: CategoryReportItem[];
 }
@@ -434,11 +451,31 @@ export interface NetWorthReport {
     balance: number;
     projected: number;
     byType: { type: AccountType; balance: number }[];
-    /** What came in and what went out in the month, settled, transfers left out. */
-    income: number;
-    expense: number;
   }[];
+  /** What the accounts held together right before the period. */
+  opening: number;
   change: number;
+  /** By type and then by name: what each account held right before the period and at its end. */
+  accounts: {
+    accountId: number;
+    text: string;
+    type: AccountType;
+    opening: number;
+    balance: number;
+  }[];
+}
+
+/** What the investment accounts paid in each year. */
+export interface YieldReport {
+  accounts: { id: number; text: string }[];
+  years: {
+    year: number;
+    months: number;
+    yield: number;
+    averageBalance: number;
+    /** The yield over the average balance held. */
+    rate?: number;
+  }[];
 }
 
 export interface Commitments {

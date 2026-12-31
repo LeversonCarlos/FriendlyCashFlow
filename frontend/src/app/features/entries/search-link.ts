@@ -19,6 +19,8 @@ export interface SearchAsk {
   accountIds?: readonly number[];
   /** A category, with what is under it; null asks for what has no category. */
   categoryId?: number | null;
+  /** Whole descriptions, as in the filter of that column. */
+  texts?: readonly string[];
   /** Two days, or one of the periods the search knows by name. */
   from?: IsoDate;
   to?: IsoDate;
@@ -35,6 +37,7 @@ export function searchParams(ask: SearchAsk): Params {
       : ask.categoryId
         ? { category: ask.categoryId }
         : { uncategorized: true }),
+    ...(ask.texts?.length ? { description: [...ask.texts] } : {}),
     ...(ask.period
       ? { period: ask.period }
       : ask.from && ask.to
@@ -51,6 +54,7 @@ export interface SearchStart {
   accountIds: number[];
   /** "Without a category" is one more thing to tick among the categories. */
   categoryIds: number[];
+  texts: string[];
   range: DateRange;
 }
 
@@ -62,6 +66,7 @@ export function readSearch(params: ParamMap, usualPeriod: RangePreset): SearchSt
     status: (params.get('status') as SearchStatus | null) ?? 'all',
     accountIds: numbers('account'),
     categoryIds: params.get('uncategorized') === 'true' ? [NO_CATEGORY] : numbers('category'),
+    texts: params.getAll('description'),
     range: rangeFromParams(params, usualPeriod),
   };
 }

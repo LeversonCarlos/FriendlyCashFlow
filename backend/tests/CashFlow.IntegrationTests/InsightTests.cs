@@ -207,22 +207,24 @@ public class InsightTests(ApiFactory api)
    }
 
    [Fact]
-   public async Task Net_worth_says_what_moved_it()
+   public async Task Net_worth_says_where_the_money_is_and_how_each_account_changed()
    {
       var ana = await api.RegisterAsync();
       var account = await ana.Account("Conta");
       var savings = await ana.Account("Reserva", AccountType.Investment);
+      await ana.Account("Nunca usada");
       await ana.Income(account.Id, 1000m, new DateOnly(2025, 10, 5), paid: true);
       await ana.Income(account.Id, 500m, new DateOnly(2025, 11, 5), paid: true);
       await ana.Expense(account.Id, 200m, new DateOnly(2025, 11, 20), "Mercado", paid: true);
       await ana.Expense(account.Id, 50m, new DateOnly(2025, 12, 20), "Ainda não pago");
       await ana.Post<TransferDto>("transfers", new TransferInput(account.Id, savings.Id, 300m, new DateOnly(2025, 12, 1)));
 
-      var report = await ana.Get<NetWorthReportDto>("reports/net-worth?from=2025-10-01&to=2025-12-31");
+      var report = await ana.Get<NetWorthReportDto>("reports/net-worth?from=2025-11-01&to=2025-12-31");
 
-      // Money moved between the person's own accounts is neither income nor expense; what is not paid has not moved yet.
-      Assert.Equal([(1000m, 1000m, 0m), (1300m, 500m, 200m), (1300m, 0m, 0m)], report.Months.Select(x => (x.Balance, x.Income, x.Expense)));
-      Assert.Equal(300m, report.Change);
+      // Money moved between the person's own accounts changes where it is, not how much; what is not paid has not moved yet.
+      Assert.Equal([1300m, 1300m], report.Months.Select(x => x.Balance));
+      Assert.Equal((1000m, 300m), (report.Opening, report.Change));
+      Assert.Equal([("Conta", 1000m, 1000m), ("Reserva", 0m, 300m)], report.Accounts.Select(x => (x.Text, x.Opening, x.Balance)));
    }
 
    [Fact]

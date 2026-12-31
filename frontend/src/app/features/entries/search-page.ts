@@ -111,7 +111,7 @@ export class SearchPage {
   });
   protected readonly range = signal<DateRange>(this.start.range);
   /** Whole descriptions ticked in the list of the column, besides the words typed. */
-  protected readonly texts = signal<string[]>([]);
+  protected readonly texts = signal<string[]>(this.start.texts);
   protected readonly minValue = signal<number | null>(null);
   protected readonly maxValue = signal<number | null>(null);
   protected readonly sort = signal<EntrySort>('-date');

@@ -189,8 +189,8 @@ interface Unplanned {
         width: 30%;
       }
       table.against {
-        th,
-        td {
+        th:not(:first-child),
+        td:not(:first-child) {
           padding-inline: 5px;
         }
       }

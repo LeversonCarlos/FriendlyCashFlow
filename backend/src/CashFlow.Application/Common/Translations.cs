@@ -57,7 +57,13 @@ internal static class Translations
       ["Envie ao menos uma decisão."] = "Send at least one decision.",
       ["Envie no máximo {0} decisões por vez."] = "Send at most {0} decisions at a time.",
       ["Lançamento não encontrado."] = "Entry not found.",
-      ["{0}: {1} criados, {2} conferidos, {3} atualizados"] = "{0}: {1} created, {2} confirmed, {3} updated",
+      ["{0}: {1} criados, {2} conferidos, {3} atualizados, {4} removidos"] = "{0}: {1} created, {2} confirmed, {3} updated, {4} removed",
+      ["Este texto não tem palavras que o reconheçam."] = "This text has no words to recognise it by.",
+      ["Envie no máximo {0} regras."] = "Send at most {0} rules.",
+      ["Escolha ao menos um dia."] = "Choose at least one day.",
+      ["O valor final é menor que o inicial."] = "The final amount is lower than the first one.",
+      ["“{0}” e “{1}” valem para o mesmo dia e valor. Separe pelos dias ou pelos limites."] =
+         "“{0}” and “{1}” are for the same day and amount. Tell them apart by the days or by the limits.",
 
       // ---- operations and undo ----
       ["O identificador da operação deve ter de 1 a 64 caracteres: letras, números, ponto, hífen ou sublinhado."] =
@@ -143,6 +149,7 @@ internal static class Translations
          "This category has entries. Use bulk editing to move them before removing it.",
       ["Sem categoria"] = "Uncategorized",
       ["{0} (direto)"] = "{0} (direct)",
+      ["Outras {0} descrições"] = "{0} other descriptions",
 
       // ---- starter categories ----
       ["Salário"] = "Salary",

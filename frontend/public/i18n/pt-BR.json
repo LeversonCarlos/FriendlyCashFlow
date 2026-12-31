@@ -4,7 +4,6 @@
     "close": "Fechar",
     "delete": "Excluir",
     "done": "Pronto",
-    "editNamed": "Editar {{name}}",
     "loading": "Carregando",
     "month": "Mês",
     "required": "Preencha este campo.",
@@ -385,7 +384,6 @@
     },
     "overdueSince": "vencido desde {{date}}",
     "review": {
-      "action": "Revisar",
       "title": "Revisar “{{name}}”",
       "value": "Valor de cada lançamento",
       "valueHint": "O que já foi pago fica como está.",
@@ -416,17 +414,11 @@
       "categories": "Categorias",
       "netWorth": "Patrimônio",
       "commitments": "Compromissos",
-      "years": "Ano a ano",
-      "compare": "Comparar períodos",
-      "seasonality": "Sazonalidade",
-      "recurring": "Custos fixos",
       "budget": "Orçamento"
     },
     "perMonth": "{{value}} por mês, em média",
-    "accumulated": "Acumulado",
     "allCategories": "Todas",
     "trail": "Caminho da categoria",
-    "monthByMonth": "Mês a mês",
     "otherCategories": "Demais categorias",
     "share": "Parte do total",
     "monthlyAverage": "Média por mês",
@@ -445,25 +437,9 @@
     "net": "Resultado",
     "monthsOnly": "{{count}} meses",
     "seeEntries": "Ver os lançamentos",
-    "against": {},
     "difference": "Diferença",
-    "unevenPeriods": "Os períodos têm tamanhos diferentes ({{a}} e {{b}} meses): as categorias são comparadas pela média mensal.",
-    "whatChanged": "O que mudou",
     "newInPeriod": "novo",
-    "seasonalityFewYears": "Só há {{count}} ano(s) no período. Com três ou mais, o padrão de cada mês fica confiável.",
-    "dearestMonth": "Mês mais pesado",
-    "lightestMonth": "Mês mais leve",
-    "typicalMonth": "Um mês comum",
-    "usualIncome": "Receita habitual",
-    "usualExpense": "Despesa habitual",
-    "lowest": "Menor despesa",
-    "highest": "Maior despesa",
-    "fixedCosts": "Custos fixos",
-    "steadyIncome": "Receita fixa",
-    "freeToDecide": "Sobra",
     "monthsPresent": "Meses em que apareceu",
-    "lastValue": "Último valor",
-    "nothingRecurring": "Nada se repetiu o bastante neste tipo.",
     "yieldTitle": "Rendimento dos investimentos",
     "averageInvested": "Saldo médio",
     "earned": "Rendeu",
@@ -489,18 +465,33 @@
       "onCeiling": "no teto",
       "over": "acima do teto"
     },
-    "series": {
-      "next": "Próximo",
-      "left": "Faltam",
-      "leftOf": "{{left}} de {{total}}",
-      "noEnd": "sem fim"
-    },
-    "categoryYears": {
-      "title": "Uma categoria ao longo dos anos",
-      "open": "Abrir {{name}}"
-    },
     "inInstallments": "{{value}} em parcelas",
-    "allInstallments": "tudo em parcelas"
+    "allInstallments": "tudo em parcelas",
+    "grouping": {
+      "label": "Agrupar",
+      "month": "Mês a mês",
+      "year": "Por ano",
+      "monthOfYear": "Média de cada mês"
+    },
+    "lines": {
+      "label": "Linhas do relatório",
+      "category": "Por categoria",
+      "description": "Por descrição"
+    },
+    "medianExpense": "Despesa mediana",
+    "forecastBalance": "Saldo previsto",
+    "otherDescriptions": "Demais descrições",
+    "short": {
+      "lines": {
+        "category": "Categoria",
+        "description": "Descrição"
+      },
+      "grouping": {
+        "month": "Mês",
+        "year": "Ano",
+        "monthOfYear": "Média"
+      }
+    }
   },
   "import": {
     "exportAll": "Exportar tudo em CSV",
@@ -729,7 +720,8 @@
       "workspace-create": "Espaço criado",
       "workspace-rename": "Espaço renomeado",
       "workspace-currency": "Moeda do espaço alterada",
-      "audit-undo": "Alterações desfeitas"
+      "audit-undo": "Alterações desfeitas",
+      "statement-rules": "Regras do extrato"
     },
     "counted": {
       "entry-create": "{{count}} lançamentos criados",
@@ -766,7 +758,8 @@
       "workspace-create": "{{count}} espaços criados",
       "workspace-rename": "espaço renomeado {{count}} vezes",
       "workspace-currency": "moeda do espaço alterada {{count}} vezes",
-      "audit-undo": "alterações desfeitas {{count}} vezes"
+      "audit-undo": "alterações desfeitas {{count}} vezes",
+      "statement-rules": "{{count}} mudanças nas regras do extrato"
     },
     "number": "Nº",
     "groups": {
@@ -895,12 +888,6 @@
     "paid": "Pagamento da fatura registrado",
     "check": {
       "title": "Conferir a fatura de {{month}} do {{card}}",
-      "stepsLabel": "Etapas",
-      "steps": {
-        "source": "Extrato",
-        "review": "Revisão",
-        "done": "Pronto"
-      },
       "sourceNote": "Envie o arquivo da fatura que o banco emitiu ou cole o texto dela. Nada é gravado antes de você revisar e confirmar.",
       "drop": "Escolha o arquivo ou arraste para cá",
       "changeFile": "Clique para trocar o arquivo",
@@ -910,34 +897,9 @@
       "nothingRead": "Não encontramos nenhum lançamento nesse conteúdo. Confira se é a fatura do cartão.",
       "tooManyLines": "A fatura tem mais de 1.000 linhas. Envie em partes.",
       "read": "Ler fatura",
-      "back": "Trocar o extrato",
-      "summary": {
-        "lines": "Linhas: {{count}}",
-        "matched": "Conferem: {{count}}",
-        "new": "Novas: {{count}}",
-        "ambiguous": "Duvidosas: {{count}}",
-        "ignored": "Ignoradas: {{count}}"
-      },
-      "statementTotal": "Total do extrato: {{value}}",
-      "invoiceTotal": "Total da fatura: {{value}}",
-      "difference": "Diferença: {{value}}",
       "skipped": "Linhas do arquivo que não foram lidas: {{count}}",
       "inStatement": "No extrato",
-      "outcome": "O que será feito",
-      "include": "Incluir {{text}}",
-      "confirms": "Confirma o lançamento {{text}}",
-      "marksPaid": "Marca como pago",
-      "valueChange": "Valor de {{from}} para {{to}}",
-      "textChange": "Descrição: {{text}}",
-      "categoryChange": "Categoria: {{text}}",
-      "create": "Criar",
-      "choose": "O que fazer com esta linha",
-      "ignore": "Ignorar",
       "createNew": "Criar novo",
-      "candidate": "{{text}}, {{date}}, {{value}}",
-      "paymentIgnored": "Pagamento da fatura, ignorado",
-      "missingTitle": "Na fatura do aplicativo, mas não no extrato",
-      "missingNote": "Estes lançamentos não aparecem no extrato do banco. Abra para corrigir a data ou excluir.",
       "apply": "Gravar {{count}} alterações",
       "applyOne": "Gravar 1 alteração",
       "note": "Fatura {{card}} {{month}}",
@@ -945,7 +907,6 @@
       "created": "Criados: {{count}}",
       "settled": "Confirmados: {{count}}",
       "updated": "Alterados: {{count}}",
-      "ignoredCount": "Ignorados: {{count}}",
       "undoNote": "Tudo foi gravado como uma única rodada. Ela pode ser desfeita inteira em Configurações, na Auditoria.",
       "undoAll": "Desfazer tudo",
       "readAssisted": "Ler com IA",
@@ -953,12 +914,49 @@
       "assistedOff": "Configure um modelo em Configurações, Inteligência artificial, para ler faturas que as regras não entendem.",
       "assistedSetUp": "Configurar",
       "file": "O arquivo que o banco emitiu",
-      "nothingReadTry": "As regras não encontraram lançamentos nesse conteúdo. Se for mesmo a fatura do cartão, tente “Ler com IA”."
+      "nothingReadTry": "As regras não encontraram lançamentos nesse conteúdo. Se for mesmo a fatura do cartão, tente “Ler com IA”.",
+      "today": "Hoje",
+      "after": "Vai ficar",
+      "sections": {
+        "changed": "Modificados",
+        "new": "Novos",
+        "removed": "A remover",
+        "same": "Sem mudança"
+      },
+      "notInStatement": "não está no extrato",
+      "absent": "não existe",
+      "equal": "igual",
+      "leaves": "sai da fatura",
+      "edit": "Editar {{text}}",
+      "finish": "Concluir",
+      "keep": "Deixar como está",
+      "skip": "Não criar",
+      "stay": "Não remover",
+      "remove": "Remover da fatura",
+      "removed": "Removidos: {{count}}",
+      "expense": "Despesa",
+      "income": "Receita",
+      "entry": "Lançamento"
     },
     "invoiceActions": "Ações da fatura",
     "ofTotal": "de {{value}}",
     "totalMany": "Total das faturas",
-    "emptyManyTitle": "Nenhuma fatura neste período"
+    "emptyManyTitle": "Nenhuma fatura neste período",
+    "rules": {
+      "title": "Regras",
+      "days": "Dias",
+      "from": "Valor de",
+      "fromWord": "de",
+      "to": "até",
+      "any": "qualquer",
+      "everyDay": "todos",
+      "noDay": "nenhum",
+      "run": "{{from}} a {{to}}",
+      "rule": "Regra: {{text}}",
+      "inUse": "Regra em uso neste lançamento: {{text}}",
+      "remove": "Remover a regra {{text}}",
+      "add": "Adicionar regra"
+    }
   },
   "datepicker": {
     "label": "Calendário",
