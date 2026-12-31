@@ -477,6 +477,7 @@ test('the workspace is kept in one currency, and its owner changes it', async ()
   await page.getByRole('tab', { name: 'Espaço e pessoas' }).click();
   await page.getByRole('combobox', { name: 'Moeda' }).click();
   await page.getByRole('option', { name: 'BRL' }).click();
+  await expect(page.getByText('Moeda alterada')).toBeVisible();
   await expect(page.getByRole('combobox', { name: 'Moeda' })).toContainText('BRL');
   await page.goto('/');
   await expect(page.getByText(/(?<!US)R\$\s/).first()).toBeVisible();
