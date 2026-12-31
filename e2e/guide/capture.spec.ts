@@ -172,13 +172,15 @@ test('every screen of the guide', async ({ browser }) => {
   });
 
   await test.step('cards', async () => {
-    await open('/cards');
     // The picture is of an invoice with something to pay: the latest one that has it.
     const pay = page.getByRole('button', { name: 'Pagar fatura' });
-    for (let back = 0; back < 6 && !(await pay.isEnabled().catch(() => false)); back++) {
-      await page.getByRole('button', { name: 'Mês anterior' }).click();
-      await page.waitForLoadState('networkidle');
-      await page.waitForTimeout(400);
+    const today = new Date();
+    for (let back = 0; back < 6; back++) {
+      const month = new Date(today.getFullYear(), today.getMonth() - back, 1);
+      await open(
+        `/cards?m=${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, '0')}`,
+      );
+      if (await pay.isEnabled().catch(() => false)) break;
     }
     await shot('cartoes');
 
@@ -188,30 +190,37 @@ test('every screen of the guide', async ({ browser }) => {
       await dismiss();
     }
 
+    // The statement is written from the invoice itself, less one line and plus another. Reading it
+    // only proposes, and the proposal is thrown away.
+    const lines = await page.locator('.ledger .line').evaluateAll((rows) =>
+      rows.map((row) => ({
+        text: row.querySelector('.words')?.textContent?.trim() ?? '',
+        value: row.querySelector('.value')?.textContent?.match(/[\d.]+,\d\d/)?.[0] ?? '',
+        income: !!row.querySelector('.value.income'),
+      })),
+    );
+    const [year, month] = new URL(page.url()).searchParams.get('m')!.split('-');
+    const statement = lines
+      .slice(1)
+      .map(({ text, value, income }) => `03/${month}/${year} ${text} ${income ? '-' : ''}${value}`);
+    statement.push(`05/${month}/${year} POSTO EXEMPLO 180,00`);
+
     await page.getByRole('button', { name: 'Conferir fatura' }).click();
-    const check = page.getByRole('dialog');
+    const check = page.getByRole('dialog').first();
     await shot('conferir-fatura');
-    // A made-up statement: reading it only proposes, and the proposal is thrown away.
-    const now = new Date();
-    const day = (date: number) =>
-      `${String(date).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
     await check
       .getByRole('textbox', { name: 'Ou cole aqui o texto da fatura' })
-      .fill(
-        [
-          `${day(3)} SUPERMERCADO EXEMPLO 234,90`,
-          `${day(5)} POSTO EXEMPLO 180,00`,
-          `${day(8)} FARMACIA EXEMPLO 2/3 59,90`,
-          `${day(12)} PAGAMENTO RECEBIDO -500,00`,
-        ].join('\n'),
-      );
+      .fill(statement.join('\n'));
     await check.getByRole('button', { name: 'Ler fatura' }).click();
-    await check
-      .getByText('Total do extrato')
-      .waitFor({ timeout: 15_000 })
-      .catch(() => undefined);
+    await check.getByRole('columnheader', { name: 'Vai ficar' }).waitFor({ timeout: 15_000 });
     await shot('conferir-fatura-revisao');
-    await check.getByRole('button', { name: /^(Cancelar|Fechar)$/ }).click();
+    await check.getByRole('button', { name: 'Editar POSTO EXEMPLO' }).click();
+    const line = page.getByRole('dialog').last();
+    await line.getByRole('button', { name: 'Adicionar regra' }).click();
+    await shot('conferir-fatura-regras');
+    await line.getByRole('button', { name: 'Cancelar' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(1);
+    await check.getByRole('button', { name: 'Cancelar' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
@@ -221,9 +230,9 @@ test('every screen of the guide', async ({ browser }) => {
     await open('/recurrences');
     await shot('recorrencias');
 
-    const review = page.getByRole('button', { name: 'Revisar' }).first();
-    if (await review.isVisible().catch(() => false)) {
-      await review.click();
+    const series = page.locator('li.opens').first();
+    if (await series.isVisible().catch(() => false)) {
+      await series.click();
       await shot('revisar-serie');
       await dismiss();
     }
@@ -237,11 +246,7 @@ test('every screen of the guide', async ({ browser }) => {
     await page.keyboard.press('Escape');
 
     for (const [report, name] of [
-      ['years', 'relatorio-ano-a-ano'],
       ['categories', 'relatorio-categorias'],
-      ['compare', 'relatorio-comparar'],
-      ['seasonality', 'relatorio-sazonalidade'],
-      ['recurring', 'relatorio-custos-fixos'],
       ['budget', 'relatorio-orcamento'],
       ['netWorth', 'relatorio-patrimonio'],
       ['commitments', 'relatorio-compromissos'],
@@ -250,9 +255,18 @@ test('every screen of the guide', async ({ browser }) => {
       await shot(name);
     }
 
-    await open('/reports?report=categories');
-    await page.getByRole('button', { name: 'Ano a ano', exact: true }).last().click();
-    await shot('relatorio-peso-na-renda');
+    // Past one year a report can be read by year.
+    for (const [report, name] of [
+      ['cashflow', 'relatorio-fluxo-por-ano'],
+      ['categories', 'relatorio-categorias-por-ano'],
+    ]) {
+      await open(`/reports?report=${report}`);
+      await page.getByRole('button', { name: 'Período' }).click();
+      await page.getByRole('button', { name: 'Últimos 3 anos' }).click();
+      await page.waitForLoadState('networkidle');
+      await page.getByRole('combobox', { name: 'Agrupar' }).selectOption('year');
+      await shot(name);
+    }
   });
 
   await test.step('registers and import', async () => {

@@ -6,11 +6,14 @@
 - Workspaces shared with people as viewers, editors or owners
 - Search across the years with bulk change and bulk delete
 - Credit cards as invoices, paid as one payment and checked against the statement of the bank
+- The check of an invoice shows what changes, what is new, what leaves and what stays, each entry as it is today beside what it will be
+- Rules per statement description, by amount and day of the week, for the shops where the same name on the statement is more than one kind of expense
 - Statements read by a language model on request, with a provider and a key chosen per workspace
 - A statement that holds the purchases of several cards says which card each line was made with
-- Nine reports over any period, with the balance carried from before
+- Five reports over any period, with the balance carried from before: cash flow, categories, budget, net worth and commitments
+- Cash flow and categories over more than a year read month by month, by year or as the average of each month of the year
 - Budget per category, in a screen and in a report of its own: each category against its own ceiling, month by month, and what was spent outside every ceiling
-- One category followed over the years
+- Categories open into subcategories and into the descriptions inside them
 - Series can be repriced, extended, given an end or have their end removed
 - API for programs and AI agents with tokens, rounds of work in the audit trail and undo
 - The audit trail keeps what an undo needs for 12 months, a limit each installation can change
