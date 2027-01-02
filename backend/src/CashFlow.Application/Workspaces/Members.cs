@@ -2,7 +2,6 @@ using CashFlow.Application.Abstractions;
 using CashFlow.Application.Common;
 using CashFlow.Application.Ledger;
 using CashFlow.Domain;
-using CashFlow.Domain.Common;
 using CashFlow.Domain.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,9 +12,6 @@ public sealed record MemberDto(string UserId, string Name, string Email, Workspa
 /// <summary>Names and e-mail addresses are not available to tokens.</summary>
 [InteractiveOnly]
 public sealed record ListMembersQuery : IQuery<IReadOnlyList<MemberDto>>;
-
-[InteractiveOnly, RequireRole(WorkspaceRole.Owner)]
-public sealed record AddMemberCommand(string Email, WorkspaceRole Role) : ICommand<MemberDto>;
 
 [InteractiveOnly, RequireRole(WorkspaceRole.Owner)]
 public sealed record ChangeMemberRoleCommand(string UserId, WorkspaceRole Role) : ICommand<Unit>;
@@ -36,24 +32,6 @@ internal sealed class ListMembersHandler(IAppDbContext db, ICurrentUser user) : 
    }
 }
 
-internal sealed class AddMemberHandler(IAppDbContext db, ICurrentUser user, AuditTrail audit) : IRequestHandler<AddMemberCommand, MemberDto>
-{
-   public async Task<MemberDto> Handle(AddMemberCommand request, CancellationToken ct)
-   {
-      var email = Email.Normalize(request.Email);
-      var invited = await db.Users.FirstOrDefaultAsync(x => x.UserName == email && x.RowStatus == (short)RowStatus.Active, ct)
-         ?? throw Errors.Validation("email", "Não há conta com este e-mail. Peça para a pessoa se cadastrar primeiro.");
-      if (await db.WorkspaceMembers.AnyAsync(x => x.ResourceID == user.ResourceId && x.UserID == invited.UserID, ct))
-         throw Errors.Conflict("Esta pessoa já participa do espaço.");
-
-      var member = WorkspaceMember.Join(user.ResourceId, invited.UserID, request.Role);
-      db.WorkspaceMembers.Add(member);
-      db.UserResources.Add(UserResource.Link(invited.UserID, user.ResourceId));
-      audit.Record("member.add", invited.UserID, $"{invited.UserName} · {member.Level}");
-      return new MemberDto(invited.UserID, invited.Text, invited.UserName, member.Level, false);
-   }
-}
-
 internal sealed class ChangeMemberRoleHandler(IAppDbContext db, MemberRules rules, AuditTrail audit)
    : IRequestHandler<ChangeMemberRoleCommand, Unit>
 {
@@ -62,6 +40,7 @@ internal sealed class ChangeMemberRoleHandler(IAppDbContext db, MemberRules rule
       var member = await rules.FindAsync(request.UserId, ct);
       if (member.IsOwner && request.Role != WorkspaceRole.Owner) await rules.EnsureAnotherOwnerAsync(member, ct);
 
+      if (request.Role != WorkspaceRole.Owner) await rules.DropInvitesAsync(member, ct);
       member.ChangeRole(request.Role);
       await db.SaveChangesAsync(ct);
       await rules.MirrorRoleAsync(member, ct);
@@ -77,6 +56,7 @@ internal sealed class RemoveMemberHandler(IAppDbContext db, MemberRules rules, A
       var member = await rules.FindAsync(request.UserId, ct);
       if (member.IsOwner) await rules.EnsureAnotherOwnerAsync(member, ct);
 
+      await rules.DropInvitesAsync(member, ct);
       db.WorkspaceMembers.Remove(member);
       db.UserResources.RemoveRange(await db.UserResources.Where(x => x.UserID == member.UserID && x.ResourceID == member.ResourceID).ToListAsync(ct));
       db.UserRoles.RemoveRange(await db.UserRoles.Where(x => x.UserID == member.UserID && x.ResourceID == member.ResourceID).ToListAsync(ct));
@@ -97,6 +77,10 @@ public sealed class MemberRules(IAppDbContext db, ICurrentUser user)
       if (!await db.WorkspaceMembers.AnyAsync(x => x.ResourceID == leaving.ResourceID && x.UserID != leaving.UserID && x.Role == owner, ct))
          throw Errors.Conflict("O espaço precisa de ao menos um proprietário.");
    }
+
+   /// <summary>A former owner could come back through a link they kept.</summary>
+   public async Task DropInvitesAsync(WorkspaceMember member, CancellationToken ct) =>
+      db.WorkspaceInvites.RemoveRange(await db.WorkspaceInvites.Where(x => x.ResourceID == member.ResourceID && x.CreatedBy == member.UserID).ToListAsync(ct));
 
    public async Task MirrorRoleAsync(WorkspaceMember member, CancellationToken ct)
    {

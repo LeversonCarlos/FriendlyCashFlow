@@ -16,6 +16,10 @@ export const routes: Routes = [
     data: { mode: 'sign-up' },
   },
   {
+    path: 'invite',
+    loadComponent: () => import('./features/auth/invite').then((m) => m.Invite),
+  },
+  {
     path: '',
     canActivate: [signedInGuard],
     loadComponent: () => import('./features/shell/shell').then((m) => m.Shell),

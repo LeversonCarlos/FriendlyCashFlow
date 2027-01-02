@@ -1,5 +1,6 @@
 using CashFlow.Application.Abstractions;
 using CashFlow.Application.Common;
+using CashFlow.Application.Workspaces;
 using CashFlow.Domain.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -7,7 +8,7 @@ using Microsoft.Extensions.Options;
 namespace CashFlow.Application.Identity;
 
 [Anonymous]
-public sealed record RegisterCommand(string Name, string Email, string Password) : ICommand<AuthResult>;
+public sealed record RegisterCommand(string Name, string Email, string Password, string? Invite = null) : ICommand<AuthResult>;
 
 internal sealed class RegisterValidator(PasswordPolicy policy) : IValidator<RegisterCommand>
 {
@@ -20,21 +21,25 @@ internal sealed class RegisterValidator(PasswordPolicy policy) : IValidator<Regi
 }
 
 internal sealed class RegisterHandler(
-   IAppDbContext db, Sessions sessions, PasswordKeeper passwords, IOptions<AuthOptions> options)
+   IAppDbContext db, Sessions sessions, Invitations invitations, PasswordKeeper passwords, IOptions<AuthOptions> options)
    : IRequestHandler<RegisterCommand, AuthResult>
 {
    public async Task<AuthResult> Handle(RegisterCommand request, CancellationToken ct)
    {
-      if (!options.Value.AllowRegistration) throw Errors.Forbidden("O cadastro de novos usuários está desativado neste servidor.");
+      if (request.Invite is null && !options.Value.AllowRegistration)
+         throw Errors.Forbidden("O cadastro de novos usuários está desativado neste servidor.");
 
       var email = Email.Normalize(request.Email);
+      if (request.Invite is not null) await invitations.FindForAsync(email, request.Invite, ct);
       if (await db.Users.AnyAsync(x => x.UserName == email, ct)) throw Errors.Conflict("Já existe uma conta com este e-mail.");
 
       var user = User.Register(email, request.Name, passwords.LegacyHashOf(request.Password));
       db.Users.Add(user);
       db.UserCredentials.Add(passwords.NewCredential(user.UserID, request.Password));
       await db.SaveChangesAsync(ct);
-      return await sessions.OpenAsync(user, null, ct);
+      return request.Invite is null
+         ? await sessions.OpenAsync(user, null, ct)
+         : await invitations.AcceptAsync(user, request.Invite, ct);
    }
 }
 

@@ -36,8 +36,13 @@ export class Session {
     this.open(await this.post(`${AUTH}/login`, { email, password }));
   }
 
-  async register(name: string, email: string, password: string): Promise<void> {
-    this.open(await this.post(`${AUTH}/register`, { name, email, password }));
+  async register(
+    name: string,
+    email: string,
+    password: string,
+    invite: string | null = null,
+  ): Promise<void> {
+    this.open(await this.post(`${AUTH}/register`, { name, email, password, invite }));
   }
 
   open(session: SessionResponse): void {

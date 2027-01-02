@@ -1,70 +1,76 @@
-<main class="way-in" *transloco="let t">
-  <section class="sheet">
-    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-      <div class="book">
-        <fcf-logo [size]="36" />
-        <span>Friendly Cash Flow</span>
-      </div>
-
-      <div class="heading">
-        <h1>{{ t(registering() ? 'auth.signUpTitle' : 'auth.signInTitle') }}</h1>
+<fcf-way-in *transloco="let t">
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="heading">
+      <h1>{{ t(registering() ? 'auth.signUpTitle' : 'auth.signInTitle') }}</h1>
+      @if (!invite) {
         <p class="muted">{{ t(registering() ? 'auth.signUpLede' : 'auth.signInLede') }}</p>
+      } @else if (invitation(); as invitation) {
+        <p class="muted">
+          {{ t('invite.lede', { workspace: invitation.workspace, name: invitation.invitedBy }) }}
+        </p>
+      }
+    </div>
+
+    @if (failure(); as error) {
+      <div class="callout critical" role="alert">
+        <fcf-icon name="critical" />
+        <span>{{ error.offline ? t('errors.offline') : error.message }}</span>
       </div>
+    }
 
-      @if (failure(); as error) {
-        <div class="callout critical" role="alert">
-          <fcf-icon name="critical" />
-          <span>{{ error.offline ? t('errors.offline') : error.message }}</span>
-        </div>
-      }
-
-      @if (registering()) {
-        <mat-form-field>
-          <mat-label>{{ t('auth.name') }}</mat-label>
-          <input matInput formControlName="name" autocomplete="name" required />
-          @if (failure()?.field('name'); as message) {
-            <mat-hint class="critical">{{ message }}</mat-hint>
-          }
-        </mat-form-field>
-      }
-
+    @if (registering()) {
       <mat-form-field>
-        <mat-label>{{ t('auth.email') }}</mat-label>
-        <input matInput type="email" formControlName="email" autocomplete="username" required />
-        @if (form.controls.email.touched && form.controls.email.invalid) {
-          <mat-error>{{ t('auth.emailInvalid') }}</mat-error>
+        <mat-label>{{ t('auth.name') }}</mat-label>
+        <input matInput formControlName="name" autocomplete="name" required />
+        @if (failure()?.field('name'); as message) {
+          <mat-hint class="critical">{{ message }}</mat-hint>
         }
       </mat-form-field>
+    }
 
-      <mat-form-field>
-        <mat-label>{{ t('auth.password') }}</mat-label>
-        <input
-          matInput
-          formControlName="password"
-          required
-          [type]="showPassword() ? 'text' : 'password'"
-          [autocomplete]="registering() ? 'new-password' : 'current-password'"
-        />
-        <button
-          matIconButton
-          matSuffix
-          type="button"
-          [attr.aria-label]="t(showPassword() ? 'auth.hidePassword' : 'auth.showPassword')"
-          (click)="showPassword.set(!showPassword())"
-        >
-          <fcf-icon [name]="showPassword() ? 'hide' : 'show'" />
-        </button>
-        @if (registering()) {
-          <mat-hint [class.critical]="!!failure()?.field('password')">
-            {{ failure()?.field('password') ?? t('auth.passwordHint', { min: minPassword }) }}
-          </mat-hint>
-        }
-      </mat-form-field>
+    <mat-form-field>
+      <mat-label>{{ t('auth.email') }}</mat-label>
+      <input matInput type="email" formControlName="email" autocomplete="username" required />
+      @if (form.controls.email.touched && form.controls.email.invalid) {
+        <mat-error>{{ t('auth.emailInvalid') }}</mat-error>
+      }
+    </mat-form-field>
 
-      <button matButton="filled" class="submit" type="submit" [disabled]="busy()">
-        {{ t(registering() ? 'auth.signUp' : 'auth.signIn') }}
+    <mat-form-field>
+      <mat-label>{{ t('auth.password') }}</mat-label>
+      <input
+        matInput
+        formControlName="password"
+        required
+        [type]="showPassword() ? 'text' : 'password'"
+        [autocomplete]="registering() ? 'new-password' : 'current-password'"
+      />
+      <button
+        matIconButton
+        matSuffix
+        type="button"
+        [attr.aria-label]="t(showPassword() ? 'auth.hidePassword' : 'auth.showPassword')"
+        (click)="showPassword.set(!showPassword())"
+      >
+        <fcf-icon [name]="showPassword() ? 'hide' : 'show'" />
       </button>
+      @if (registering()) {
+        <mat-hint [class.critical]="!!failure()?.field('password')">
+          {{ failure()?.field('password') ?? t('auth.passwordHint', { min: minPassword }) }}
+        </mat-hint>
+      }
+    </mat-form-field>
 
+    <button
+      matButton="filled"
+      class="submit"
+      type="submit"
+      [disabled]="busy() || (!!invite && !invitation())"
+    >
+      {{ t(registering() ? 'auth.signUp' : 'auth.signIn') }}
+    </button>
+
+    @if (!invite) {
       <p class="switch">
         @if (registering()) {
           {{ t('auth.haveAccount') }} <a routerLink="/sign-in">{{ t('auth.signIn') }}</a>
@@ -74,13 +80,6 @@
           {{ t('auth.closed') }}
         }
       </p>
-    </form>
-  </section>
-
-  <footer class="imprint">
-    <span>{{ t('auth.openSource') }}</span>
-    <a [href]="project.repository" target="_blank" rel="noopener">
-      <fcf-icon name="code" [size]="16" /> {{ t('auth.sourceCode') }}
-    </a>
-  </footer>
-</main>
+    }
+  </form>
+</fcf-way-in>

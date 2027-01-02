@@ -11,8 +11,9 @@ export const signedInGuard: CanActivateFn = async (_route, state) => {
   });
 };
 
-export const signedOutGuard: CanActivateFn = async () => {
+export const signedOutGuard: CanActivateFn = async ({ fragment }) => {
   const session = inject(Session);
   const router = inject(Router);
-  return session.signedIn() || (await session.renew()) ? router.createUrlTree(['/']) : true;
+  if (!session.signedIn() && !(await session.renew())) return true;
+  return fragment ? router.createUrlTree(['/invite'], { fragment }) : router.createUrlTree(['/']);
 };

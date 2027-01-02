@@ -45,16 +45,15 @@ public class TenancyTests(ApiFactory api)
       var ana = await api.RegisterAsync("Ana");
       var bruno = await api.RegisterAsync("Bruno");
       var account = await ana.Account("Conta da casa");
-      await ana.Post<MemberDto>("workspace/members", new AddMemberRequest(bruno.Email, WorkspaceRole.Viewer));
 
-      bruno.Open(await bruno.Post<SessionResponse>($"me/workspace/{ana.User.Workspace.Id}"));
+      await bruno.Accept((await ana.Invite(bruno.Email, WorkspaceRole.Viewer)).Token!);
       Assert.Equal(WorkspaceRole.Viewer, bruno.User.Workspace.Role);
       Assert.Contains(await bruno.Get<List<AccountDto>>("accounts"), x => x.Id == account.Id);
       await bruno.Fail(HttpStatusCode.Forbidden, HttpMethod.Post, "entries", new EntryInput(EntryType.Expense, "Mercado", 10m, Day, account.Id));
 
       await ana.Call(HttpMethod.Put, $"workspace/members/{bruno.User.UserId}", new ChangeRoleRequest(WorkspaceRole.Editor));
       await bruno.Expense(account.Id, 10m, Day);
-      await bruno.Fail(HttpStatusCode.Forbidden, HttpMethod.Post, "workspace/members", new AddMemberRequest("x@example.com", WorkspaceRole.Viewer));
+      await bruno.Fail(HttpStatusCode.Forbidden, HttpMethod.Delete, $"workspace/members/{ana.User.UserId}");
       await bruno.Fail(HttpStatusCode.Forbidden, HttpMethod.Get, "workspace/audit");
 
       await ana.Call(HttpMethod.Delete, $"workspace/members/{bruno.User.UserId}");
@@ -160,7 +159,6 @@ public class ApiTokenTests(ApiFactory api)
       await agent.Fail(HttpStatusCode.Forbidden, HttpMethod.Post, "tokens", new CreateApiTokenRequest("Outro", CanWrite: true));
       await agent.Fail(HttpStatusCode.Forbidden, HttpMethod.Get, "tokens");
       await agent.Fail(HttpStatusCode.Forbidden, HttpMethod.Post, "me/password", new ChangePasswordRequest(ApiSession.DefaultPassword, "Qualquer#2027"));
-      await agent.Fail(HttpStatusCode.Forbidden, HttpMethod.Post, "workspace/members", new AddMemberRequest("x@example.com", WorkspaceRole.Owner));
       await agent.Fail(HttpStatusCode.Forbidden, HttpMethod.Get, "workspace/members");
       await agent.Fail(HttpStatusCode.Forbidden, HttpMethod.Post, "import/entries", "CategoryText\n");
 
@@ -204,8 +202,7 @@ public class ApiTokenTests(ApiFactory api)
    {
       var ana = await api.RegisterAsync("Ana");
       var bruno = await api.RegisterAsync("Bruno");
-      await ana.Post<MemberDto>("workspace/members", new AddMemberRequest(bruno.Email, WorkspaceRole.Viewer));
-      bruno.Open(await bruno.Post<SessionResponse>($"me/workspace/{ana.User.Workspace.Id}"));
+      await bruno.Accept((await ana.Invite(bruno.Email, WorkspaceRole.Viewer)).Token!);
 
       await bruno.Fail(HttpStatusCode.Forbidden, HttpMethod.Post, "tokens", new CreateApiTokenRequest("Escrita", CanWrite: true));
       await bruno.Post<ApiTokenCreatedDto>("tokens", new CreateApiTokenRequest("Leitura"));

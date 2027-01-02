@@ -1,7 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
 using CashFlow.Application.Abstractions;
-using CashFlow.Application.Assistant;
 using Microsoft.Extensions.Options;
 
 namespace CashFlow.Infrastructure.Security;

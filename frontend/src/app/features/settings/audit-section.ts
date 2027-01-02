@@ -57,6 +57,7 @@ const ENTITIES = [
   'account',
   'category',
   'member',
+  'invite',
   'token',
   'workspace',
   'audit',

@@ -10,7 +10,7 @@ namespace CashFlow.Api.Endpoints;
 /// <param name="Name">How the workspace is called.</param>
 /// <param name="Currency">ISO 4217 code (BRL, USD). Optional: on creation it follows the language of the request, on change it stays as it is.</param>
 public sealed record WorkspaceRequest(string Name, string? Currency = null);
-public sealed record AddMemberRequest(string Email, WorkspaceRole Role);
+public sealed record InviteRequest(string Email, WorkspaceRole Role);
 public sealed record ChangeRoleRequest(WorkspaceRole Role);
 public sealed record CreateApiTokenRequest(string Name, bool CanWrite = false, int? ExpiresInDays = null);
 public sealed record UndoRequest(long[]? Ids = null, string? OperationId = null, bool DryRun = false);
@@ -52,10 +52,6 @@ internal static class WorkspaceEndpoints
       workspace.MapGet("/members", (IDispatcher dispatcher, CancellationToken ct) => dispatcher.Send(new ListMembersQuery(), ct))
          .WithSummary("People who share the current workspace");
 
-      workspace.MapPost("/members", (AddMemberRequest body, IDispatcher dispatcher, CancellationToken ct) =>
-            dispatcher.Send(new AddMemberCommand(body.Email, body.Role), ct))
-         .WithSummary("Give a registered user access to the workspace");
-
       workspace.MapPut("/members/{userId}", (string userId, ChangeRoleRequest body, IDispatcher dispatcher, CancellationToken ct) =>
             dispatcher.NoContent(new ChangeMemberRoleCommand(userId, body.Role), ct))
          .WithSummary("Change the role of a member");
@@ -63,6 +59,18 @@ internal static class WorkspaceEndpoints
       workspace.MapDelete("/members/{userId}", (string userId, IDispatcher dispatcher, CancellationToken ct) =>
             dispatcher.NoContent(new RemoveMemberCommand(userId), ct))
          .WithSummary("Remove a member from the workspace");
+
+      workspace.MapGet("/invites", (IDispatcher dispatcher, CancellationToken ct) => dispatcher.Send(new ListInvitesQuery(), ct))
+         .WithSummary("Invitations not accepted yet");
+
+      workspace.MapPost("/invites", (InviteRequest body, IDispatcher dispatcher, CancellationToken ct) =>
+            dispatcher.Send(new CreateInviteCommand(body.Email, body.Role), ct))
+         .WithSummary("Invite a person to the workspace")
+         .WithDescription("The link is `/invite#` followed by `token`. It works only for the invited e-mail, for 7 days.");
+
+      workspace.MapDelete("/invites/{id:long}", (long id, IDispatcher dispatcher, CancellationToken ct) =>
+            dispatcher.NoContent(new RemoveInviteCommand(id), ct))
+         .WithSummary("Remove an invitation. Its link stops working");
 
       workspace.MapGet("/audit", ([AsParameters] AuditParameters parameters, IDispatcher dispatcher, CancellationToken ct) =>
             dispatcher.Send(new ListAuditQuery(parameters.ToFilter(), parameters.Page ?? 1, parameters.PageSize ?? 50), ct))

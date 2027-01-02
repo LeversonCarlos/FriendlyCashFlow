@@ -5,8 +5,9 @@ using Microsoft.Extensions.Options;
 
 namespace CashFlow.Api.Endpoints;
 
-public sealed record RegisterRequest(string Name, string Email, string Password);
+public sealed record RegisterRequest(string Name, string Email, string Password, string? Invite = null);
 public sealed record LoginRequest(string Email, string Password);
+public sealed record InvitationRequest(string Token);
 public sealed record UpdateProfileRequest(string Name);
 public sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword);
 
@@ -26,14 +27,19 @@ internal static class AuthEndpoints
          .WithSummary("Public settings of the sign-in screen");
 
       auth.MapPost("/register", async (RegisterRequest body, IDispatcher dispatcher, SessionCookie cookie, CancellationToken ct) =>
-            cookie.Open(await dispatcher.Send(new RegisterCommand(body.Name, body.Email, body.Password), ct)))
+            cookie.Open(await dispatcher.Send(new RegisterCommand(body.Name, body.Email, body.Password, body.Invite), ct)))
          .RequireRateLimiting(RateLimits.Auth)
-         .WithSummary("Create an account with a workspace, and sign in");
+         .WithSummary("Create an account with a workspace, and sign in")
+         .WithDescription("With `invite`, the token of an invitation to the same e-mail, the person joins its workspace instead of getting a new one, even with the registration closed.");
 
       auth.MapPost("/login", async (LoginRequest body, IDispatcher dispatcher, SessionCookie cookie, CancellationToken ct) =>
             cookie.Open(await dispatcher.Send(new LoginCommand(body.Email, body.Password), ct)))
          .RequireRateLimiting(RateLimits.Auth)
          .WithSummary("Sign in with e-mail and password");
+
+      auth.MapPost("/invite", (InvitationRequest body, IDispatcher dispatcher, CancellationToken ct) =>
+            dispatcher.Send(new ReadInvitationQuery(body.Token), ct))
+         .WithSummary("Read an invitation: who sent it, to which e-mail, the workspace and the role");
 
       auth.MapPost("/refresh", async (IDispatcher dispatcher, SessionCookie cookie, CancellationToken ct) =>
             cookie.Open(await dispatcher.Send(new RefreshSessionCommand(cookie.Read()), ct)))
@@ -62,6 +68,10 @@ internal static class AuthEndpoints
       me.MapPost("/password", (ChangePasswordRequest body, IDispatcher dispatcher, CancellationToken ct) =>
             dispatcher.NoContent(new ChangePasswordCommand(body.CurrentPassword, body.NewPassword), ct))
          .WithSummary("Change the password and end the other sessions");
+
+      me.MapPost("/invite", async (InvitationRequest body, IDispatcher dispatcher, SessionCookie cookie, CancellationToken ct) =>
+            cookie.Open(await dispatcher.Send(new AcceptInvitationCommand(body.Token), ct)))
+         .WithSummary("Accept an invitation and switch to its workspace");
 
       me.MapPost("/workspace/{workspaceId}", async (string workspaceId, IDispatcher dispatcher, SessionCookie cookie, CancellationToken ct) =>
             cookie.Open(await dispatcher.Send(new SwitchWorkspaceCommand(workspaceId), ct)))

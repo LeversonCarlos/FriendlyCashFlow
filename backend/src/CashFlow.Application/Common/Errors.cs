@@ -21,6 +21,8 @@ public static class Errors
 
    public static AppException Conflict(string message, params object?[] args) => new(409, "conflict", message, args);
 
+   public static AppException Gone(string message) => new(410, "gone", message);
+
    public static AppException Forbidden(string message = "Você não tem permissão para esta operação.") => new(403, "forbidden", message);
 
    public static AppException Unauthorized(string message = "Autenticação necessária.") => new(401, "unauthorized", message);

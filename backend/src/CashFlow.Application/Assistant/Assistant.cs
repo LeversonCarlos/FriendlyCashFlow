@@ -82,13 +82,6 @@ public interface ILanguageModel
    Task<IReadOnlyList<string>> ModelsAsync(AssistantConnection connection, CancellationToken ct);
 }
 
-public interface ISecretProtector
-{
-   string Protect(string secret);
-
-   string? Unprotect(string cipher);
-}
-
 public sealed record AssistantDto(
    bool Available, string? Source, string? Provider, string? Host, string? Model,
    string? KeyHint, DateTime? KeyRegisteredAt, bool KeyUnreadable, IReadOnlyList<string> Providers);

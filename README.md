@@ -70,7 +70,7 @@ Cash flow, categories, budget, net worth and commitments, over any period.
 - **Search** across the years, with bulk edit and bulk delete
 - **Recurring bills** and installments, reviewed as a series
 - **Budget** with a ceiling per category
-- **Workspaces** shared with other people as viewers, editors or owners, each in its own currency
+- **Workspaces** shared by invitation link with viewers, editors or owners, each in its own currency
 - **[API](./.docs/api-for-agents.md)** for programs and AI agents
 - **Statements read by a language model** (optional), with your own key
 - **CSV import and export**, light and dark themes
