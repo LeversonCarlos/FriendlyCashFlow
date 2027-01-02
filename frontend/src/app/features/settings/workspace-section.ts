@@ -66,11 +66,22 @@ const ROLES: WorkspaceRole[] = ['viewer', 'editor', 'owner'];
     }
     .list .title {
       overflow: visible;
+      overflow-wrap: anywhere;
       white-space: normal;
     }
     @media (max-width: 599px) {
-      .managed {
+      .managed,
+      .invited {
         flex-wrap: wrap;
+      }
+      .invited .grow {
+        display: contents;
+      }
+      .invited .title {
+        flex-basis: 100%;
+      }
+      .invited .sub {
+        flex: 1;
       }
       .managed .grow {
         flex-basis: 100%;
@@ -172,8 +183,20 @@ const ROLES: WorkspaceRole[] = ['viewer', 'editor', 'owner'];
           <h2 class="section-head">{{ t('workspace.invitesTitle') }}</h2>
           <form class="field-row invite" (ngSubmit)="invite()">
             <mat-form-field>
-              <mat-label>{{ t('workspace.inviteFor') }}</mat-label>
-              <input matInput name="invited" maxlength="100" [(ngModel)]="invited" />
+              <mat-label>{{ t('auth.email') }}</mat-label>
+              <input
+                matInput
+                type="email"
+                name="invited"
+                maxlength="128"
+                autocomplete="off"
+                email
+                #address="ngModel"
+                [(ngModel)]="invited"
+              />
+              @if (address.invalid) {
+                <mat-error>{{ t('auth.emailInvalid') }}</mat-error>
+              }
             </mat-form-field>
             <mat-form-field>
               <mat-label>{{ t('workspace.role') }}</mat-label>
@@ -183,17 +206,21 @@ const ROLES: WorkspaceRole[] = ['viewer', 'editor', 'owner'];
                 }
               </mat-select>
             </mat-form-field>
-            <button matButton="filled" type="submit" [disabled]="busy() || !invited().trim()">
+            <button
+              matButton="filled"
+              type="submit"
+              [disabled]="busy() || !invited().trim() || !!address.invalid"
+            >
               {{ t('workspace.createInvite') }}
             </button>
           </form>
           <fcf-load-state [of]="invites" (retry)="loadInvites()" />
           <ul class="list">
             @for (invite of invites.value(); track invite.id) {
-              <li>
+              <li class="invited">
                 <div class="grow">
                   <div class="title">
-                    {{ invite.name }} <span class="tag">{{ t('roles.' + invite.role) }}</span>
+                    {{ invite.email }} <span class="tag">{{ t('roles.' + invite.role) }}</span>
                   </div>
                   @if (invite.expired) {
                     <div class="sub">
@@ -213,7 +240,7 @@ const ROLES: WorkspaceRole[] = ['viewer', 'editor', 'owner'];
                 <button
                   matIconButton
                   type="button"
-                  [attr.aria-label]="t('workspace.removeInviteNamed', { name: invite.name })"
+                  [attr.aria-label]="t('workspace.removeInviteNamed', { email: invite.email })"
                   (click)="removeInvite(invite)"
                 >
                   <fcf-icon name="delete" />
@@ -312,7 +339,7 @@ export class WorkspaceSection {
   protected async removeInvite(invite: WorkspaceInvite): Promise<void> {
     const sure =
       invite.expired ||
-      (await this.confirm.ask('workspace.confirmRemoveInvite', { name: invite.name }));
+      (await this.confirm.ask('workspace.confirmRemoveInvite', { email: invite.email }));
     if (!sure) return;
     try {
       await this.api.removeInvite(invite.id);

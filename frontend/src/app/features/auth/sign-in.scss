@@ -11,6 +11,7 @@ form {
 
   p {
     margin: 0;
+    overflow-wrap: anywhere;
   }
 }
 
@@ -22,14 +23,4 @@ form {
   margin: 4px 0 0;
   color: var(--fcf-ink-soft);
   text-align: center;
-}
-
-.link {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--fcf-brand);
-  font: inherit;
-  text-decoration: underline;
-  cursor: pointer;
 }

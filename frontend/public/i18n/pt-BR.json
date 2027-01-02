@@ -48,10 +48,10 @@
     "from": "{{name}} convidou você. Seu papel: {{role}}.",
     "lede": "Para participar de “{{workspace}}”, a convite de {{name}}.",
     "accept": "Participar",
-    "already": "Você já participa deste espaço.",
-    "open": "Abrir espaço",
+    "otherTitle": "Convite para outra conta",
+    "other": "Este convite é para {{email}}.",
     "account": "Conta em uso: {{email}}",
-    "otherAccount": "Usar outra conta",
+    "changeAccount": "Trocar de conta",
     "goneTitle": "Convite encerrado",
     "home": "Ir para o início"
   },
@@ -115,14 +115,13 @@
     "roleOf": "Papel de {{name}}",
     "removeNamed": "Remover {{name}}",
     "invitesTitle": "Convites",
-    "inviteFor": "Para quem",
     "createInvite": "Criar convite",
     "inviteCreated": "Convite criado",
     "inviteExpires": "Vale até {{date}}",
     "inviteExpired": "Expirou em {{date}}",
     "copyLink": "Copiar link",
     "linkCopied": "Link copiado",
-    "removeInviteNamed": "Remover o convite de {{name}}",
+    "removeInviteNamed": "Remover o convite para {{email}}",
     "inviteRemoved": "Convite removido",
     "memberRemoved": "Pessoa removida",
     "roleChanged": "Papel alterado",
@@ -132,7 +131,7 @@
       "confirm": "Remover"
     },
     "confirmRemoveInvite": {
-      "title": "Remover o convite de {{name}}?",
+      "title": "Remover o convite para {{email}}?",
       "message": "O link deixa de funcionar.",
       "confirm": "Remover convite"
     }

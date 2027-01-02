@@ -48,10 +48,10 @@
     "from": "{{name}} invited you. Your role: {{role}}.",
     "lede": "To join “{{workspace}}”, invited by {{name}}.",
     "accept": "Join",
-    "already": "You are already a member of this workspace.",
-    "open": "Open workspace",
+    "otherTitle": "Invitation for another account",
+    "other": "This invitation is for {{email}}.",
     "account": "Signed in as {{email}}",
-    "otherAccount": "Use another account",
+    "changeAccount": "Switch account",
     "goneTitle": "Invitation closed",
     "home": "Go to the home page"
   },
@@ -115,14 +115,13 @@
     "roleOf": "Role of {{name}}",
     "removeNamed": "Remove {{name}}",
     "invitesTitle": "Invitations",
-    "inviteFor": "Who it is for",
     "createInvite": "Create invitation",
     "inviteCreated": "Invitation created",
     "inviteExpires": "Valid until {{date}}",
     "inviteExpired": "Expired on {{date}}",
     "copyLink": "Copy link",
     "linkCopied": "Link copied",
-    "removeInviteNamed": "Remove the invitation for {{name}}",
+    "removeInviteNamed": "Remove the invitation for {{email}}",
     "inviteRemoved": "Invitation removed",
     "memberRemoved": "Person removed",
     "roleChanged": "Role changed",
@@ -132,7 +131,7 @@
       "confirm": "Remove"
     },
     "confirmRemoveInvite": {
-      "title": "Remove the invitation for {{name}}?",
+      "title": "Remove the invitation for {{email}}?",
       "message": "The link stops working.",
       "confirm": "Remove invitation"
     }

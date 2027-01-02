@@ -465,7 +465,7 @@ export interface Member {
 
 export interface WorkspaceInvite {
   id: number;
-  name: string;
+  email: string;
   role: WorkspaceRole;
   token?: string | null;
   createdAt: string;
@@ -474,10 +474,11 @@ export interface WorkspaceInvite {
 }
 
 export interface Invitation {
-  workspaceId: string;
   workspace: string;
   invitedBy: string;
   role: WorkspaceRole;
+  email: string;
+  hasAccount: boolean;
 }
 
 export interface ApiToken {

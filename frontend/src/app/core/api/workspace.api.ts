@@ -71,9 +71,9 @@ export class WorkspaceApi {
     return firstValueFrom(this.http.get<WorkspaceInvite[]>(`${API}/workspace/invites`));
   }
 
-  invite(name: string, role: WorkspaceRole): Promise<WorkspaceInvite> {
+  invite(email: string, role: WorkspaceRole): Promise<WorkspaceInvite> {
     return firstValueFrom(
-      this.http.post<WorkspaceInvite>(`${API}/workspace/invites`, { name, role }),
+      this.http.post<WorkspaceInvite>(`${API}/workspace/invites`, { email, role }),
     );
   }
 

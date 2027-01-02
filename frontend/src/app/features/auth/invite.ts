@@ -12,7 +12,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { ApiError } from '../../core/api/api-error';
-import { Invitation, SessionResponse } from '../../core/api/models';
+import { Invitation } from '../../core/api/models';
 import { WorkspaceApi } from '../../core/api/workspace.api';
 import { Session } from '../../core/auth/session';
 import { Loadable } from '../../core/loadable';
@@ -21,8 +21,6 @@ import { LoadState } from '../../shared/load-state';
 import { WayIn } from './way-in';
 
 const GONE = 410;
-
-type Shown = Invitation & { member: boolean };
 
 @Component({
   selector: 'fcf-invite',
@@ -44,34 +42,46 @@ type Shown = Invitation & { member: boolean };
       }
 
       @if (shown(); as invitation) {
-        <div class="heading">
-          <h1>{{ invitation.workspace }}</h1>
-          <p class="muted">
-            {{
-              invitation.member
-                ? t('invite.already')
-                : t('invite.from', {
-                    name: invitation.invitedBy,
-                    role: t('roles.' + invitation.role),
-                  })
-            }}
-          </p>
-        </div>
-        <button
-          matButton="filled"
-          class="submit"
-          type="button"
-          [disabled]="busy()"
-          (click)="enter(invitation)"
-        >
-          {{ t(invitation.member ? 'invite.open' : 'invite.accept') }}
-        </button>
-        <p class="switch">
-          {{ t('invite.account', { email: session.user()?.email }) }}
-          <button type="button" class="link" (click)="changeAccount()">
-            {{ t('invite.otherAccount') }}
+        @if (mine()) {
+          <div class="heading">
+            <h1>{{ invitation.workspace }}</h1>
+            <p class="muted">
+              {{
+                t('invite.from', {
+                  name: invitation.invitedBy,
+                  role: t('roles.' + invitation.role),
+                })
+              }}
+            </p>
+          </div>
+          <button
+            matButton="filled"
+            class="submit"
+            type="button"
+            [disabled]="busy()"
+            (click)="accept()"
+          >
+            {{ t('invite.accept') }}
           </button>
-        </p>
+        } @else {
+          <div class="heading">
+            <h1>{{ t('invite.otherTitle') }}</h1>
+            <p class="muted">{{ t('invite.other', { email: invitation.email }) }}</p>
+            <p class="muted">{{ t('invite.account', { email: session.user()?.email }) }}</p>
+          </div>
+          <button
+            matButton="filled"
+            class="submit"
+            type="button"
+            [disabled]="busy()"
+            (click)="changeAccount()"
+          >
+            {{ t('invite.changeAccount') }}
+          </button>
+          <p class="switch">
+            <a routerLink="/">{{ t('invite.home') }}</a>
+          </p>
+        }
       }
     </fcf-way-in>
   `,
@@ -83,7 +93,7 @@ export class Invite {
   private readonly fragment = toSignal(inject(ActivatedRoute).fragment);
   protected readonly session = inject(Session);
 
-  protected readonly invitation = new Loadable<Shown>();
+  protected readonly invitation = new Loadable<Invitation>();
   protected readonly busy = signal(false);
 
   protected readonly gone = computed(() => {
@@ -92,6 +102,9 @@ export class Invite {
   });
   protected readonly shown = computed(() =>
     this.session.signedIn() && !this.invitation.error() ? this.invitation.value() : null,
+  );
+  protected readonly mine = computed(
+    () => this.session.user()?.email.toLowerCase() === this.shown()?.email,
   );
 
   private readonly token = computed(() => this.fragment() ?? '');
@@ -106,19 +119,19 @@ export class Invite {
   protected async load(): Promise<void> {
     const token = this.token();
     const signedIn = this.session.signedIn() || (await this.session.renew());
-    await this.invitation.load(async () => {
-      const invitation = await this.api.invitation(token);
-      const mine = this.session.user()?.workspaces ?? [];
-      return { ...invitation, member: mine.some(({ id }) => id === invitation.workspaceId) };
+    await this.invitation.load(() => this.api.invitation(token));
+    const invitation = this.invitation.value();
+    if (signedIn || this.invitation.error() || !invitation) return;
+    await this.router.navigate([invitation.hasAccount ? '/sign-in' : '/sign-up'], {
+      fragment: token,
+      replaceUrl: true,
     });
-    if (!signedIn && !this.invitation.error())
-      void this.router.navigate(['/sign-up'], { fragment: token, replaceUrl: true });
   }
 
-  protected async enter(invitation: Shown): Promise<void> {
+  protected async accept(): Promise<void> {
     this.busy.set(true);
     try {
-      this.session.open(await this.join(invitation));
+      this.session.open(await this.api.accept(this.token()));
       await this.router.navigate(['/'], { replaceUrl: true });
     } catch (error) {
       this.notifier.failed(error);
@@ -129,13 +142,12 @@ export class Invite {
   }
 
   protected async changeAccount(): Promise<void> {
-    await this.session.signOut();
-    await this.router.navigate(['/sign-in'], { fragment: this.token() });
-  }
-
-  private join(invitation: Shown): Promise<SessionResponse> {
-    return invitation.member
-      ? this.api.switchTo(invitation.workspaceId)
-      : this.api.accept(this.token());
+    this.busy.set(true);
+    try {
+      await this.session.signOut();
+      await this.load();
+    } finally {
+      this.busy.set(false);
+    }
   }
 }

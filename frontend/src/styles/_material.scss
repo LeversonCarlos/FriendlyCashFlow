@@ -137,6 +137,7 @@ html {
   gap: 10px;
   min-height: 60px;
   padding: 12px 24px 4px;
+  overflow-wrap: anywhere;
 
   &::before {
     content: none;

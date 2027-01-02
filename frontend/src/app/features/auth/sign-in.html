@@ -61,20 +61,25 @@
       }
     </mat-form-field>
 
-    <button matButton="filled" class="submit" type="submit" [disabled]="busy()">
+    <button
+      matButton="filled"
+      class="submit"
+      type="submit"
+      [disabled]="busy() || (!!invite && !invitation())"
+    >
       {{ t(registering() ? 'auth.signUp' : 'auth.signIn') }}
     </button>
 
-    <p class="switch">
-      @if (registering()) {
-        {{ t('auth.haveAccount') }}
-        <a routerLink="/sign-in" preserveFragment [replaceUrl]="!!invite">{{ t('auth.signIn') }}</a>
-      } @else if (open() || invite) {
-        {{ t('auth.noAccount') }}
-        <a routerLink="/sign-up" preserveFragment [replaceUrl]="!!invite">{{ t('auth.signUp') }}</a>
-      } @else if (open() === false) {
-        {{ t('auth.closed') }}
-      }
-    </p>
+    @if (!invite) {
+      <p class="switch">
+        @if (registering()) {
+          {{ t('auth.haveAccount') }} <a routerLink="/sign-in">{{ t('auth.signIn') }}</a>
+        } @else if (open()) {
+          {{ t('auth.noAccount') }} <a routerLink="/sign-up">{{ t('auth.signUp') }}</a>
+        } @else if (open() === false) {
+          {{ t('auth.closed') }}
+        }
+      </p>
+    }
   </form>
 </fcf-way-in>

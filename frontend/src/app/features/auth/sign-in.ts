@@ -62,6 +62,11 @@ export class SignIn {
   protected readonly invitation = signal<Invitation | null>(null);
 
   constructor() {
+    if (this.invite) {
+      this.form.controls.email.disable();
+      void this.readInvite(this.invite);
+    }
+
     void this.session
       .options()
       .then((options) => this.open.set(options.allowRegistration))
@@ -72,8 +77,6 @@ export class SignIn {
       if (!this.invite && this.registering() && this.open() === false)
         void this.router.navigateByUrl('/sign-in');
     });
-
-    if (this.invite) void this.readInvite(this.invite);
   }
 
   protected async submit(): Promise<void> {
@@ -91,7 +94,10 @@ export class SignIn {
       if (this.registering())
         await this.session.register(name.trim(), email, password, this.invite);
       else await this.session.signIn(email, password);
-      await this.proceed();
+
+      if (this.invite) await this.join(this.invite);
+      else
+        await this.router.navigateByUrl(this.route.snapshot.queryParamMap.get('returnTo') ?? '/');
     } catch (error) {
       this.failure.set(error instanceof ApiError ? error : new ApiError(0, ''));
     } finally {
@@ -99,18 +105,23 @@ export class SignIn {
     }
   }
 
-  private async proceed(): Promise<void> {
-    if (!this.invite)
-      await this.router.navigateByUrl(this.route.snapshot.queryParamMap.get('returnTo') ?? '/');
-    else if (this.registering()) await this.router.navigate(['/'], { replaceUrl: true });
-    else await this.showInvite(this.invite);
-  }
-
   private async readInvite(token: string): Promise<void> {
     try {
-      this.invitation.set(await this.workspaces.invitation(token));
-    } catch (error) {
-      if (!(error instanceof ApiError && error.offline)) await this.showInvite(token);
+      const invitation = await this.workspaces.invitation(token);
+      if (invitation.hasAccount === this.registering()) return await this.showInvite(token);
+      this.form.controls.email.setValue(invitation.email);
+      this.invitation.set(invitation);
+    } catch {
+      await this.showInvite(token);
+    }
+  }
+
+  private async join(token: string): Promise<void> {
+    try {
+      if (!this.registering()) this.session.open(await this.workspaces.accept(token));
+      await this.router.navigate(['/'], { replaceUrl: true });
+    } catch {
+      await this.showInvite(token);
     }
   }
 
