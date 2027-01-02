@@ -459,7 +459,8 @@ test('the workspace is kept in one currency, and its owner changes it', async ()
 test('a person joins the workspace through the link of an invitation', async ({ browser }) => {
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/settings?section=workspace');
-  await page.getByLabel('Para quem').fill('Bia');
+  const email = `bia-${person.email}`;
+  await page.getByLabel('E-mail').fill(email);
   await page.getByRole('button', { name: 'Criar convite' }).click();
   const invite = page.getByRole('listitem').filter({ hasText: 'Vale até' });
   await invite.getByRole('button', { name: 'Copiar link' }).click();
@@ -471,7 +472,8 @@ test('a person joins the workspace through the link of an invitation', async ({ 
   await tab.goto(link);
   await expect(tab.getByText(`a convite de ${person.name}`)).toBeVisible();
   await tab.getByLabel('Nome').fill('Bia');
-  await tab.getByLabel('E-mail').fill(`bia-${person.email}`);
+  await expect(tab.getByLabel('E-mail')).toHaveValue(email);
+  await expect(tab.getByLabel('E-mail')).toBeDisabled();
   await tab.getByLabel('Senha', { exact: true }).fill(person.password);
   await tab.getByRole('button', { name: 'Criar conta' }).click();
   await expect(tab.getByRole('heading', { name: 'Início' })).toBeVisible();
@@ -483,7 +485,7 @@ test('a person joins the workspace through the link of an invitation', async ({ 
   await visitor.close();
 
   await page.reload();
-  await expect(page.getByText(`bia-${person.email}`)).toBeVisible();
+  await expect(page.getByText(email)).toBeVisible();
   await expect(invite).toHaveCount(0);
 });
 

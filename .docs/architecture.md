@@ -92,9 +92,10 @@ OWASP ASVS was used as the checklist.
   rotated token ends the session.
 * **API tokens**: shown once, stored hashed, bound to one workspace, read-only or read-write,
   with an expiry. No access to people, passwords, tokens or imports.
-* **Invitations**: one person, 7 days. The token goes after the `#` of the link, which browsers do
-  not send to the server, and is stored encrypted so the owner can copy the link again. The
-  invitations of an owner end when they leave the workspace or the role.
+* **Invitations**: valid only for the invited e-mail, once, for 7 days. The token goes after the
+  `#` of the link, which browsers do not send to the server, and is stored encrypted so the owner
+  can copy the link again. The invitations of an owner end when they leave the workspace or the
+  role.
 * **Transport and browser**: HSTS and HTTPS redirection outside development, Content Security
   Policy per area (API, application, API reference), no framing, `nosniff`, no referrer,
   restrictive permissions policy, CORS limited to the configured origins.
