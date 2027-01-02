@@ -16,7 +16,7 @@
 - Budget with a ceiling per category and the average of the last twelve months
 - Recurring series reviewed as a whole: description, value, day, category, account and end
 - Inactive accounts leave totals and charts, with an option to count them
-- Workspaces shared as viewer, editor or owner, each in its own currency
+- Workspaces shared by invitation link, as viewer, editor or owner, each in its own currency
 - API tokens for programs and AI agents
 - Audit trail with undo, kept for 12 months by default
 - CSV import and export

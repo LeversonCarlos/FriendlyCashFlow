@@ -108,7 +108,7 @@ Optional:
 - **Cors**: allowed origins, when the frontend is hosted elsewhere
 
 ## Closing the registration
-With `Auth__AllowRegistration=false` nobody can create an account. Existing users keep signing in and can still be invited to workspaces. Create your own account first.
+With `Auth__AllowRegistration=false` only people with an invitation to a workspace can create an account. Existing users keep signing in. Create your own account first.
 
 ## Language model (optional)
 Statements are read by rules. When the rules do not understand a file, the user can ask a language model to read it, and the screen shows the host the text is sent to.
