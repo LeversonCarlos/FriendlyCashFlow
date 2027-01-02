@@ -26,10 +26,11 @@ internal sealed class RegisterHandler(
 {
    public async Task<AuthResult> Handle(RegisterCommand request, CancellationToken ct)
    {
-      if (request.Invite is not null) await invitations.FindAsync(request.Invite, ct);
-      else if (!options.Value.AllowRegistration) throw Errors.Forbidden("O cadastro de novos usuários está desativado neste servidor.");
+      if (request.Invite is null && !options.Value.AllowRegistration)
+         throw Errors.Forbidden("O cadastro de novos usuários está desativado neste servidor.");
 
       var email = Email.Normalize(request.Email);
+      if (request.Invite is not null) await invitations.FindForAsync(email, request.Invite, ct);
       if (await db.Users.AnyAsync(x => x.UserName == email, ct)) throw Errors.Conflict("Já existe uma conta com este e-mail.");
 
       var user = User.Register(email, request.Name, passwords.LegacyHashOf(request.Password));

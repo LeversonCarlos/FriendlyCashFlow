@@ -10,7 +10,7 @@ namespace CashFlow.Api.Endpoints;
 /// <param name="Name">How the workspace is called.</param>
 /// <param name="Currency">ISO 4217 code (BRL, USD). Optional: on creation it follows the language of the request, on change it stays as it is.</param>
 public sealed record WorkspaceRequest(string Name, string? Currency = null);
-public sealed record InviteRequest(string Name, WorkspaceRole Role);
+public sealed record InviteRequest(string Email, WorkspaceRole Role);
 public sealed record ChangeRoleRequest(WorkspaceRole Role);
 public sealed record CreateApiTokenRequest(string Name, bool CanWrite = false, int? ExpiresInDays = null);
 public sealed record UndoRequest(long[]? Ids = null, string? OperationId = null, bool DryRun = false);
@@ -64,9 +64,9 @@ internal static class WorkspaceEndpoints
          .WithSummary("Invitations not accepted yet");
 
       workspace.MapPost("/invites", (InviteRequest body, IDispatcher dispatcher, CancellationToken ct) =>
-            dispatcher.Send(new CreateInviteCommand(body.Name, body.Role), ct))
+            dispatcher.Send(new CreateInviteCommand(body.Email, body.Role), ct))
          .WithSummary("Invite a person to the workspace")
-         .WithDescription("The link is `/invite#` followed by `token`. It works for one person, for 7 days.");
+         .WithDescription("The link is `/invite#` followed by `token`. It works only for the invited e-mail, for 7 days.");
 
       workspace.MapDelete("/invites/{id:long}", (long id, IDispatcher dispatcher, CancellationToken ct) =>
             dispatcher.NoContent(new RemoveInviteCommand(id), ct))

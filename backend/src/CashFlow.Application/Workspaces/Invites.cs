@@ -8,15 +8,15 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CashFlow.Application.Workspaces;
 
-public sealed record InviteDto(long Id, string Name, WorkspaceRole Role, string? Token, DateTime CreatedAt, DateTime ExpiresAt, bool Expired);
+public sealed record InviteDto(long Id, string Email, WorkspaceRole Role, string? Token, DateTime CreatedAt, DateTime ExpiresAt, bool Expired);
 
-public sealed record InvitationDto(string WorkspaceId, string Workspace, string InvitedBy, WorkspaceRole Role);
+public sealed record InvitationDto(string Workspace, string InvitedBy, WorkspaceRole Role, string Email, bool HasAccount);
 
 [InteractiveOnly, RequireRole(WorkspaceRole.Owner)]
 public sealed record ListInvitesQuery : IQuery<IReadOnlyList<InviteDto>>;
 
 [InteractiveOnly, RequireRole(WorkspaceRole.Owner)]
-public sealed record CreateInviteCommand(string Name, WorkspaceRole Role) : ICommand<InviteDto>;
+public sealed record CreateInviteCommand(string Email, WorkspaceRole Role) : ICommand<InviteDto>;
 
 [InteractiveOnly, RequireRole(WorkspaceRole.Owner)]
 public sealed record RemoveInviteCommand(long Id) : ICommand<Unit>;
@@ -49,11 +49,18 @@ internal sealed class CreateInviteHandler(IAppDbContext db, ICurrentUser user, I
       var now = dates.UtcNow;
       var token = Secrets.New();
       var invite = WorkspaceInvite.Issue(
-         user.ResourceId, request.Name, request.Role, Secrets.Hash(token), protector.Protect(token), user.UserId, now);
+         user.ResourceId, request.Email, request.Role, Secrets.Hash(token), protector.Protect(token), user.UserId, now);
+      if (await db.WorkspaceMembers.AnyAsync(x => x.ResourceID == invite.ResourceID && db.Users.Any(u => u.UserID == x.UserID && u.UserName == invite.Email), ct))
+         throw Errors.Conflict("Esta pessoa já participa do espaço.");
+
+      var earlier = await db.WorkspaceInvites.Where(x => x.ResourceID == invite.ResourceID && x.Email == invite.Email).ToListAsync(ct);
+      if (earlier.Exists(x => !x.IsExpired(now))) throw Errors.Conflict("Já existe um convite para este e-mail.");
+
+      db.WorkspaceInvites.RemoveRange(earlier);
       db.WorkspaceInvites.Add(invite);
       await db.SaveChangesAsync(ct);
 
-      audit.Record("invite.create", invite.WorkspaceInviteID, $"{invite.Name} · {invite.Level}");
+      audit.Record("invite.create", invite.WorkspaceInviteID, $"{invite.Email} · {invite.Level}");
       return InviteMapper.Map(invite, token, now);
    }
 }
@@ -65,7 +72,7 @@ internal sealed class RemoveInviteHandler(IAppDbContext db, ICurrentUser user, A
       var invite = await db.WorkspaceInvites.FirstOrDefaultAsync(x => x.WorkspaceInviteID == request.Id && x.ResourceID == user.ResourceId, ct)
          ?? throw Errors.NotFound("Convite");
       db.WorkspaceInvites.Remove(invite);
-      audit.Record("invite.remove", invite.WorkspaceInviteID, invite.Name);
+      audit.Record("invite.remove", invite.WorkspaceInviteID, invite.Email);
       return Unit.Value;
    }
 }
@@ -77,7 +84,8 @@ internal sealed class ReadInvitationHandler(IAppDbContext db, Invitations invita
       var invite = await invitations.FindAsync(request.Token, ct);
       var workspace = await db.Workspaces.AsNoTracking().Where(x => x.ResourceID == invite.ResourceID).Select(x => x.Name).FirstAsync(ct);
       var host = await db.Users.AsNoTracking().Where(x => x.UserID == invite.CreatedBy).Select(x => x.Text).FirstAsync(ct);
-      return new InvitationDto(invite.ResourceID, workspace, host, invite.Level);
+      var hasAccount = await db.Users.AnyAsync(x => x.UserName == invite.Email, ct);
+      return new InvitationDto(workspace, host, invite.Level, invite.Email, hasAccount);
    }
 }
 
@@ -90,7 +98,7 @@ internal sealed class AcceptInvitationHandler(CurrentUserAccount account, Invita
 internal static class InviteMapper
 {
    public static InviteDto Map(WorkspaceInvite invite, string? token, DateTime now) => new(
-      invite.WorkspaceInviteID, invite.Name, invite.Level, token,
+      invite.WorkspaceInviteID, invite.Email, invite.Level, token,
       DateTime.SpecifyKind(invite.CreatedAt, DateTimeKind.Utc), DateTime.SpecifyKind(invite.ExpiresAt, DateTimeKind.Utc), invite.IsExpired(now));
 }
 
@@ -103,9 +111,15 @@ public sealed class Invitations(IAppDbContext db, Sessions sessions, AuditTrail 
       return invite is null || invite.IsExpired(dates.UtcNow) ? throw NoLongerValid() : invite;
    }
 
-   public async Task<AuthResult> AcceptAsync(User user, string token, CancellationToken ct)
+   public async Task<WorkspaceInvite> FindForAsync(string email, string? token, CancellationToken ct)
    {
       var invite = await FindAsync(token, ct);
+      return invite.IsFor(email) ? invite : throw Errors.Forbidden("Este convite é para outro e-mail.");
+   }
+
+   public async Task<AuthResult> AcceptAsync(User user, string token, CancellationToken ct)
+   {
+      var invite = await FindForAsync(user.UserName, token, ct);
       if (await db.WorkspaceMembers.AnyAsync(x => x.ResourceID == invite.ResourceID && x.UserID == user.UserID, ct))
          throw Errors.Conflict("Você já participa deste espaço.");
 

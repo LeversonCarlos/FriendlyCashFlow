@@ -41,7 +41,7 @@ internal sealed class WorkspaceInviteMap : IEntityTypeConfiguration<WorkspaceInv
       builder.ToTable("WorkspaceInvites");
       builder.HasKey(x => x.WorkspaceInviteID);
       builder.Property(x => x.ResourceID).KeyColumn().IsRequired();
-      builder.Property(x => x.Name).HasMaxLength(WorkspaceInvite.NameMaxLength).IsRequired();
+      builder.Property(x => x.Email).KeyColumn().IsRequired();
       builder.Property(x => x.TokenHash).HasMaxLength(64).IsUnicode(false).IsRequired();
       builder.Property(x => x.TokenCipher).HasMaxLength(200).IsUnicode(false).IsRequired();
       builder.Property(x => x.CreatedBy).KeyColumn().IsRequired();

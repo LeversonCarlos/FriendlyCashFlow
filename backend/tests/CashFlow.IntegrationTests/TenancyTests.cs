@@ -46,7 +46,7 @@ public class TenancyTests(ApiFactory api)
       var bruno = await api.RegisterAsync("Bruno");
       var account = await ana.Account("Conta da casa");
 
-      await bruno.Accept((await ana.Invite(WorkspaceRole.Viewer)).Token!);
+      await bruno.Accept((await ana.Invite(bruno.Email, WorkspaceRole.Viewer)).Token!);
       Assert.Equal(WorkspaceRole.Viewer, bruno.User.Workspace.Role);
       Assert.Contains(await bruno.Get<List<AccountDto>>("accounts"), x => x.Id == account.Id);
       await bruno.Fail(HttpStatusCode.Forbidden, HttpMethod.Post, "entries", new EntryInput(EntryType.Expense, "Mercado", 10m, Day, account.Id));
@@ -202,7 +202,7 @@ public class ApiTokenTests(ApiFactory api)
    {
       var ana = await api.RegisterAsync("Ana");
       var bruno = await api.RegisterAsync("Bruno");
-      await bruno.Accept((await ana.Invite(WorkspaceRole.Viewer)).Token!);
+      await bruno.Accept((await ana.Invite(bruno.Email, WorkspaceRole.Viewer)).Token!);
 
       await bruno.Fail(HttpStatusCode.Forbidden, HttpMethod.Post, "tokens", new CreateApiTokenRequest("Escrita", CanWrite: true));
       await bruno.Post<ApiTokenCreatedDto>("tokens", new CreateApiTokenRequest("Leitura"));

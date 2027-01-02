@@ -30,7 +30,7 @@ internal static class AuthEndpoints
             cookie.Open(await dispatcher.Send(new RegisterCommand(body.Name, body.Email, body.Password, body.Invite), ct)))
          .RequireRateLimiting(RateLimits.Auth)
          .WithSummary("Create an account with a workspace, and sign in")
-         .WithDescription("With `invite`, the token of an invitation, the person joins its workspace instead of getting a new one, even with the registration closed.");
+         .WithDescription("With `invite`, the token of an invitation to the same e-mail, the person joins its workspace instead of getting a new one, even with the registration closed.");
 
       auth.MapPost("/login", async (LoginRequest body, IDispatcher dispatcher, SessionCookie cookie, CancellationToken ct) =>
             cookie.Open(await dispatcher.Send(new LoginCommand(body.Email, body.Password), ct)))
@@ -39,7 +39,7 @@ internal static class AuthEndpoints
 
       auth.MapPost("/invite", (InvitationRequest body, IDispatcher dispatcher, CancellationToken ct) =>
             dispatcher.Send(new ReadInvitationQuery(body.Token), ct))
-         .WithSummary("Read an invitation: who sent it, the workspace and the role");
+         .WithSummary("Read an invitation: who sent it, to which e-mail, the workspace and the role");
 
       auth.MapPost("/refresh", async (IDispatcher dispatcher, SessionCookie cookie, CancellationToken ct) =>
             cookie.Open(await dispatcher.Send(new RefreshSessionCommand(cookie.Read()), ct)))

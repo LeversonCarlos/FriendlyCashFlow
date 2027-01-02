@@ -96,8 +96,8 @@ public sealed class ApiSession(HttpClient http)
       Assert.Fail($"{response.RequestMessage!.Method} {response.RequestMessage.RequestUri} answered {(int)response.StatusCode}: {await response.Content.ReadAsStringAsync()}");
    }
 
-   public Task<InviteDto> Invite(WorkspaceRole role = WorkspaceRole.Editor, string name = "Convidado") =>
-      Post<InviteDto>("workspace/invites", new InviteRequest(name, role));
+   public Task<InviteDto> Invite(string email, WorkspaceRole role = WorkspaceRole.Editor) =>
+      Post<InviteDto>("workspace/invites", new InviteRequest(email, role));
 
    public async Task Accept(string invite) => Open(await Post<SessionResponse>("me/invite", new InvitationRequest(invite)));
 

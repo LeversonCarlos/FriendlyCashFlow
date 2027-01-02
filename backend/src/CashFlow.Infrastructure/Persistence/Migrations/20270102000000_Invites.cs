@@ -20,7 +20,7 @@ namespace CashFlow.Infrastructure.Persistence.Migrations
                     WorkspaceInviteID = table.Column<long>(type: "bigint", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     ResourceID = table.Column<string>(type: "varchar(128)", unicode: false, maxLength: 128, nullable: false),
-                    Name = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
+                    Email = table.Column<string>(type: "varchar(128)", unicode: false, maxLength: 128, nullable: false),
                     Role = table.Column<short>(type: "smallint", nullable: false),
                     TokenHash = table.Column<string>(type: "varchar(64)", unicode: false, maxLength: 64, nullable: false),
                     TokenCipher = table.Column<string>(type: "varchar(200)", unicode: false, maxLength: 200, nullable: false),

@@ -64,14 +64,13 @@ public class WorkspaceMember
 
 public class WorkspaceInvite
 {
-   public const int NameMaxLength = 100;
    public static readonly TimeSpan Lifetime = TimeSpan.FromDays(7);
 
    private WorkspaceInvite() { }
 
    public long WorkspaceInviteID { get; private set; }
    public string ResourceID { get; private set; } = default!;
-   public string Name { get; private set; } = default!;
+   public string Email { get; private set; } = default!;
    public short Role { get; private set; }
    public string TokenHash { get; private set; } = default!;
 
@@ -85,10 +84,10 @@ public class WorkspaceInvite
    public WorkspaceRole Level => (WorkspaceRole)Role;
 
    public static WorkspaceInvite Issue(
-      string resourceId, string name, WorkspaceRole role, string tokenHash, string tokenCipher, string createdBy, DateTime now) => new()
+      string resourceId, string email, WorkspaceRole role, string tokenHash, string tokenCipher, string createdBy, DateTime now) => new()
    {
       ResourceID = resourceId,
-      Name = Require.Text(name, "name", NameMaxLength),
+      Email = Identity.Email.Normalize(email),
       Role = WorkspaceMember.Granted(role),
       TokenHash = tokenHash,
       TokenCipher = tokenCipher,
@@ -98,4 +97,6 @@ public class WorkspaceInvite
    };
 
    public bool IsExpired(DateTime now) => ExpiresAt <= now;
+
+   public bool IsFor(string email) => string.Equals(Email, email, StringComparison.OrdinalIgnoreCase);
 }
