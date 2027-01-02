@@ -14,10 +14,11 @@ import { MatInputModule } from '@angular/material/input';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { ApiError } from '../../core/api/api-error';
+import { Invitation } from '../../core/api/models';
+import { WorkspaceApi } from '../../core/api/workspace.api';
 import { Session } from '../../core/auth/session';
-import { PROJECT } from '../../core/project';
 import { Icon } from '../../shared/icon';
-import { Logo } from '../../shared/logo';
+import { WayIn } from './way-in';
 
 const MIN_PASSWORD = 8;
 
@@ -32,7 +33,7 @@ const MIN_PASSWORD = 8;
     MatInputModule,
     TranslocoDirective,
     Icon,
-    Logo,
+    WayIn,
   ],
   templateUrl: './sign-in.html',
   styleUrl: './sign-in.scss',
@@ -41,6 +42,7 @@ export class SignIn {
   private readonly session = inject(Session);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly workspaces = inject(WorkspaceApi);
 
   readonly mode = input<'sign-in' | 'sign-up'>('sign-in');
   protected readonly registering = computed(() => this.mode() === 'sign-up');
@@ -54,8 +56,10 @@ export class SignIn {
   protected readonly failure = signal<ApiError | null>(null);
   protected readonly showPassword = signal(false);
   protected readonly minPassword = MIN_PASSWORD;
-  protected readonly project = PROJECT;
   protected readonly open = signal<boolean | null>(null);
+
+  protected readonly invite = this.route.snapshot.fragment;
+  protected readonly invitation = signal<Invitation | null>(null);
 
   constructor() {
     void this.session
@@ -65,8 +69,11 @@ export class SignIn {
       .catch(() => this.open.set(true));
 
     effect(() => {
-      if (this.registering() && this.open() === false) void this.router.navigateByUrl('/sign-in');
+      if (!this.invite && this.registering() && this.open() === false)
+        void this.router.navigateByUrl('/sign-in');
     });
+
+    if (this.invite) void this.readInvite(this.invite);
   }
 
   protected async submit(): Promise<void> {
@@ -81,13 +88,33 @@ export class SignIn {
     this.busy.set(true);
     this.failure.set(null);
     try {
-      if (this.registering()) await this.session.register(name.trim(), email, password);
+      if (this.registering())
+        await this.session.register(name.trim(), email, password, this.invite);
       else await this.session.signIn(email, password);
-      await this.router.navigateByUrl(this.route.snapshot.queryParamMap.get('returnTo') ?? '/');
+      await this.proceed();
     } catch (error) {
       this.failure.set(error instanceof ApiError ? error : new ApiError(0, ''));
     } finally {
       this.busy.set(false);
     }
+  }
+
+  private async proceed(): Promise<void> {
+    if (!this.invite)
+      await this.router.navigateByUrl(this.route.snapshot.queryParamMap.get('returnTo') ?? '/');
+    else if (this.registering()) await this.router.navigate(['/'], { replaceUrl: true });
+    else await this.showInvite(this.invite);
+  }
+
+  private async readInvite(token: string): Promise<void> {
+    try {
+      this.invitation.set(await this.workspaces.invitation(token));
+    } catch (error) {
+      if (!(error instanceof ApiError && error.offline)) await this.showInvite(token);
+    }
+  }
+
+  private async showInvite(token: string): Promise<void> {
+    await this.router.navigate(['/invite'], { fragment: token, replaceUrl: true });
   }
 }

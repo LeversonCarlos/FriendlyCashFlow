@@ -6,9 +6,11 @@ import {
   ApiToken,
   ApiTokenCreated,
   ImportResult,
+  Invitation,
   Me,
   Member,
   SessionResponse,
+  WorkspaceInvite,
   WorkspaceRole,
 } from './models';
 
@@ -57,16 +59,36 @@ export class WorkspaceApi {
     return firstValueFrom(this.http.get<Member[]>(`${API}/workspace/members`));
   }
 
-  addMember(email: string, role: WorkspaceRole): Promise<Member> {
-    return firstValueFrom(this.http.post<Member>(`${API}/workspace/members`, { email, role }));
-  }
-
   changeRole(userId: string, role: WorkspaceRole): Promise<void> {
     return firstValueFrom(this.http.put<void>(`${API}/workspace/members/${userId}`, { role }));
   }
 
   removeMember(userId: string): Promise<void> {
     return firstValueFrom(this.http.delete<void>(`${API}/workspace/members/${userId}`));
+  }
+
+  invites(): Promise<WorkspaceInvite[]> {
+    return firstValueFrom(this.http.get<WorkspaceInvite[]>(`${API}/workspace/invites`));
+  }
+
+  invite(name: string, role: WorkspaceRole): Promise<WorkspaceInvite> {
+    return firstValueFrom(
+      this.http.post<WorkspaceInvite>(`${API}/workspace/invites`, { name, role }),
+    );
+  }
+
+  removeInvite(id: number): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`${API}/workspace/invites/${id}`));
+  }
+
+  invitation(token: string): Promise<Invitation> {
+    return firstValueFrom(this.http.post<Invitation>(`${API}/auth/invite`, { token }));
+  }
+
+  accept(token: string): Promise<SessionResponse> {
+    return firstValueFrom(
+      this.http.post<SessionResponse>(`${API}/me/invite`, { token }, { withCredentials: true }),
+    );
   }
 }
 

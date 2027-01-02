@@ -1,43 +1,7 @@
-@use 'styles/display';
-
-.way-in {
-  display: grid;
-  grid-template-rows: 1fr auto;
-  justify-items: center;
-  gap: 24px;
-  height: 100dvh;
-  overflow-y: auto;
-  padding: 32px 16px 24px;
-  background: var(--fcf-field);
-}
-
-.sheet {
-  align-self: center;
-  width: min(100%, 430px);
-  border-radius: var(--fcf-radius-panel);
-  background: var(--fcf-surface);
-
-  form {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    padding: 30px 30px 24px;
-
-    @media (max-width: 519px) {
-      padding: 22px 18px 18px;
-    }
-  }
-}
-
-.book {
-  @include display.face(76%);
-
+form {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  padding-bottom: 18px;
-  border-bottom: 1px solid var(--fcf-line-strong);
-  font-size: 1.3rem;
+  flex-direction: column;
+  gap: 14px;
 }
 
 .heading {
@@ -60,20 +24,12 @@
   text-align: center;
 }
 
-.imprint {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 6px 20px;
-  color: var(--fcf-field-ink);
-  font-size: 0.9rem;
-
-  a {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    color: inherit;
-    text-underline-offset: 3px;
-  }
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fcf-brand);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
 }

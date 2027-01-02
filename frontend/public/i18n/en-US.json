@@ -44,6 +44,17 @@
     "openSource": "Open source: you can run a copy of your own.",
     "sourceCode": "Code on GitHub"
   },
+  "invite": {
+    "from": "{{name}} invited you. Your role: {{role}}.",
+    "lede": "To join “{{workspace}}”, invited by {{name}}.",
+    "accept": "Join",
+    "already": "You are already a member of this workspace.",
+    "open": "Open workspace",
+    "account": "Signed in as {{email}}",
+    "otherAccount": "Use another account",
+    "goneTitle": "Invitation closed",
+    "home": "Go to the home page"
+  },
   "nav": {
     "home": "Home",
     "entries": "Entries",
@@ -103,16 +114,27 @@
     "role": "Role",
     "roleOf": "Role of {{name}}",
     "removeNamed": "Remove {{name}}",
-    "memberEmail": "The person's email",
-    "memberEmailHint": "The person must already have an account in the app.",
-    "addMember": "Add",
-    "memberAdded": "Person added",
+    "invitesTitle": "Invitations",
+    "inviteFor": "Who it is for",
+    "createInvite": "Create invitation",
+    "inviteCreated": "Invitation created",
+    "inviteExpires": "Valid until {{date}}",
+    "inviteExpired": "Expired on {{date}}",
+    "copyLink": "Copy link",
+    "linkCopied": "Link copied",
+    "removeInviteNamed": "Remove the invitation for {{name}}",
+    "inviteRemoved": "Invitation removed",
     "memberRemoved": "Person removed",
     "roleChanged": "Role changed",
     "confirmRemove": {
       "title": "Remove {{name}}?",
       "message": "The person stops seeing this workspace. The entries they recorded stay here.",
       "confirm": "Remove"
+    },
+    "confirmRemoveInvite": {
+      "title": "Remove the invitation for {{name}}?",
+      "message": "The link stops working.",
+      "confirm": "Remove invitation"
     }
   },
   "accountTypes": {
@@ -645,6 +667,7 @@
       "account": "Accounts",
       "category": "Categories",
       "member": "Members",
+      "invite": "Invitations",
       "token": "Tokens",
       "workspace": "Workspace",
       "audit": "Undo"
@@ -709,8 +732,11 @@
       "category-update": "Category changed",
       "category-delete": "Category deleted",
       "member-add": "Person added",
+      "member-join": "Person joined by invitation",
       "member-role": "Role of a person changed",
       "member-remove": "Person removed",
+      "invite-create": "Invitation created",
+      "invite-remove": "Invitation removed",
       "token-create": "Token created",
       "token-revoke": "Token revoked",
       "workspace-create": "Workspace created",
@@ -747,8 +773,11 @@
       "category-update": "{{count}} categories changed",
       "category-delete": "{{count}} categories deleted",
       "member-add": "{{count}} people added",
+      "member-join": "{{count}} people joined by invitation",
       "member-role": "{{count}} roles changed",
       "member-remove": "{{count}} people removed",
+      "invite-create": "{{count}} invitations created",
+      "invite-remove": "{{count}} invitations removed",
       "token-create": "{{count}} tokens created",
       "token-revoke": "{{count}} tokens revoked",
       "workspace-create": "{{count}} workspaces created",

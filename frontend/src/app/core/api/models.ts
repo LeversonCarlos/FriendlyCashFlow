@@ -463,6 +463,23 @@ export interface Member {
   you: boolean;
 }
 
+export interface WorkspaceInvite {
+  id: number;
+  name: string;
+  role: WorkspaceRole;
+  token?: string | null;
+  createdAt: string;
+  expiresAt: string;
+  expired: boolean;
+}
+
+export interface Invitation {
+  workspaceId: string;
+  workspace: string;
+  invitedBy: string;
+  role: WorkspaceRole;
+}
+
 export interface ApiToken {
   id: number;
   name: string;
