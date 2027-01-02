@@ -62,6 +62,7 @@ public static class DependencyInjection
       services.AddScoped<WorkspaceDirectory>();
       services.AddScoped<CurrentUserAccount>();
       services.AddScoped<MemberRules>();
+      services.AddScoped<Invitations>();
       services.AddScoped<ApiTokenAuthenticator>();
       services.AddSingleton<PasswordPolicy>();
       services.AddSingleton<PasswordKeeper>();

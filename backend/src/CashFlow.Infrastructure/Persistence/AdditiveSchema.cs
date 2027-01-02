@@ -34,6 +34,23 @@ internal sealed class WorkspaceMemberMap : IEntityTypeConfiguration<WorkspaceMem
    }
 }
 
+internal sealed class WorkspaceInviteMap : IEntityTypeConfiguration<WorkspaceInvite>
+{
+   public void Configure(EntityTypeBuilder<WorkspaceInvite> builder)
+   {
+      builder.ToTable("WorkspaceInvites");
+      builder.HasKey(x => x.WorkspaceInviteID);
+      builder.Property(x => x.ResourceID).KeyColumn().IsRequired();
+      builder.Property(x => x.Name).HasMaxLength(WorkspaceInvite.NameMaxLength).IsRequired();
+      builder.Property(x => x.TokenHash).HasMaxLength(64).IsUnicode(false).IsRequired();
+      builder.Property(x => x.TokenCipher).HasMaxLength(200).IsUnicode(false).IsRequired();
+      builder.Property(x => x.CreatedBy).KeyColumn().IsRequired();
+      builder.Ignore(x => x.Level);
+      builder.HasIndex(x => x.TokenHash).IsUnique();
+      builder.HasIndex(x => x.ResourceID);
+   }
+}
+
 internal sealed class UserCredentialMap : IEntityTypeConfiguration<UserCredential>
 {
    public void Configure(EntityTypeBuilder<UserCredential> builder)

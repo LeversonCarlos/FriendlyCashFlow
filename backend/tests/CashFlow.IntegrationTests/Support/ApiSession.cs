@@ -9,6 +9,7 @@ using CashFlow.Application.Accounts;
 using CashFlow.Application.Categories;
 using CashFlow.Application.Entries;
 using CashFlow.Application.Identity;
+using CashFlow.Application.Workspaces;
 using CashFlow.Domain;
 
 namespace CashFlow.IntegrationTests.Support;
@@ -27,8 +28,8 @@ public sealed class ApiSession(HttpClient http)
    public MeDto User { get; private set; } = default!;
    public string Email => User.Email;
 
-   public async Task RegisterAsync(string name, string email, string password) =>
-      Open(await Post<SessionResponse>("auth/register", new RegisterRequest(name, email, password)));
+   public async Task RegisterAsync(string name, string email, string password, string? invite = null) =>
+      Open(await Post<SessionResponse>("auth/register", new RegisterRequest(name, email, password, invite)));
 
    public async Task LoginAsync(string email, string password) =>
       Open(await Post<SessionResponse>("auth/login", new LoginRequest(email, password)));
@@ -94,6 +95,11 @@ public sealed class ApiSession(HttpClient http)
       if (response.IsSuccessStatusCode) return;
       Assert.Fail($"{response.RequestMessage!.Method} {response.RequestMessage.RequestUri} answered {(int)response.StatusCode}: {await response.Content.ReadAsStringAsync()}");
    }
+
+   public Task<InviteDto> Invite(WorkspaceRole role = WorkspaceRole.Editor, string name = "Convidado") =>
+      Post<InviteDto>("workspace/invites", new InviteRequest(name, role));
+
+   public async Task Accept(string invite) => Open(await Post<SessionResponse>("me/invite", new InvitationRequest(invite)));
 
    public async Task<AccountDto> Account(string name, AccountType type = AccountType.Bank) =>
       await Post<AccountDto>("accounts", new AccountInput(name, type, DueDay: type == AccountType.CreditCard ? (short)10 : null));

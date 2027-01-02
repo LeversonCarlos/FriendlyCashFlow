@@ -94,6 +94,7 @@ internal static class Translations
       ["Recorrência"] = "Recurrence",
       ["Espaço"] = "Workspace",
       ["Participante"] = "Member",
+      ["Convite"] = "Invitation",
       ["Token"] = "Token",
 
       ["Informe um e-mail válido."] = "Enter a valid e-mail address.",
@@ -111,8 +112,8 @@ internal static class Translations
       ["Finanças de {0}"] = "{0}'s finances",
       ["Papel inválido."] = "Invalid role.",
       ["Moeda inválida."] = "Invalid currency.",
-      ["Não há conta com este e-mail. Peça para a pessoa se cadastrar primeiro."] = "No account uses this e-mail. Ask the person to sign up first.",
-      ["Esta pessoa já participa do espaço."] = "This person is already a member of the workspace.",
+      ["Este convite não vale mais. Peça um novo a quem convidou você."] = "This invitation is no longer valid. Ask whoever invited you for a new one.",
+      ["Você já participa deste espaço."] = "You are already a member of this workspace.",
       ["O espaço precisa de ao menos um proprietário."] = "The workspace needs at least one owner.",
       ["Seu papel neste espaço permite apenas tokens de leitura."] = "Your role in this workspace only allows read-only tokens.",
       ["Informe uma validade entre 1 e 3650 dias."] = "Enter a validity between 1 and 3650 days.",

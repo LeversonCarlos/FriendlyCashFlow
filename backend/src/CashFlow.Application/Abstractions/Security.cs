@@ -62,6 +62,13 @@ public interface ILegacyPasswordHasher
    string Hash(string password);
 }
 
+public interface ISecretProtector
+{
+   string Protect(string secret);
+
+   string? Unprotect(string cipher);
+}
+
 public sealed record AccessToken(string Token, DateTime ExpiresAt);
 
 public interface IAccessTokenIssuer
