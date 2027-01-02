@@ -15,6 +15,7 @@ public interface IAppDbContext
    DbSet<UserRole> UserRoles { get; }
    DbSet<Workspace> Workspaces { get; }
    DbSet<WorkspaceMember> WorkspaceMembers { get; }
+   DbSet<WorkspaceInvite> WorkspaceInvites { get; }
    DbSet<UserCredential> UserCredentials { get; }
    DbSet<RefreshToken> RefreshTokens { get; }
    DbSet<ApiToken> ApiTokens { get; }

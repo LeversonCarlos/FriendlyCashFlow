@@ -54,10 +54,49 @@ public class WorkspaceMember
       return member;
    }
 
-   public void ChangeRole(WorkspaceRole role)
+   public void ChangeRole(WorkspaceRole role) => Role = Granted(role);
+
+   internal static short Granted(WorkspaceRole role) =>
+      role is WorkspaceRole.Viewer or WorkspaceRole.Editor or WorkspaceRole.Owner
+         ? (short)role
+         : throw new DomainException("Papel inválido.") { Field = "role" };
+}
+
+public class WorkspaceInvite
+{
+   public static readonly TimeSpan Lifetime = TimeSpan.FromDays(7);
+
+   private WorkspaceInvite() { }
+
+   public long WorkspaceInviteID { get; private set; }
+   public string ResourceID { get; private set; } = default!;
+   public string Email { get; private set; } = default!;
+   public short Role { get; private set; }
+   public string TokenHash { get; private set; } = default!;
+
+   /// <summary>Encrypted, not only hashed: the owner can copy the link again.</summary>
+   public string TokenCipher { get; private set; } = default!;
+
+   public string CreatedBy { get; private set; } = default!;
+   public DateTime CreatedAt { get; private set; }
+   public DateTime ExpiresAt { get; private set; }
+
+   public WorkspaceRole Level => (WorkspaceRole)Role;
+
+   public static WorkspaceInvite Issue(
+      string resourceId, string email, WorkspaceRole role, string tokenHash, string tokenCipher, string createdBy, DateTime now) => new()
    {
-      if (role is not (WorkspaceRole.Viewer or WorkspaceRole.Editor or WorkspaceRole.Owner))
-         throw new DomainException("Papel inválido.") { Field = "role" };
-      Role = (short)role;
-   }
+      ResourceID = resourceId,
+      Email = Identity.Email.Normalize(email),
+      Role = WorkspaceMember.Granted(role),
+      TokenHash = tokenHash,
+      TokenCipher = tokenCipher,
+      CreatedBy = createdBy,
+      CreatedAt = now,
+      ExpiresAt = now.Add(Lifetime)
+   };
+
+   public bool IsExpired(DateTime now) => ExpiresAt <= now;
+
+   public bool IsFor(string email) => string.Equals(Email, email, StringComparison.OrdinalIgnoreCase);
 }

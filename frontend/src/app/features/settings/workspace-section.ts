@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -7,8 +8,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
-import { ApiError } from '../../core/api/api-error';
-import { CURRENCIES, Member, WorkspaceRole } from '../../core/api/models';
+import { CURRENCIES, Member, WorkspaceInvite, WorkspaceRole } from '../../core/api/models';
 import { WorkspaceApi } from '../../core/api/workspace.api';
 import { Session } from '../../core/auth/session';
 import { Formatter } from '../../core/format/formatter';
@@ -62,8 +62,33 @@ const ROLES: WorkspaceRole[] = ['viewer', 'editor', 'owner'];
     }
     .invite {
       grid-template-columns: minmax(0, 1fr) 160px auto;
-      padding: 16px 0;
-      border-top: 1px solid var(--fcf-line);
+      padding: 8px 0;
+    }
+    .list .title {
+      overflow: visible;
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
+    @media (max-width: 599px) {
+      .managed,
+      .invited {
+        flex-wrap: wrap;
+      }
+      .invited .grow {
+        display: contents;
+      }
+      .invited .title {
+        flex-basis: 100%;
+      }
+      .invited .sub {
+        flex: 1;
+      }
+      .managed .grow {
+        flex-basis: 100%;
+      }
+      .managed .role-field {
+        flex: 1;
+      }
     }
     @media (max-width: 719px) {
       .invite {
@@ -115,7 +140,7 @@ const ROLES: WorkspaceRole[] = ['viewer', 'editor', 'owner'];
         <fcf-load-state [of]="members" (retry)="load()" />
         <ul class="list">
           @for (member of members.value(); track member.userId) {
-            <li>
+            <li [class.managed]="session.isOwner() && !member.you">
               <div class="grow">
                 <div class="title">
                   {{ member.name }}
@@ -151,15 +176,27 @@ const ROLES: WorkspaceRole[] = ['viewer', 'editor', 'owner'];
             </li>
           }
         </ul>
+      </section>
 
-        @if (session.isOwner()) {
-          <form class="field-row invite" (ngSubmit)="add()">
+      @if (session.isOwner()) {
+        <section class="section">
+          <h2 class="section-head">{{ t('workspace.invitesTitle') }}</h2>
+          <form class="field-row invite" (ngSubmit)="invite()">
             <mat-form-field>
-              <mat-label>{{ t('workspace.memberEmail') }}</mat-label>
-              <input matInput type="email" name="email" [(ngModel)]="email" />
-              <mat-hint [class.critical]="!!failure()">{{
-                failure() ?? t('workspace.memberEmailHint')
-              }}</mat-hint>
+              <mat-label>{{ t('auth.email') }}</mat-label>
+              <input
+                matInput
+                type="email"
+                name="invited"
+                maxlength="128"
+                autocomplete="off"
+                email
+                #address="ngModel"
+                [(ngModel)]="invited"
+              />
+              @if (address.invalid) {
+                <mat-error>{{ t('auth.emailInvalid') }}</mat-error>
+              }
             </mat-form-field>
             <mat-form-field>
               <mat-label>{{ t('workspace.role') }}</mat-label>
@@ -169,12 +206,50 @@ const ROLES: WorkspaceRole[] = ['viewer', 'editor', 'owner'];
                 }
               </mat-select>
             </mat-form-field>
-            <button matButton="filled" type="submit" [disabled]="!email().trim()">
-              {{ t('workspace.addMember') }}
+            <button
+              matButton="filled"
+              type="submit"
+              [disabled]="busy() || !invited().trim() || !!address.invalid"
+            >
+              {{ t('workspace.createInvite') }}
             </button>
           </form>
-        }
-      </section>
+          <fcf-load-state [of]="invites" (retry)="loadInvites()" />
+          <ul class="list">
+            @for (invite of invites.value(); track invite.id) {
+              <li class="invited">
+                <div class="grow">
+                  <div class="title">
+                    {{ invite.email }} <span class="tag">{{ t('roles.' + invite.role) }}</span>
+                  </div>
+                  @if (invite.expired) {
+                    <div class="sub">
+                      {{ t('workspace.inviteExpired', { date: fmt.timestamp(invite.expiresAt) }) }}
+                    </div>
+                  } @else {
+                    <div class="sub">
+                      {{ t('workspace.inviteExpires', { date: fmt.timestamp(invite.expiresAt) }) }}
+                    </div>
+                  }
+                </div>
+                @if (invite.token; as token) {
+                  <button matButton type="button" (click)="copyLink(token)">
+                    <fcf-icon name="copy" [size]="18" /> {{ t('workspace.copyLink') }}
+                  </button>
+                }
+                <button
+                  matIconButton
+                  type="button"
+                  [attr.aria-label]="t('workspace.removeInviteNamed', { email: invite.email })"
+                  (click)="removeInvite(invite)"
+                >
+                  <fcf-icon name="delete" />
+                </button>
+              </li>
+            }
+          </ul>
+        </section>
+      }
     </ng-container>
   `,
 })
@@ -183,6 +258,7 @@ export class WorkspaceSection {
   private readonly dialog = inject(MatDialog);
   private readonly notifier = inject(Notifier);
   private readonly confirm = inject(Confirm);
+  private readonly document = inject(DOCUMENT);
   protected readonly session = inject(Session);
   protected readonly fmt = inject(Formatter);
   protected readonly roles = ROLES;
@@ -194,16 +270,22 @@ export class WorkspaceSection {
   });
 
   protected readonly members = new Loadable<Member[]>();
-  protected readonly email = signal('');
+  protected readonly invites = new Loadable<WorkspaceInvite[]>();
+  protected readonly invited = signal('');
   protected readonly role = signal<WorkspaceRole>('editor');
-  protected readonly failure = signal<string | null>(null);
+  protected readonly busy = signal(false);
 
   constructor() {
     this.load();
+    if (this.session.isOwner()) this.loadInvites();
   }
 
   protected load(): void {
     void this.members.load(() => this.api.members());
+  }
+
+  protected loadInvites(): void {
+    void this.invites.load(() => this.api.invites());
   }
 
   protected async rename(): Promise<void> {
@@ -231,16 +313,41 @@ export class WorkspaceSection {
     }, 'workspace.currencyChanged');
   }
 
-  protected async add(): Promise<void> {
-    this.failure.set(null);
+  protected async invite(): Promise<void> {
+    this.busy.set(true);
     try {
-      await this.api.addMember(this.email().trim(), this.role());
-      this.email.set('');
-      this.load();
-      this.notifier.done('workspace.memberAdded');
+      await this.api.invite(this.invited().trim(), this.role());
+      this.invited.set('');
+      this.loadInvites();
+      this.notifier.done('workspace.inviteCreated');
     } catch (error) {
-      this.failure.set(error instanceof ApiError && error.message ? error.message : null);
-      if (!this.failure()) this.notifier.failed(error);
+      this.notifier.failed(error);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected async copyLink(token: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(`${this.document.location.origin}/invite#${token}`);
+      this.notifier.done('workspace.linkCopied');
+    } catch (error) {
+      this.notifier.failed(error);
+    }
+  }
+
+  protected async removeInvite(invite: WorkspaceInvite): Promise<void> {
+    const sure =
+      invite.expired ||
+      (await this.confirm.ask('workspace.confirmRemoveInvite', { email: invite.email }));
+    if (!sure) return;
+    try {
+      await this.api.removeInvite(invite.id);
+      this.notifier.done('workspace.inviteRemoved');
+    } catch (error) {
+      this.notifier.failed(error);
+    } finally {
+      this.loadInvites();
     }
   }
 

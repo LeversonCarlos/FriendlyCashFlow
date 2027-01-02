@@ -40,7 +40,7 @@ curl -H "Authorization: Bearer fcf_..." https://your-host/api/v1/dashboard
 | Change accounts, categories, budgets and recurrences | no | yes |
 | Pay an invoice; read, reconcile and apply a statement | no | yes |
 | Read the language model in use (`GET /assistant`: host and model, never the key) | yes | yes |
-| People, passwords, tokens, import, audit log, undo, language model settings | never | never |
+| People, invitations, passwords, tokens, import, audit log, undo, language model settings | never | never |
 
 A call the token cannot make returns `403`: tell the user, do not retry. Over the rate limit the API
 returns `429` with the code `too_many_requests`: wait for the seconds in `Retry-After`. Changes are recorded in the audit log under the

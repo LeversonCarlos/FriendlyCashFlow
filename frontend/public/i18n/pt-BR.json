@@ -44,6 +44,17 @@
     "openSource": "Código aberto: você pode rodar uma cópia só sua.",
     "sourceCode": "Código no GitHub"
   },
+  "invite": {
+    "from": "{{name}} convidou você. Seu papel: {{role}}.",
+    "lede": "Para participar de “{{workspace}}”, a convite de {{name}}.",
+    "accept": "Participar",
+    "otherTitle": "Convite para outra conta",
+    "other": "Este convite é para {{email}}.",
+    "account": "Conta em uso: {{email}}",
+    "changeAccount": "Trocar de conta",
+    "goneTitle": "Convite encerrado",
+    "home": "Ir para o início"
+  },
   "nav": {
     "home": "Início",
     "entries": "Lançamentos",
@@ -103,16 +114,26 @@
     "role": "Papel",
     "roleOf": "Papel de {{name}}",
     "removeNamed": "Remover {{name}}",
-    "memberEmail": "E-mail da pessoa",
-    "memberEmailHint": "A pessoa precisa já ter conta no aplicativo.",
-    "addMember": "Adicionar",
-    "memberAdded": "Pessoa adicionada",
+    "invitesTitle": "Convites",
+    "createInvite": "Criar convite",
+    "inviteCreated": "Convite criado",
+    "inviteExpires": "Vale até {{date}}",
+    "inviteExpired": "Expirou em {{date}}",
+    "copyLink": "Copiar link",
+    "linkCopied": "Link copiado",
+    "removeInviteNamed": "Remover o convite para {{email}}",
+    "inviteRemoved": "Convite removido",
     "memberRemoved": "Pessoa removida",
     "roleChanged": "Papel alterado",
     "confirmRemove": {
       "title": "Remover {{name}}?",
       "message": "A pessoa deixa de ver este espaço. Os lançamentos que ela fez continuam aqui.",
       "confirm": "Remover"
+    },
+    "confirmRemoveInvite": {
+      "title": "Remover o convite para {{email}}?",
+      "message": "O link deixa de funcionar.",
+      "confirm": "Remover convite"
     }
   },
   "accountTypes": {
@@ -645,6 +666,7 @@
       "account": "Contas",
       "category": "Categorias",
       "member": "Membros",
+      "invite": "Convites",
       "token": "Tokens",
       "workspace": "Espaço",
       "audit": "Desfazer"
@@ -709,8 +731,11 @@
       "category-update": "Categoria alterada",
       "category-delete": "Categoria excluída",
       "member-add": "Pessoa adicionada",
+      "member-join": "Pessoa entrou por convite",
       "member-role": "Papel de pessoa alterado",
       "member-remove": "Pessoa removida",
+      "invite-create": "Convite criado",
+      "invite-remove": "Convite removido",
       "token-create": "Token criado",
       "token-revoke": "Token revogado",
       "workspace-create": "Espaço criado",
@@ -747,8 +772,11 @@
       "category-update": "{{count}} categorias alteradas",
       "category-delete": "{{count}} categorias excluídas",
       "member-add": "{{count}} pessoas adicionadas",
+      "member-join": "{{count}} pessoas entraram por convite",
       "member-role": "{{count}} papéis alterados",
       "member-remove": "{{count}} pessoas removidas",
+      "invite-create": "{{count}} convites criados",
+      "invite-remove": "{{count}} convites removidos",
       "token-create": "{{count}} tokens criados",
       "token-revoke": "{{count}} tokens revogados",
       "workspace-create": "{{count}} espaços criados",
